@@ -1246,3 +1246,9 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .priv-link { color: var(--tx-2); }
 .priv-slot { margin-top: -.7rem; }
 html:root .home .lang-slot .btn.mk-launch, html:root .home .lang-slot .btn.mk-launch:hover { background-color: color-mix(in srgb, var(--teal) 10%, var(--surface-3)); border-color: color-mix(in srgb, var(--teal) 28%, var(--line-soft)); }
+
+/* Startseite aufgeräumt: Pack-Link neben dem Knopf, Datenschutz in der Fußzeile */
+.host-actions { display: flex; align-items: center; gap: .5rem 1.1rem; flex-wrap: wrap; }
+.home-foot .priv-slot { display: inline; margin: 0; }
+.home-foot .priv-slot::before { content: '\00b7'; margin: 0 .35rem; opacity: .6; }
+.home-foot .priv-link { margin: 0; padding: .15rem .3rem; font-size: inherit; }
