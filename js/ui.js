@@ -79,6 +79,29 @@
       box.querySelector('.btn.primary').focus({ preventScroll: true });
     },
 
+    /* Was sind Dub-Packs? Erklärung mit Weiterleitung zur Pack-Seite (Startseite und Lobby). opts.skip: Knopf "Nicht mehr anzeigen" */
+    openPackInfo(from, opts) {
+      if (document.querySelector('.modal.pack-modal:not(.mo-ghost)')) return;
+      const t = VD.t, url = String((window.VD_CONFIG || {}).packSiteUrl || '');
+      const ok = /^https:\/\//.test(url);
+      const go = () => { if (ok) window.open(url, '_blank', 'noopener,noreferrer'); };
+      const close = () => { box.remove(); document.removeEventListener('keydown', onKey); if (from && from.isConnected) from.focus(); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      const box = h('div', { class: 'modal pack-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pk-t', onclick: (e) => { if (e.target === box) close(); } },
+        h('div', { class: 'modal-card' },
+          h('h2', { id: 'pk-t', text: t('Was sind Dub-Packs?') }),
+          h('p', { text: t('Ein Dub-Pack ist ein Paket mit einer kurzen Filmszene, den Originalzeilen als Ton und den passenden Texten. Das Spiel schaltet den Originalton aus, und ihr sprecht die Rollen selbst. Ohne Dub-Pack gibt es nichts zu sprechen.') }),
+          h('p', { text: t('Fertige Dub-Packs laden andere Leute auf GameBanana hoch. Lade eins als ZIP-Datei herunter und ziehe es danach in der Lobby in den Bereich „Dub-Packs“. Du kannst auch selbst eins bauen (Knopf „Dub-Pack erstellen“ auf der Startseite).') }),
+          ok ? h('p', { class: 'muted', text: t('Die Seite öffnet sich in einem neuen Tab. Das Spiel bleibt hier geöffnet.') }) : null,
+          h('div', { class: 'modal-btns' },
+            ok ? h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); go(); } }, t('Weiter zu GameBanana')) : null,
+            h('button', { class: ok ? 'btn' : 'btn primary', type: 'button', onclick: close }, t('Schließen'))),
+          opts && opts.skip && ok ? h('button', { class: 'btn link', type: 'button', onclick: () => { try { localStorage.setItem('vt-skipPackInfo', '1'); } catch { /* ignore */ } close(); go(); } }, t('Nicht mehr anzeigen')) : null));
+      document.addEventListener('keydown', onKey);
+      document.body.append(box);
+      box.querySelector('.btn').focus({ preventScroll: true });
+    },
+
     /* Datenschutz: kurze Erklärung, welche Daten wo bleiben und an welche Dienste etwas geht (Texte in allen Sprachdateien) */
     openPrivacy(from) {
       if (document.querySelector('.modal.help-modal.priv-modal:not(.mo-ghost)')) return;

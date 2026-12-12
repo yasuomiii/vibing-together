@@ -23,7 +23,7 @@
 
   VD.applyI18n();
   document.querySelectorAll('.lang-slot').forEach((e) => e.append(VD.ui.themeBtn(), VD.ui.settingsBtn(), VD.langPicker()));
-  { const pl = $('#pack-link'), u = String((window.VD_CONFIG || {}).packSiteUrl || ''); if (pl) { if (/^https:\/\//.test(u)) pl.href = u; else pl.hidden = true; } }   // Adresse kommt nur aus der Konfiguration
+  { const pl = $('#pack-link'); if (pl) pl.addEventListener('click', () => VD.ui.openPackInfo(pl)); }   // erst erklären, was Dub-Packs sind; die Adresse kommt nur aus der Konfiguration
   document.querySelectorAll('.priv-slot').forEach((e) => e.append(VD.ui.privacyLink()));
   { const hs = document.querySelector('.home > .lang-slot'); if (hs) hs.prepend(VD.ui.helpBtn()); }   // Fragezeichen oben links auf der Startseite
 

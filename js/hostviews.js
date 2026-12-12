@@ -201,25 +201,10 @@
 
     /* Dub-Packs herunterladen: erst erklären, wohin es geht (lässt sich mit "Nicht mehr anzeigen" abschalten) */
     openPackSite() {
-      const go = () => window.open(window.VD_CONFIG.packSiteUrl, '_blank', 'noopener,noreferrer');
       let skip = false;
       try { skip = localStorage.getItem('vt-skipPackInfo') === '1'; } catch { /* ignore */ }
-      if (skip) { go(); return; }
-      const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
-      const onKey = (e) => { if (e.key === 'Escape') close(); };
-      const box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'modal-t', onclick: (e) => { if (e.target === box) close(); } },
-        h('div', { class: 'modal-card' },
-          h('h2', { id: 'modal-t', text: VD.t('Du wirst auf eine andere Seite weitergeleitet') }),
-          h('p', { class: 'modal-site', text: new URL(window.VD_CONFIG.packSiteUrl).hostname.replace(/^www\./, '') }),
-          h('p', { text: VD.t('Dort gibt es Dub-Packs zum Herunterladen. Lade ein Pack als ZIP-Datei herunter und ziehe es danach hier in den Bereich „Dub-Packs“.') }),
-          h('p', { class: 'muted', text: VD.t('Die Seite öffnet sich in einem neuen Tab. Das Spiel bleibt hier geöffnet.') }),
-          h('div', { class: 'modal-btns' },
-            h('button', { class: 'btn primary', onclick: () => { close(); go(); } }, VD.t('Weiter zu GameBanana')),
-            h('button', { class: 'btn', onclick: close }, VD.t('Abbrechen'))),
-          h('button', { class: 'btn link', onclick: () => { try { localStorage.setItem('vt-skipPackInfo', '1'); } catch { /* ignore */ } close(); go(); } }, VD.t('Nicht mehr anzeigen'))));
-      document.addEventListener('keydown', onKey);
-      document.body.append(box);
-      box.querySelector('.btn.primary').focus();
+      if (skip) { window.open(window.VD_CONFIG.packSiteUrl, '_blank', 'noopener,noreferrer'); return; }
+      VD.ui.openPackInfo(null, { skip: true });
     },
 
     /* Schalter "Wunschrolle" (nur bei Zufällig sichtbar), gleiche Optik wie der Geräusch-Filter */
