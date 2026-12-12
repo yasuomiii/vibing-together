@@ -79,6 +79,40 @@
       box.querySelector('.btn.primary').focus({ preventScroll: true });
     },
 
+    /* Datenschutz: kurze Erklärung, welche Daten wo bleiben und an welche Dienste etwas geht (Texte in allen Sprachdateien) */
+    openPrivacy(from) {
+      if (document.querySelector('.modal.help-modal.priv-modal:not(.mo-ghost)')) return;
+      const t = VD.t;
+      const close = () => { box.remove(); document.removeEventListener('keydown', onKey); if (from && from.isConnected) from.focus(); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      const sec = (title, ...rows) => h('section', { class: 'help-sec' }, h('h3', { text: title }), ...rows);
+      const p = (text) => h('p', { class: 'help-p', text });
+      const li = (name, text) => h('li', {}, h('b', { text: name + ': ' }), text);
+      const box = h('div', { class: 'modal help-modal priv-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'priv-t', onclick: (e) => { if (e.target === box) close(); } },
+        h('div', { class: 'modal-card' },
+          h('h2', { id: 'priv-t', text: t('Datenschutz') }),
+          p(t('Vibing Together läuft komplett in deinem Browser. Es gibt kein Benutzerkonto, keine Werbung und keine Analyse- oder Tracking-Dienste. Der Betreiber speichert keine Daten von dir.')),
+          sec(t('Was auf deinem Gerät bleibt'), p(t('Name, Symbol, Einstellungen, geladene Packs und gemerkte Aufnahmen der laufenden Runde liegen nur im Speicher deines Browsers und werden nie an den Betreiber geschickt. Du kannst sie löschen, indem du die Website-Daten im Browser entfernst.'))),
+          sec(t('Mikrofon und Aufnahmen'), p(t('Das Mikrofon wird nur mit deiner Erlaubnis und nur zum Aufnehmen deiner Zeilen benutzt. Aufnahmen gehen direkt von deinem Gerät an das Gerät des Hosts und werden nur für die Runde verwendet.'))),
+          sec(t('Was andere sehen'), p(t('Dein Name und dein Symbol sind für die anderen im selben Raum sichtbar. Nimm am besten keinen echten vollen Namen.'))),
+          sec(t('Verbindungen zu anderen Diensten'),
+            h('ul', { class: 'priv-list' },
+              li(t('Verbindungsaufbau'), t('Die Server von PeerJS sowie die STUN-Server von Google und Twilio sehen dabei deine IP-Adresse und den Raum-Code. Das ist nötig, damit sich die Geräte finden.')),
+              li(t('Übersetzung'), t('Nur wenn eine Übersetzung in deine Sprache gebraucht wird, geht der Zeilentext an den Dienst MyMemory.')),
+              li(t('Untertitel erstellen'), t('Beim ersten Benutzen wird ein Sprachmodell von Hugging Face geladen. Dein Ton und dein Text bleiben auf deinem Gerät.')),
+              li(t('Hosting'), t('Beim Aufrufen der Seite kann GitHub (GitHub Pages) technische Daten wie deine IP-Adresse verarbeiten.')))),
+          p(t('Da der Betreiber keine Daten von dir speichert, gibt es dort nichts zu löschen oder herauszugeben. Für die genannten Dienste gelten deren eigene Datenschutzerklärungen.')),
+          h('div', { class: 'modal-btns' }, h('button', { class: 'btn primary', type: 'button', onclick: close }, t('Schließen')))));
+      document.addEventListener('keydown', onKey);
+      document.body.append(box);
+      box.querySelector('.btn.primary').focus({ preventScroll: true });
+    },
+    /* Kleiner Textknopf "Datenschutz" (Startseite und Beitritt) */
+    privacyLink() {
+      const b = h('button', { class: 'btn link sm priv-link', type: 'button', onclick: () => VD.ui.openPrivacy(b) }, VD.t('Datenschutz'));
+      return b;
+    },
+
     /* Einstellungen auf der Startseite (pro Gerät): Auto-Sync und Countdown. Die Werte liegen in VD.store (autosync, countdown). */
     settingsBtn(getCtrl, opts) {
       const b = h('button', { class: 'icon-btn glass settings-btn', type: 'button', title: VD.t('Einstellungen'), 'aria-label': VD.t('Einstellungen'), 'aria-haspopup': 'dialog', onclick: () => VD.ui.openSettings(b, getCtrl, opts) });
