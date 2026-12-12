@@ -848,7 +848,11 @@ body:has(.local-dock.big) .h-stage, body:has(.local-dock.big) .h-strip { visibil
 .priv-list { margin: 0; padding-left: 1.2rem; display: grid; gap: .55rem; color: var(--tx-2); font-size: .95rem; line-height: 1.5; }
 .priv-list b { color: var(--tx); font-weight: 800; }
 .priv-slot { display: flex; justify-content: center; }
-.priv-link { opacity: .85; font-size: .85rem; }
+.priv-link { appearance: none; background: none; border: 0; box-shadow: none; padding: .35rem .5rem; margin-top: .4rem; font: inherit; font-size: .85rem; font-weight: 700; color: var(--tx-3); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.priv-link:hover { color: var(--tx-2); }
+.priv-link:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+.priv-a { color: var(--accent-2); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.priv-a:hover { color: var(--tx); }
 .help-row { display: grid; grid-template-columns: 5.4rem 1fr; gap: .75rem; align-items: start; font-size: .93rem; line-height: 1.45; }
 .help-row > div { display: grid; gap: .1rem; min-width: 0; }
 .help-row b { color: var(--tx); }

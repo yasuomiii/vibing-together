@@ -87,7 +87,12 @@
       const onKey = (e) => { if (e.key === 'Escape') close(); };
       const sec = (title, ...rows) => h('section', { class: 'help-sec' }, h('h3', { text: title }), ...rows);
       const p = (text) => h('p', { class: 'help-p', text });
-      const li = (name, text) => h('li', {}, h('b', { text: name + ': ' }), text);
+      // Namen externer Dienste im Text werden (je einmal) zu Links auf deren Datenschutzseite bzw. Startseite
+      const LINKS = { PeerJS: 'https://peerjs.com/', Google: 'https://policies.google.com/privacy', Twilio: 'https://www.twilio.com/en-us/legal/privacy', MyMemory: 'https://mymemory.translated.net/', 'Hugging Face': 'https://huggingface.co/privacy', GitHub: 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement' };
+      const seen = new Set();
+      const rich = (text) => String(text).split(/(PeerJS|Google|Twilio|MyMemory|Hugging Face|GitHub)/).map((part) => (LINKS[part] && !seen.has(part) && seen.add(part)
+        ? h('a', { class: 'priv-a', href: LINKS[part], target: '_blank', rel: 'noopener noreferrer', text: part }) : part));
+      const li = (name, text) => h('li', {}, h('b', { text: name + ': ' }), ...rich(text));
       const box = h('div', { class: 'modal help-modal priv-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'priv-t', onclick: (e) => { if (e.target === box) close(); } },
         h('div', { class: 'modal-card' },
           h('h2', { id: 'priv-t', text: t('Datenschutz') }),
@@ -109,7 +114,7 @@
     },
     /* Kleiner Textknopf "Datenschutz" (Startseite und Beitritt) */
     privacyLink() {
-      const b = h('button', { class: 'btn link sm priv-link', type: 'button', onclick: () => VD.ui.openPrivacy(b) }, VD.t('Datenschutz'));
+      const b = h('button', { class: 'priv-link', type: 'button', onclick: () => VD.ui.openPrivacy(b) }, VD.t('Datenschutz'));
       return b;
     },
 
