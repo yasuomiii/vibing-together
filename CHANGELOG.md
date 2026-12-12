@@ -2,6 +2,17 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-12
+
+### Added
+- **Tutorial** ("Tutorial ansehen" in the start page footer): about 84 s animated walkthrough, no audio, all 7 languages. The script (`js/tutorial.js`) and the pictures (`tutorial/*.webp`, only the page language) are loaded only when someone taps the link.
+- **Privacy notice** (link "Datenschutz" in the footer and on the join page), all 7 languages; service names link to their own privacy pages.
+- **"What are dub packs?" dialog** behind "Dub-Packs finden" (start page and lobby), with "Don't show again".
+
+### Changed
+- Start page: one calm footer line, dub pack link next to "Raum erstellen", calmer "Dub-Pack erstellen" button (purple border).
+- Pack maker: example placeholders in the title and name fields. Join errors without an answer from the host now include a short tip.
+
 ## 2026-11-28
 
 ### Changed

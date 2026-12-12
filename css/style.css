@@ -1250,7 +1250,8 @@ html:root .home .lang-slot .btn.mk-launch, html:root .home .lang-slot .btn.mk-la
 /* Startseite aufgeräumt: Pack-Link neben dem Knopf, Datenschutz in der Fußzeile */
 .host-actions { display: flex; align-items: center; gap: .5rem 1.1rem; flex-wrap: wrap; }
 .home-foot .priv-slot { display: inline; margin: 0; }
-.home-foot .priv-slot::before { content: '\00b7'; margin: 0 .35rem; opacity: .6; }
+.home-foot .tut-slot { display: inline; margin: 0; }
+.home-foot .tut-slot::before, .home-foot .priv-slot::before { content: '\00b7'; margin: 0 .35rem; opacity: .6; }
 .home-foot .priv-link { margin: 0; padding: .15rem .3rem; font-size: inherit; }
 button.pack-a { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 800; cursor: pointer; }
 button.pack-a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 4px; }

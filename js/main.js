@@ -24,6 +24,19 @@
   VD.applyI18n();
   document.querySelectorAll('.lang-slot').forEach((e) => e.append(VD.ui.themeBtn(), VD.ui.settingsBtn(), VD.langPicker()));
   { const pl = $('#pack-link'); if (pl) pl.addEventListener('click', () => VD.ui.openPackInfo(pl, { skip: true })); }   // erst erklären, was Dub-Packs sind; die Adresse kommt nur aus der Konfiguration
+  // Tutorial: Skript und Bilder werden erst beim Antippen geladen (nie vorher)
+  document.querySelectorAll('.tut-slot').forEach((e) => {
+    const b = VD.h('button', { class: 'priv-link', type: 'button' }, VD.t('Tutorial ansehen'));
+    b.addEventListener('click', () => {
+      if (VD.Tutorial) { VD.Tutorial.open(); return; }
+      const s = document.createElement('script');
+      s.src = 'js/tutorial.js';
+      s.onload = () => { if (VD.Tutorial) VD.Tutorial.open(); };
+      s.onerror = () => VD.toast(VD.t('Verbindung fehlgeschlagen.'), 'warn');
+      document.head.appendChild(s);
+    });
+    e.append(b);
+  });
   document.querySelectorAll('.priv-slot').forEach((e) => e.append(VD.ui.privacyLink()));
   { const hs = document.querySelector('.home > .lang-slot'); if (hs) hs.prepend(VD.ui.helpBtn()); }   // Fragezeichen oben links auf der Startseite
 
