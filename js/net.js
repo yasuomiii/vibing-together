@@ -196,7 +196,7 @@
         });
         conn = this.peer.connect(CFG.roomPrefix + code, { reliable: true, serialization: 'binary' });
         await new Promise((resolve, reject) => {
-          const t = setTimeout(() => { const er = new Error(VD.t('Keine Antwort vom Host (Netzwerk/Firewall?)')); er.hostSilent = true; reject(er); }, 15000);
+          const t = setTimeout(() => { const er = new Error(VD.t('Keine Antwort vom Host (Netzwerk/Firewall?)') + ' ' + VD.t('Tipp: Nutze dasselbe WLAN wie der Host oder versuche es noch einmal.')); er.hostSilent = true; reject(er); }, 15000);
           conn.on('open', () => { clearTimeout(t); resolve(); });
           conn.on('error', (e) => { clearTimeout(t); reject(e); });
           this.peer.on('error', (e) => { clearTimeout(t); reject(e); });

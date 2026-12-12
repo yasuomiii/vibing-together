@@ -1237,3 +1237,13 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 /* Die Lobby glättet Höhenänderungen selbst (js/motion.js). Das automatische Mitscrollen des Browsers würde dagegen arbeiten und die ganze Seite springen lassen. */
 .h-stage, .pc-root, .pc-body { overflow-anchor: none; }
 @media (prefers-reduced-motion: reduce) { .dp-btns .btn:not(.dp-rec):not(.primary):hover, .dp-btns .btn:not(.dp-rec):not(.primary):active { transform: none; } }
+
+/* ===== Startseite: Hinweis auf Packs, besser lesbare Fußzeile, ruhigerer Pack-Ersteller-Knopf ===== */
+.home-card#card-host { grid-template-rows: auto 1fr auto auto; }
+.pack-hint { margin: 0; font-size: .9rem; color: var(--tx-2); }
+.pack-a { color: var(--accent-2); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.pack-a:hover { color: var(--tx); }
+.home-foot { color: var(--tx-2); }
+.priv-link { color: var(--tx-2); }
+.priv-slot { margin-top: -.7rem; }
+html:root .home .lang-slot .btn.mk-launch, html:root .home .lang-slot .btn.mk-launch:hover { background-color: color-mix(in srgb, var(--teal) 10%, var(--surface-3)); border-color: color-mix(in srgb, var(--teal) 28%, var(--line-soft)); }

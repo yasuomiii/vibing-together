@@ -39,6 +39,8 @@
     'Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.': 'Your browser must be able to play the video (mp4 or webm). The video goes into the pack unchanged, ideally under 100 MB.',
     'Titel des Packs': 'Pack title',
     'Dein Name (optional)': 'Your name (optional)',
+    'z. B. Meine erste Szene': 'e.g. My first scene',
+    'z. B. dein Spitzname': 'e.g. your nickname',
     'Dauer {d} s': 'Length {d} s',
     'Ton wird gelesen …': 'Reading the sound …',
     'Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.': 'The browser cannot read this video’s sound. Load your own voices file under “Sound”.',
@@ -122,6 +124,8 @@
  "Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.": "Tu navegador debe poder reproducir el vídeo (mp4 o webm). El vídeo se guarda sin cambios en el pack, mejor si pesa menos de 100 MB.",
  "Titel des Packs": "Título del pack",
  "Dein Name (optional)": "Tu nombre (opcional)",
+ "z. B. Meine erste Szene": "p. ej. Mi primera escena",
+ "z. B. dein Spitzname": "p. ej. tu apodo",
  "Dauer {d} s": "Duración {d} s",
  "Ton wird gelesen …": "Leyendo el sonido …",
  "Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.": "El navegador no puede leer el sonido de este vídeo. En «Sonido» carga una pista de voces propia.",
@@ -203,6 +207,8 @@
  "Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.": "Votre navigateur doit pouvoir lire la vidéo (mp4 ou webm). La vidéo est placée telle quelle dans le pack, de préférence moins de 100 Mo.",
  "Titel des Packs": "Titre du pack",
  "Dein Name (optional)": "Votre nom (facultatif)",
+ "z. B. Meine erste Szene": "p. ex. Ma première scène",
+ "z. B. dein Spitzname": "p. ex. ton pseudo",
  "Dauer {d} s": "Durée {d} s",
  "Ton wird gelesen …": "Lecture du son …",
  "Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.": "Le navigateur ne peut pas lire le son de cette vidéo. Sous « Son », chargez votre propre piste de voix.",
@@ -284,6 +290,8 @@
  "Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.": "Seu navegador precisa conseguir reproduzir o vídeo (mp4 ou webm). O vídeo vai sem alterações para o pack, de preferência com menos de 100 MB.",
  "Titel des Packs": "Título do pack",
  "Dein Name (optional)": "Seu nome (opcional)",
+ "z. B. Meine erste Szene": "ex.: Minha primeira cena",
+ "z. B. dein Spitzname": "ex.: seu apelido",
  "Dauer {d} s": "Duração {d} s",
  "Ton wird gelesen …": "Lendo o som …",
  "Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.": "O navegador não consegue ler o som deste vídeo. Em “Som”, carregue sua própria faixa de vozes.",
@@ -365,6 +373,8 @@
  "Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.": "Ваш браузер должен уметь воспроизводить видео (mp4 или webm). Видео кладётся в пак без изменений, лучше не больше 100 МБ.",
  "Titel des Packs": "Название пака",
  "Dein Name (optional)": "Ваше имя (необязательно)",
+ "z. B. Meine erste Szene": "например, Моя первая сцена",
+ "z. B. dein Spitzname": "например, ваш ник",
  "Dauer {d} s": "Длительность {d} с",
  "Ton wird gelesen …": "Чтение звука …",
  "Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.": "Браузер не может прочитать звук этого видео. В разделе «Звук» загрузите свою дорожку голосов.",
@@ -446,6 +456,8 @@
  "Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.": "आपका ब्राउज़र वीडियो चला सके (mp4 या webm)। वीडियो बिना बदलाव के पैक में रखा जाता है, बेहतर है 100 MB से कम हो।",
  "Titel des Packs": "पैक का नाम",
  "Dein Name (optional)": "आपका नाम (वैकल्पिक)",
+ "z. B. Meine erste Szene": "जैसे: मेरा पहला सीन",
+ "z. B. dein Spitzname": "जैसे: आपका उपनाम",
  "Dauer {d} s": "अवधि {d} सेकंड",
  "Ton wird gelesen …": "आवाज़ पढ़ी जा रही है …",
  "Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.": "ब्राउज़र इस वीडियो की आवाज़ नहीं पढ़ सकता। “आवाज़” में अपना आवाज़ों वाला ट्रैक लोड करें।",
@@ -625,8 +637,8 @@
       R.video = h('video', { class: 'mk-video', controls: true, playsinline: true, hidden: true });
       R.vFile = h('input', { type: 'file', accept: 'video/*,.mp4,.m4v,.webm,.ogv', hidden: true, onchange: (e) => e.target.files[0] && loadVideo(e.target.files[0]) });
       R.vBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => R.vFile.click() }, t('Videodatei wählen'));
-      R.title = h('input', { class: 'inp', maxlength: 60, oninput: (e) => { S.title = e.target.value; } });
-      R.author = h('input', { class: 'inp', maxlength: 40, value: S.author, oninput: (e) => { S.author = e.target.value; VD.store.set('makerAuthor', S.author); } });
+      R.title = h('input', { class: 'inp', maxlength: 60, placeholder: t('z. B. Meine erste Szene'), oninput: (e) => { S.title = e.target.value; } });
+      R.author = h('input', { class: 'inp', maxlength: 40, placeholder: t('z. B. dein Spitzname'), value: S.author, oninput: (e) => { S.author = e.target.value; VD.store.set('makerAuthor', S.author); } });
       const p1 = panel(t('1  Video'), note(t('Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.')),
         h('div', { class: 'row' }, R.vBtn, R.vFile), R.vWarn, R.vInfo, R.video,
         h('div', { class: 'mk-two' }, field(t('Titel des Packs'), R.title), field(t('Dein Name (optional)'), R.author)));
