@@ -69,15 +69,16 @@ window.VD_CONFIG = {
     maxPlayers: 8,
     maxNameLength: 14,
     maxBlobBytes: 100 * 1024 * 1024, // größte Datei Host→Handy (Video)
-    maxTakeBytes: 6 * 1024 * 1024,   // größte erlaubte Aufnahme vom Handy
-    maxZipBytes: 400 * 1024 * 1024,  // größte Pack-Datei
+    maxTakeBytes: 30 * 1024 * 1024,  // größte erlaubte Aufnahme vom Handy (reicht für die längste erlaubte Zeile, 10 Minuten)
+    maxZipBytes: 2600 * 1024 * 1024, // größte Pack-Datei (Film plus Tonspuren und Standbilder)
     maxClipBytes: 40 * 1024 * 1024,  // größter einzelner Sprach-Clip im Pack
-    maxVideoBytes: 400 * 1024 * 1024, // größte einzelne Videodatei
-    maxClipsPerPack: 1500            // mehr Zeilen pro Pack werden ignoriert
+    maxVideoBytes: 1300 * 1024 * 1024, // größte einzelne Videodatei (etwa 1,3 GB, ein ganzer Film)
+    maxClipsPerPack: 5000            // mehr Zeilen pro Pack werden ignoriert
   },
 
   // Spielablauf: Zeiten und Werte, an denen man das Spielgefühl einstellen kann
   game: {
+    longSec: 900,          // ab dieser Länge (Sekunden) gilt eine Szene als lang: Ton und Bilder werden nur stückweise geladen
     leadSec: 0.6,          // so viele Sekunden Video laufen vor einer Zeile (Anlauf)
     trailSec: 0.6,         // so viele Sekunden laufen nach dem Ende der Originalzeile weiter
     recTailMs: 350,        // die Aufnahme läuft so lange über das Ende der Zeile hinaus

@@ -151,7 +151,7 @@ registerProcessor('vd-rec', VdRec);`;
      Wort, wenn jemand etwas früher losspricht. */
   VD.Mic = class {
     constructor() {
-      this.chunks = []; this.base = 0; this.len = 0; this.keep = 0;
+      this.chunks = []; this.base = 0; this.len = 0; this.keep = 0; this.hold = null;
       this.peak = 0; this.peakHold = 0; this.running = false; this.sr = 48000;
     }
     async start() {
@@ -221,7 +221,8 @@ registerProcessor('vd-rec', VdRec);`;
       for (let i = 0; i < f.length; i++) { const a = f[i] < 0 ? -f[i] : f[i]; if (a > pk) pk = a; }
       this.peak = pk;
       if (pk > this.peakHold) this.peakHold = pk;
-      while (this.len > this.keep && this.chunks.length > 1) { const c = this.chunks.shift(); this.len -= c.length; this.base += c.length; }
+      // Läuft gerade eine Aufnahme (hold), bleibt alles ab ihrem Anfang erhalten, auch wenn sie länger ist als der Ringpuffer
+      while (this.len > this.keep && this.chunks.length > 1 && (this.hold == null || this.base + this.chunks[0].length <= this.hold)) { const c = this.chunks.shift(); this.len -= c.length; this.base += c.length; }
     }
     /* Lautester Wert seit der letzten Abfrage (damit beim seltenen Abfragen kein kurzer Ausschlag verloren geht) */
     takePeak() { const p = this.peakHold; this.peakHold = 0; return p; }

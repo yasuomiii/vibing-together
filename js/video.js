@@ -154,13 +154,13 @@
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   };
 
-  /* Auf eine Position springen und warten, bis das Bild da ist (höchstens 2,5 s) */
-  V.seek = (v, t) => new Promise((res) => {
+  /* Auf eine Position springen und warten, bis das Bild da ist (höchstens max ms, sonst 2,5 s) */
+  V.seek = (v, t, max) => new Promise((res) => {
     if (Math.abs(v.currentTime - t) < 0.04 && v.readyState >= 2) return res();
     let tm = 0;
     const fin = () => { v.removeEventListener('seeked', fin); clearTimeout(tm); res(); };
     v.addEventListener('seeked', fin);
-    tm = setTimeout(fin, 2500);
+    tm = setTimeout(fin, max || 2500);
     try { v.currentTime = t; } catch { fin(); }
   });
 })();

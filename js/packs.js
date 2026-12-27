@@ -45,7 +45,7 @@
     return ({ wav: 'audio/wav', mp3: 'audio/mpeg', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac',
       png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ogv: 'video/ogg', mp4: 'video/mp4', webm: 'video/webm', m4v: 'video/mp4' })[(e || '').toLowerCase()] || '';
   };
-  const typed = (blob, name) => (blob.type && !/octet-stream/.test(blob.type) ? blob : new Blob([blob], { type: guessMime(name) }));
+  const typed = (blob, name) => (blob.type && !/octet-stream/.test(blob.type) ? blob : blob.slice(0, blob.size, guessMime(name)));   // slice kopiert nichts
 
   const probeVideo = (blob) => VD.Video.probe(blob);
 
@@ -61,8 +61,8 @@
       s.resume();
     });
   }
-  const MAX_TS = 7200;          // Zeitstempel über 2 Stunden gelten als ungültig (passt zur Vorschau-Grenze)
-  const MAX_TOTAL = 2.5e9;      // Summe aller gelesenen Bytes pro Import
+  const MAX_TS = 14400;         // Zeitstempel über 4 Stunden gelten als ungültig
+  const MAX_TOTAL = 4.5e9;      // Summe aller gelesenen Bytes pro Import
 
   async function buildPacks(rawEntries, fallbackName, onStatus) {
     const entries = rawEntries.map(normEntry).filter(Boolean);
@@ -153,16 +153,20 @@
 
   async function entriesFromZip(blob, depth = 0) {
     if (blob.size > LIM.maxZipBytes) throw new Error(VD.t('ZIP ist größer als {mb} MB.', { mb: Math.round(LIM.maxZipBytes / 1048576) }));
-    const zip = await JSZip.loadAsync(blob);
     const entries = [];
     let total = 0;
+    // Eigener Leser (js/zip.js): lädt die ZIP nicht in den Speicher. Nur alte Browser, die nicht selbst entpacken können, nehmen JSZip.
+    let list = null;
+    if (VD.Zip.canInflate) { try { list = await VD.Zip.read(blob); } catch { throw new Error(VD.t('Die ZIP-Datei ist beschädigt oder unvollständig.')); } }
+    if (list) list.forEach((f) => { total += f.size; entries.push({ path: f.path, size: f.size, read: (cap) => f.read(cap || LIM.maxVideoBytes) }); });
+    const zip = list ? { forEach() {} } : await JSZip.loadAsync(blob);
     zip.forEach((path, file) => {
       if (file.dir) return;
       const size = (file._data && file._data.uncompressedSize) || 0;
       total += size;
       entries.push({ path, size, read: (cap) => readCapped(file, cap || LIM.maxVideoBytes) });
     });
-    if (entries.length > 20000 || total > 2.5e9) throw new Error(VD.t('ZIP enthält zu viele oder zu große Dateien.'));
+    if (entries.length > 20000 || total > MAX_TOTAL) throw new Error(VD.t('ZIP enthält zu viele oder zu große Dateien.'));
     if (depth < 1) {
       for (const e of entries.slice()) {
         if (/\.zip$/i.test(e.path) && e.size < LIM.maxZipBytes) {
@@ -193,9 +197,10 @@
       return new Promise((res, rej) => { const t = db.transaction('packs', mode); const r = fn(t.objectStore('packs')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
     },
     put(pack) {
-      const clean = { ...pack, iconUrl: undefined };
+      const clean = { ...pack }; delete clean.iconUrl; delete clean.stored;
       return idb.tx('readwrite', (s) => s.put(clean));
     },
+    get(id) { return idb.tx('readonly', (s) => s.get(id)); },
     all() { return idb.tx('readonly', (s) => s.getAll()); },
     del(id) { return idb.tx('readwrite', (s) => s.delete(id)); }
   };
@@ -214,7 +219,7 @@
       this.list = [];
       try {
         const saved = await idb.all();
-        (saved || []).filter((p) => p.kind === 'dub' && p.lines).sort((a, b) => a.createdAt - b.createdAt).forEach((p) => this.list.push(hydrate(p)));
+        (saved || []).filter((p) => p.kind === 'dub' && p.lines).sort((a, b) => a.createdAt - b.createdAt).forEach((p) => { p.stored = true; this.list.push(hydrate(p)); });
       } catch (e) { console.warn('IndexedDB nicht verfügbar – Packs gelten nur für diese Sitzung', e); }
       this.emit('change');
     },
@@ -226,7 +231,12 @@
       for (const p of packs) {
         hydrate(p);
         this.list.push(p);
-        try { await idb.put(p); } catch { VD.toast(VD.t('Pack „{name}“ konnte nicht dauerhaft gespeichert werden (Speicher voll?). Es gilt nur für diese Sitzung.', { name: p.name }), 'warn'); }
+        try {
+          await idb.put(p); p.stored = true;
+          // Ab jetzt die gespeicherte Fassung benutzen: Die Originaldatei darf danach verschoben oder gelöscht werden
+          const s = await idb.get(p.id); if (s) ['lines', 'video', 'backing', 'iconBlob'].forEach((k) => { p[k] = s[k]; });
+          if (p.video.size > 104857600 && VD.Saves) VD.Saves.persist();
+        } catch { VD.toast(VD.t('Pack „{name}“ konnte nicht dauerhaft gespeichert werden (Speicher voll?). Es gilt nur für diese Sitzung.', { name: p.name }), 'warn'); }
       }
       if (packs.length) { this.selId = packs[packs.length - 1].id; VD.store.set('packSel', this.selId); }
       this.emit('change');
@@ -266,6 +276,11 @@
       if (fav && fav[id]) { delete fav[id]; VD.store.set('packfav', fav); }
       this.emit('change');
     },
+
+    /* Geändertes Pack (z. B. umgerechneter Hintergrundton) wieder ablegen */
+    async update(p) { if (p.stored) { try { await idb.put(p); } catch (e) { console.warn('Pack aktualisieren', e); } } },
+    /* Erkennungsmerkmal: dasselbe Pack nach erneutem Import wiederfinden (gespeicherte Stände) */
+    sig(p) { return [p.name, p.video ? p.video.size : 0, p.lines.length].join('|'); },
 
     /* Dekodierter Ton einer Zeile bzw. der Hintergrundspur. Nichts wird hier aufbewahrt: Scene.build merkt sich das
        fertig umgerechnete Ergebnis pro Pack, die großen Roh-Puffer (oft zig MB) werden danach sofort wieder frei. */

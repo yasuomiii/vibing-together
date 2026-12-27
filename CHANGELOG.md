@@ -2,6 +2,26 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-27
+
+### Added
+- **Whole movies.** Videos up to 1300 MB (about 2 hours) work from start to finish: build the pack, record, watch, save. Scenes longer than 15 minutes (`game.longSec`) never load the movie or its sound into memory: files are read piece by piece (`js/media.js`, `js/zip.js`), the sound is mixed while playing (`js/longplay.js`), with pause and seek. Phones fetch their lines one by one and see still images.
+- **Saved progress.** Every take is stored on the host's device right away (`js/saves.js`), so nothing is lost after a crash. "Save & quit" during recording, then "Continue" in the lobby picks up at the first open line, also with other devices. Short rounds that end normally clean up after themselves; movies and saved rounds stay until deleted.
+
+### Changed
+- **Saving as video** keeps the original pictures and only replaces the sound for MP4 (H.264) packs, and for long WebM packs: no quality loss, and a 2-hour movie takes about a minute instead of 2 hours. The file is checked before it is downloaded.
+- Limits: video 1300 MB, ZIP 2600 MB, 5000 lines per pack.
+
+### Fixed
+- Saving other formats failed at the very end in recent Chrome versions and then recorded everything a second time.
+- Saving could cut off the video when the browser was slower than real time or the tab was in the background.
+- Lines longer than 50 seconds lost their beginning; takes over 125 seconds never reached the host.
+- The result stayed black for Ogg videos when the host had reloaded the page and did not play along.
+- Subtitle files in the old Windows encoding lost their umlauts.
+- Pack maker: slow with many lines, and the pack could be built before the sound was read.
+- Recordings of players who leave during a round stay in the result; those of kicked players do not.
+- English: "Zeile 1/3" is now "Line 1/3". On narrow phones the top bar no longer overflows during a game.
+
 ## 2026-12-12
 
 ### Added

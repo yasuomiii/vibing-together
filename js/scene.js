@@ -12,9 +12,56 @@
 
   const toI16 = (f) => new Uint8Array(VD.f32ToI16(f).buffer);
 
+  /* Lange Szene (z. B. ein ganzer Film)? Dann bleibt der Ton in Dateien und wird nur stückweise gelesen (js/longplay.js) */
+  Scene.isLong = (pack) => Math.max(pack.videoDur || 0, ...pack.lines.slice(-1).map((l) => l.ts)) > (G.longSec || 900);
+  const clip16 = async (l) => { const buf = await VD.Packs.getBuffer(l); if (!(buf.duration <= 600)) throw new Error(VD.t('Eine Zeile im Pack ist zu lang.')); return { dur: buf.duration, v16: VD.Media.resample(VD.audio.toMono(buf), buf.sampleRate, 16000) }; };
+  const longCache = new WeakMap();
+  Scene.buildLong = async function (pack, onStatus) {
+    let c = longCache.get(pack);
+    if (!c) {
+      await VD.audio.ensure();
+      const lines = []; let n = 0;
+      for (const l of pack.lines) {
+        if (n % 5 === 0 && onStatus) onStatus(VD.t('Bereite Zeile {n}/{total} vor …', { n: n + 1, total: pack.lines.length }));
+        const { dur, v16 } = await clip16(l), o = { idx: n++, id: l.id, caption: l.caption, char: l.char, ts: l.ts, dur, blob: l.blob, imgBlob: l.imgBlob, s0: Math.max(0, l.ts - LEAD), s1: l.ts + dur + TRAIL, v16 };
+        o._pk = Scene.peaks(o, 160); delete o.v16; lines.push(o);
+      }
+      c = { dur: Math.max(pack.videoDur || 0, ...lines.slice(-50).map((l) => l.s1)), lines, back: null };
+      for (const l of lines) if (l.s1 > c.dur) c.dur = l.s1;
+      if (pack.backing) {
+        try {
+          let w = await VD.Media.openWav(pack.backing);
+          if (!w || w.sampleRate !== SR || w.channels !== 1 || w.bits !== 16) {        // einmal umrechnen und so im Pack ablegen
+            const st = (f) => onStatus && onStatus(VD.t('Bereite den Hintergrundton vor … {p} %', { p: Math.round(f * 100) })); st(0);
+            pack.backing = await VD.Media.toWav(pack.backing, SR, st); await VD.Packs.update(pack); w = await VD.Media.openWav(pack.backing);
+          }
+          c.back = w;
+        } catch (e) { console.warn('Hintergrundton', e); VD.toast(VD.t('Der Hintergrundton des Packs lässt sich in diesem Browser nicht lesen. Es geht ohne ihn weiter.'), 'warn'); }
+      }
+      longCache.set(pack, c);
+    }
+    return { id: VD.uid(), long: true, pack, title: pack.name, author: pack.author, dur: c.dur, lines: c.lines.map((l) => Object.assign({}, l)), chars: pack.chars.slice(), back: c.back, back24: null, back16: null };
+  };
+  /* Originalton einer Zeile (lange Szene), mono 24 kHz, 16 Bit */
+  Scene.origBytesLong = async function (scene, line) {
+    const n = Math.round((line.s1 - line.s0) * SR), out = scene.back ? await scene.back.read(Math.round(line.s0 * SR), n) : new Float32Array(n);
+    for (let i = 0; i < n; i++) out[i] *= G.backingInOriginal;
+    const v = VD.Media.resample((await clip16(line)).v16, 16000, SR), off = Math.round((line.ts - line.s0) * SR);
+    for (let i = 0; i < v.length && off + i < n; i++) out[off + i] += v[i];
+    let pk = 0; for (let i = 0; i < n; i++) { const a = Math.abs(out[i]); if (a > pk) pk = a; }
+    if (pk > 0.95) { const k = 0.95 / pk; for (let i = 0; i < n; i++) out[i] *= k; }
+    return toI16(out);
+  };
+  /* Lange Szene mit Originalstimmen (Vorschau) oder mit den Aufnahmen (Ergebnis). takes: Map(Zeile -> { n, load() }) */
+  Scene.origSource = (scene) => new VD.MixSource({ length: Math.round(scene.dur * SR), sr: SR, back: scene.back, backGain: G.backingInOriginal,
+    segs: scene.lines.map((l) => ({ at: Math.round(l.ts * SR), n: Math.ceil(l.dur * SR), load: async () => VD.Media.resample((await clip16(l)).v16, 16000, SR) })) });
+  Scene.finalSource = (scene, takes) => new VD.MixSource({ length: Math.round(scene.dur * SR), sr: SR, back: scene.back, backGain: G.backingInMix,
+    segs: scene.lines.filter((l) => takes.has(l.idx)).map((l) => ({ at: Math.round(l.s0 * SR), n: takes.get(l.idx).n, load: takes.get(l.idx).load })) });
+
   /* Pack -> Szene (dekodiert alle Zeilen einmal) */
   const decoded = new WeakMap();   // pro Pack einmal dekodiert; weitere Runden starten sofort
   Scene.build = async function (pack, onStatus) {
+    if (Scene.isLong(pack)) return Scene.buildLong(pack, onStatus);
     const hit = decoded.get(pack);
     if (hit) return { id: VD.uid(), pack, title: pack.name, author: pack.author, dur: hit.dur, lines: hit.lines.map((l) => Object.assign({}, l)), chars: pack.chars.slice(), back24: hit.back24, back16: hit.back16 };
     await VD.audio.ensure();
@@ -133,6 +180,29 @@
     return players;
   };
 
+  /* Gespeicherten Stand fortsetzen: Jeder bekommt wieder seine Zeilen (gleiches Gerät, sonst gleicher Name). Rollen von Leuten, die heute
+     fehlen, gehen an die, die am wenigsten offen haben; wer neu dabei ist, übernimmt offene Zeilen vom am stärksten Belasteten. */
+  Scene.assignSaved = function (scene, recs, groups, done) {
+    const total = scene.lines.length, used = new Set(), free = new Set(recs), get = new Map(recs.map((p) => [p, []]));
+    const open = (p) => get.get(p).filter((i) => !done.has(i)).length;
+    const least = (list) => list.reduce((m, p) => (open(p) < open(m) ? p : m));
+    let rest = groups.map((g) => ({ g, idx: (g.lineIdx || []).filter((i) => Number.isInteger(i) && i >= 0 && i < total && !used.has(i) && used.add(i)) }));
+    const give = (r, p) => { get.get(p).push(...r.idx); free.delete(p); };
+    const name = (x) => String(x || '').trim().toLowerCase();
+    for (const same of [(g, p) => g.pid === p.pid, (g, p) => !!g.local && !!p.isLocal, (g, p) => !g.local && !p.isLocal && name(g.name) === name(p.name)])
+      rest = rest.filter((r) => { const p = [...free].find((x) => same(r.g, x)); if (p) give(r, p); return !p; });
+    const lost = scene.lines.map((l) => l.idx).filter((i) => !used.has(i)); if (lost.length) rest.push({ g: {}, idx: lost });
+    rest.forEach((r) => give(r, least(free.size ? [...free] : recs)));
+    for (const p of free) {
+      const from = recs.reduce((m, q) => (open(q) > open(m) ? q : m)), mine = get.get(from), todo = mine.filter((i) => !done.has(i)).sort((a, b) => a - b); if (todo.length < 2) break;
+      const by = new Map(); todo.forEach((i) => { const c = scene.lines[i].char; if (!by.has(c)) by.set(c, []); by.get(c).push(i); });
+      const move = new Set(by.size > 1 ? [...by.values()].sort((a, b) => Math.abs(a.length - todo.length / 2) - Math.abs(b.length - todo.length / 2))[0] : todo.slice(Math.ceil(todo.length / 2)));
+      get.set(from, mine.filter((i) => !move.has(i))); get.set(p, [...move]);
+    }
+    recs.forEach((p) => { const idx = get.get(p).sort((a, b) => a - b); p.assign = { chars: [...new Set(idx.map((i) => scene.lines[i].char))], lineIdx: idx }; });
+    return recs;
+  };
+
   /* Hüllkurve der Originalstimme einer Zeile über die Zeitachse s0..s1 (0..100), für die Wellenform am Handy */
   Scene.peaks = function (line, n) {
     n = n || 160;
@@ -173,14 +243,13 @@
     return out;
   };
 
-  /* Fertiger Mix (Float32 @ SR): Aufnahmen der Spieler (p.takes: Map<Zeile, {raw}>), fehlende Zeilen bleiben still */
-  Scene.finalMix = function (scene, recs) {
+  /* Fertiger Mix (Float32 @ SR): alle Aufnahmen der Runde (takes: Map<Zeile, {raw}>), fehlende Zeilen bleiben still */
+  Scene.finalMix = function (scene, takes) {
     const n = Math.round(scene.dur * SR);
     const out = new Float32Array(n);
     if (scene.back24) for (let i = 0; i < n; i++) out[i] = (scene.back24[i] || 0) * G.backingInMix;
     for (const l of scene.lines) {
-      const owner = recs.find((p) => p.assign && p.assign.lineIdx.includes(l.idx));
-      const take = owner && owner.takes && owner.takes.get(l.idx);
+      const take = takes.get(l.idx);
       if (!take) continue;                                        // ohne Aufnahme bleibt die Zeile still (keine Originalstimme)
       const src = take.raw, at = Math.round(l.s0 * SR);
       for (let i = 0; i < src.length && at + i < n; i++) out[at + i] += src[i];

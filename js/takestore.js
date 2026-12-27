@@ -31,11 +31,12 @@
     async setState(room, sceneId, cur, fin) {
       try { await run('readwrite', (s) => s.put({ k: room + '|' + sceneId + '|state', room, sceneId, cur, fin: !!fin })); } catch { /* ignorieren */ }
     },
-    /* Liefert { takes: Map(i -> Take), cur, fin } oder null */
-    async load(room, sceneId) {
+    /* Liefert { takes: Map(i -> Take), cur, fin } oder null. want(i): nur diese Zeilen laden (sonst alle) */
+    async load(room, sceneId, want) {
       try {
-        const all = (await run('readonly', (s) => s.getAll())) || [];
-        const mine = all.filter((r) => r && r.room === room && r.sceneId === sceneId);
+        const pre = room + '|' + sceneId + '|', mine = [];
+        const keys = ((await run('readonly', (s) => s.getAllKeys())) || []).filter((k) => String(k).startsWith(pre) && (!want || k === pre + 'state' || want(Number(String(k).slice(pre.length + 1)))));
+        for (const k of keys) { const r = await run('readonly', (s) => s.get(k)); if (r && r.room === room && r.sceneId === sceneId) mine.push(r); }
         if (!mine.length) return null;
         const out = { takes: new Map(), cur: 0, fin: false };
         for (const r of mine) {

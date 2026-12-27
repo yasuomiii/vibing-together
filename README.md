@@ -128,6 +128,13 @@ Vibing Together can be installed on phones and PCs and the page itself starts of
 - **Storage:** Chrome/Edge installed apps share localStorage/IndexedDB with the browser profile. On iPhone the home-screen app has its own storage (packs and settings are not shared with Safari).
 - The service worker only registers on https or localhost.
 
+## Whole movies and saved progress
+
+- **Size:** one video may have up to 1300 MB (`limits.maxVideoBytes`), a pack ZIP up to 2600 MB. Use Chrome or Edge on a computer as host and keep about 6 GB of disk space free. Phones only get videos up to 100 MB; for larger ones they show the still image of each line while recording, and the result plays on the host's screen.
+- **Long scenes** (over 15 minutes, `game.longSec`) are streamed: `VD.Media` (demuxing, audio decoding, MP4 writing), `VD.Zip`, `VD.MixSource` and `VD.LongPlayer`. The movie's own sound must be readable by the browser (AAC, MP3, Opus, Vorbis; not AC-3/DTS). Otherwise load a separate voice track in the pack maker.
+- **Saved progress** (`js/saves.js`, IndexedDB `vibingtogether-saves`, only on the host's device): takes are stored as they arrive. "Save & quit" keeps the round; the lobby lists it under "Saved progress". Lines go back to the same device or the same name; roles of missing players go to whoever has the least left.
+- **Export** (`js/export.js`): 1. copy the pictures and replace the sound (`videoRemux`), 2. re-encode in real time (WebCodecs), 3. screen recording (MediaRecorder).
+
 ## Reconnecting (phone drops out, reload)
 
 If a phone loses the connection (dead spot, app in the background, screen locked, page reload), it rejoins the room by itself with the same player ID and room code and carries on where it was.

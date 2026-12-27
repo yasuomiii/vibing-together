@@ -24,6 +24,7 @@
       this.phase = 'lobby';
       this.lastPhase = { t: 'phase', phase: 'lobby' };
       this.pending = null;
+      this.save = null; this.saveJob = Promise.resolve(); this.roundTakes = new Map();   // laufender Spielstand (js/saves.js)
     }
 
     /* ---------- Start / Netzwerk ---------- */
@@ -92,7 +93,7 @@
       this.onRosterChanged();
       if (this.updatePlay) this.updatePlay();
       p.helloMix = !!m.hasMix;
-      if (this.state === 'playing' && this.phase === 'final' && this.finalCtx && this.finalCtx.scene === this.scene && p.helloScene === this.scene.id && !m.hasMix && !p.isLocal && (p.assign ? p.loaded : p.watchLoaded)) {
+      if (this.state === 'playing' && this.phase === 'final' && this.finalCtx && this.finalCtx.scene === this.scene && this.finalCtx.bytes && p.helloScene === this.scene.id && !m.hasMix && !p.isLocal && (p.assign ? p.loaded : p.watchLoaded)) {
         // Verbindung riss beim Laden des Ergebnisses ab: den fertigen Ton noch einmal schicken
         p.link.sendBlob('mix', { sr: SR }, this.finalCtx.bytes).then(() => { if (this.phase === 'final' && p.connected) p.link.send(this.lastPhase); }).catch(() => {});
       }
@@ -123,6 +124,8 @@
           break;
         case 'done': if (this.phase === 'play' && p.assign) { p.wantDone = true; this.checkDone(p); } break;
         case 'undone': if (p.assign) { p.wantDone = false; p.done = false; this.sendProgress(); this.refreshStrip(); if (this.updatePlay) this.updatePlay(); } break;
+        case 'need': this.onNeed(p, m); break;
+        case 'flushed': p.flushed = true; break;
         case 'pv_caps': this.pvOnCaps(p, m); break;
         case 'pv_ready': this.pvOnReady(p, m); break;
         case 'leave': this.removePlayer(p, false); break;
@@ -154,8 +157,30 @@
       const rms = Math.sqrt(en / raw.length);
       const g = Math.min(1, pk > 0.98 ? 0.98 / pk : 1, rms > 0.3 ? 0.3 / rms : 1);
       if (g < 1) for (let k = 0; k < raw.length; k++) raw[k] *= g;
-      p.takes.set(i, { raw, at: Date.now() });
+      this.storeTake(p, i, raw);
+      if (Number.isInteger(meta.v)) p.link.send({ t: 'got', i, v: meta.v });   // angekommen: Das Gerät darf seine Kopie loslassen
       this.checkDone(p);
+    }
+    /* Aufnahme merken und sofort in den Spielstand schreiben. Kurze Szene: bleibt im Speicher. Lange Szene: liegt nur im Spielstand. */
+    storeTake(p, i, raw) {
+      const save = this.save, long = this.scene && this.scene.long, i16 = VD.f32ToI16(raw);
+      const take = long ? { n: raw.length, load: async () => VD.i16ToF32(i16) } : { n: raw.length, raw, load: async () => raw };
+      p.takes.set(i, take); this.roundTakes.set(i, take);
+      if (!save) return;
+      const job = this.saveJob.then(() => VD.Saves.putTake(save.id, i, i16)).then(() => {
+        if (long) take.load = async () => { const d = await VD.Saves.getTake(save.id, i); return d ? VD.i16ToF32(d) : null; };
+        else take.saved = true;
+      }).catch((e) => { console.warn('Aufnahme sichern', e); if (!this.saveWarned) { this.saveWarned = true; VD.toast(VD.t('Der Spielstand kann nicht gesichert werden (Speicher voll oder gesperrt?).'), 'warn'); } });
+      this.saveJob = job;
+      this.saveMeta();                                  // sofort, damit die Zahl der Zeilen auch nach einem Absturz stimmt
+    }
+    /* Eckdaten des Stands (Zahl der Zeilen, Zeit) ablegen, nach allem, was schon ansteht */
+    saveMeta() {
+      const save = this.save; if (!save) return Promise.resolve();
+      save.n = this.roundTakes.size; save.updated = Date.now();
+      const rec = Object.assign({}, save);
+      this.saveJob = this.saveJob.then(() => VD.Saves.put(rec)).catch((e) => console.warn('Stand sichern', e));
+      return this.saveJob;
     }
     checkDone(p) {
       const full = p.assign && p.assign.lineIdx.every((i) => p.takes.has(i));
@@ -168,6 +193,9 @@
     skipAway(p) { if (!p || p.connected) return; p.skipped = true; this.progress(); if (this.updatePlay) this.updatePlay(); }
 
     removePlayer(p, ban) {
+      // Rausgeworfen: seine Aufnahmen dieser Runde zählen nicht mehr. Wer selbst geht, dessen Aufnahmen bleiben im Ergebnis.
+      if (ban && this.state === 'playing' && p.takes) for (const i of p.takes.keys()) { this.roundTakes.delete(i); if (this.save) { const id = this.save.id; this.saveJob = this.saveJob.then(() => VD.Saves.removeTake(id, i)).catch(() => {}); } }
+      if (ban && this.save) this.saveMeta();
       if (ban) { this.banned.add(p.pid); try { p.link.send({ t: 'kicked' }); } catch { /* ignore */ } }
       try { p.link && p.link.close(); } catch { /* ignore */ }
       if (p.isLocal) this.removeLocalPlayer(true);
@@ -196,6 +224,7 @@
       if (this.state !== 'playing' || !p.connected) return;
       if (this.phase === 'play') { p.link.send({ t: 'phase', phase: 'play' }); this.sendProgress(); if (this.playCards && !this.playCards.has(p.pid)) this.viewPlay(this.scene); else if (this.updatePlay) this.updatePlay(); }
       else if (this.phase === 'final' && this.finalCtx && this.finalCtx.scene === this.scene) {
+        if (!this.finalCtx.bytes) { p.link.send(this.lastPhase); return; }
         p.link.sendBlob('mix', { sr: SR }, this.finalCtx.bytes).then(() => { if (this.phase === 'final' && p.connected) p.link.send(this.lastPhase); }).catch(() => {});
       }
     }
@@ -301,11 +330,13 @@
     }
 
     /* ---------- Spiel ---------- */
-    async startGame() {
+    /* saved: gespeicherter Stand, der fortgesetzt wird (Knopf „Weitermachen“ in der Lobby) */
+    async startGame(saved) {
       // Ein zweiter Klick, während noch auf das Mikrofon gewartet wird, darf kein zweites Spiel starten
       if (this._starting || this.state !== 'lobby') return;
-      const pack = VD.Packs.current();
+      const pack = saved ? this.savePack(saved) : VD.Packs.current();
       if (!pack) { VD.toast(VD.t('Lade zuerst ein Dub-Pack in die Lobby.'), 'warn'); return; }
+      if (saved && VD.Packs.current() !== pack) VD.Packs.select(pack.id);
       let recs;
       this._starting = true;
       try {
@@ -320,13 +351,40 @@
       this.state = 'playing'; this.pending = null;
       this.list().forEach((p) => { p.active = p.connected; p.skipped = false; p.ready = false; p.assign = null; p.takes = new Map(); p.done = false; p.wantDone = false; p.loaded = false; p.loadFailed = false; p.assetsSent = false; p.prog = null; p.watchSent = null; p.watchLoaded = false; p.hasMix = false; });
       this.onRosterChanged();
+      this.save = null; this.saveJob = Promise.resolve(); this.saveWarned = false; this.roundTakes = new Map(); let broke = false;
       try {
-        await this.playScene(pack, recs);
+        await this.playScene(pack, recs, saved || null);
       } catch (e) {
-        if (e !== END) { console.error(e); VD.toast(VD.t('Fehler im Spielablauf: {e}', { e: e && e.message }), 'warn'); }
+        if (e !== END) { broke = true; console.error(e); VD.toast(VD.t('Fehler im Spielablauf: {e}', { e: e && e.message }), 'warn'); }
       }
       this.stopAudio();
+      await this.endSave(broke);
       this.backToLobby();
+    }
+    savePack(s) { return VD.Packs.list.find((p) => p.id === s.packId) || VD.Packs.list.find((p) => VD.Packs.sig(p) === s.sig) || null; }
+    /* Runde vorbei: Bewusst gespeicherte und lange Stände bleiben, kurze Runden räumen hinter sich auf */
+    async endSave(broke) {
+      const s = this.save; if (!s) return;
+      try {
+        await this.saveMeta();
+        if (!s.n || !(s.keep || s.long || broke)) await VD.Saves.remove(s.id);
+      } catch (e) { console.warn('Stand abschließen', e); }
+      this.save = null;
+    }
+    /* Knopf „Speichern & beenden“: letzte Aufnahmen einsammeln, Stand sichern, zurück in die Lobby */
+    async hostSave() {
+      if (this.state !== 'playing' || !this.save || this._saving) return;
+      this._saving = true; this.save.keep = true;
+      try {
+        const ps = this.list().filter((p) => p.assign && p.connected && p.loaded); ps.forEach((p) => { p.flushed = false; p.link.send({ t: 'flush' }); });
+        const t0 = Date.now(); while (Date.now() - t0 < 10000 && ps.some((p) => p.connected && !p.flushed)) await VD.sleep(60);
+        await this.saveMeta();
+        const there = await VD.Saves.get(this.save.id); if (!there) throw new Error('save');
+        const lines = await VD.Saves.takeLines(this.save.id); if (this.saveWarned && lines.length < this.roundTakes.size) throw new Error('save');
+        VD.toast(VD.t('Stand gespeichert. In der Lobby geht es mit „Weitermachen“ genau hier weiter.'), 'ok');
+        if (!this.scene.pack.stored) VD.toast(VD.t('Dieses Pack ist nicht dauerhaft gespeichert. Zum Weitermachen nach dem Schließen musst du es noch einmal laden.'), 'warn');
+        this._saving = false; if (this.phase === 'play') this.hostEnd();
+      } catch (e) { console.warn('Speichern', e); this._saving = false; VD.toast(VD.t('Der Spielstand kann nicht gesichert werden (Speicher voll oder gesperrt?).'), 'warn'); }
     }
 
     stopAudio() {
@@ -339,9 +397,9 @@
       const sc = this.scene;
       p.loaded = false; p.loadFailed = false; p.assetsSent = false;
       p.link.send({
-        t: 'scene', id: sc.id, title: sc.title, author: sc.author, chars: p.assign.chars,
+        t: 'scene', id: sc.id, title: sc.title, author: sc.author, chars: p.assign.chars, lazy: !!sc.long,
         videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: sc.pack.id + ':' + sc.pack.video.size,
-        lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, hasImg: !!l.imgBlob, pk: l._pk || (l._pk = Scene.peaks(l, 160)) }; })
+        lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, hasImg: !!l.imgBlob, have: !!(p.takes && p.takes.has(i)), pk: sc.long ? undefined : l._pk || (l._pk = Scene.peaks(l, 160)) }; })
       });
       this.setPlayerPhase(p, { t: 'phase', phase: 'load' });
     }
@@ -350,11 +408,15 @@
     async sendAssets(p, video, cached) {
       const sc = this.scene;
       try {
-        for (const i of p.assign.lineIdx) {
+        // Lange Szene: Zeilen holt sich das Gerät einzeln, wenn es sie braucht (onNeed)
+        if (!sc.long) for (const i of p.assign.lineIdx) {
           const l = sc.lines[i];
           if (l.imgBlob) await p.link.sendBlob('img', { i, mime: l.imgBlob.type || 'image/png' }, l._img || (l._img = new Uint8Array(await l.imgBlob.arrayBuffer())));
           await p.link.sendBlob('orig', { i, sr: 16000 }, l._orig || (l._orig = Scene.origBytes(sc, l)));
+          if (p.takes.has(i)) await this.sendTake(p, i);
         }
+        // Das Gerät des Hosts liest das Video direkt aus dem Pack: keine Kopie, keine Größengrenze
+        if (p.isLocal && this.local) { if (video) this.local.ctrl.useVideo(sc.pack.video, Scene.videoMime(sc.pack)); p.link.send({ t: 'assets_end', video: !!video }); return; }
         if (video && !cached && sc.pack.video.size <= CFG.limits.maxBlobBytes) await p.link.sendBlob('video', { mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc));
         p.link.send({ t: 'assets_end', video: !!video && sc.pack.video.size <= CFG.limits.maxBlobBytes });
       } catch (e) {
@@ -364,6 +426,25 @@
         VD.toast(VD.t('Die Szene konnte nicht an {name} geschickt werden. {name} schaut diese Runde zu.', { name: p.name }), 'warn');
         this.progress(); if (this.updateLoad) this.updateLoad();
       }
+    }
+
+    async sendTake(p, i) { const x = await p.takes.get(i).load(); if (x) await p.link.sendBlob('mytake', { i, sr: SR }, new Uint8Array(VD.f32ToI16(x).buffer)); }
+    /* Lange Szene: Standbild, Originalton und (beim Fortsetzen) die eigene Aufnahme einer Zeile nachliefern */
+    onNeed(p, m) {
+      const sc = this.scene, i = m.i;
+      if (!sc || !sc.long || !p.assign || !Number.isInteger(i) || !p.assign.lineIdx.includes(i)) return;
+      if (p.needLink !== p.link) { p.needLink = p.link; p.need = new Set(); }   // neu verbunden: alte, abgebrochene Anfragen zählen nicht
+      const q = p.need; if (q.has(i) || q.size > 12) return; q.add(i);
+      const link = p.link, ok = () => this.scene === sc && p.link === link && p.connected;
+      p.needJob = (p.needJob || Promise.resolve()).then(async () => {
+        try {
+          if (!ok()) return;
+          const l = sc.lines[i];
+          if (l.imgBlob) await link.sendBlob('img', { i, mime: l.imgBlob.type || 'image/png' }, new Uint8Array(await l.imgBlob.arrayBuffer()));
+          if (ok()) await link.sendBlob('orig', { i, sr: SR, pk: l._pk }, await Scene.origBytesLong(sc, l));
+          if (ok() && m.take && p.takes.has(i)) await this.sendTake(p, i);
+        } catch (e) { console.warn('Zeile nachliefern', e); if (ok()) link.send({ t: 'needfail', i }); } finally { q.delete(i); }
+      });
     }
 
     /* Zuschauer bekommen nur, was sie zum Mitschauen brauchen: Szenen-Infos ohne Zeilen, ein Standbild, das Video und
@@ -385,7 +466,7 @@
         if (this.scene !== sc) return;
         // Ist das Ergebnis schon fertig, kommt der Ton gleich mit; sonst schickt finalPhase ihn später
         const fc = this.finalCtx && this.finalCtx.scene === sc ? this.finalCtx : null;
-        if (!fc) p.watchLoaded = true;
+        if (!fc || !fc.bytes) p.watchLoaded = true;
         else { await p.link.sendBlob('mix', { sr: SR }, fc.bytes); p.hasMix = true; p.watchLoaded = true; }
         p.link.send({ t: 'assets_end', video: withVideo });
       } catch (e) { console.warn('Medien für Zuschauer', e); }
@@ -398,7 +479,7 @@
       if (this.pv || this.state !== 'lobby') return null;
       const members = new Map();
       this.list().forEach((p) => { if (p.connected && !p.isLocal && p.link) members.set(p.pid, { p, link: p.link, caps: false, ready: false }); });
-      if (!members.size) return null;
+      if (!members.size || scene.long) return null;   // ein ganzer Film ist zu groß zum Verschicken
       const bytes = new Uint8Array(VD.f32ToI16(Scene.previewMix(scene)).buffer);
       if (bytes.length > CFG.limits.maxBlobBytes) return null;   // zu lang zum Verschicken: nur auf diesem Bildschirm
       const vsize = pack.video && pack.video.size <= CFG.limits.maxBlobBytes ? pack.video.size : 0;
@@ -478,14 +559,14 @@
       }, 120);
     }
 
-    async playScene(pack, recs) {
+    async playScene(pack, recs, saved) {
       // 1) Szene vorbereiten
       this.showStage('prep', () => VD.h('div', { class: 'boot center' }, VD.h('span', { class: 'spinner big' }), VD.h('p', { class: 'lead', id: 'prep-t', text: VD.t('Szene wird vorbereitet …') })));
       let scene;
       try { scene = await VD.Scene.build(pack, (t) => { const el = VD.$('#prep-t'); if (el) el.textContent = t; }); }
       catch (e) { console.error(e); VD.toast(VD.t('Das Pack lässt sich nicht abspielen: {e}', { e: e && e.message ? e.message : e }), 'warn'); throw END; }
       this.scene = scene;
-      VD.Scene.assign(scene, recs, this.settings.assign, this.wishOn());
+      await this.setupRound(scene, recs, saved);
       recs.forEach((p) => { if (p.assign && !p.assign.lineIdx.length) p.assign = null; });   // mehr Spieler als Zeilen: Rest schaut zu
       const actives = this.list().filter((p) => p.active);
       actives.filter((p) => !p.assign).forEach((p) => { p.assign = null; });
@@ -519,9 +600,52 @@
       await this.finalPhase(scene, this.list().filter((p) => p.assign && p.loaded));
     }
 
+    /* Zeilen verteilen (neu oder wie im Stand) und den Spielstand anlegen, in den ab jetzt jede Aufnahme geschrieben wird */
+    async setupRound(scene, recs, saved) {
+      const done = new Set();
+      if (saved) {
+        try { (await VD.Saves.takeLines(saved.id)).forEach((i) => { if (i >= 0 && i < scene.lines.length) done.add(i); }); }
+        catch (e) { console.warn('Stand lesen', e); VD.toast(VD.t('Der gespeicherte Stand lässt sich nicht lesen.'), 'warn'); throw END; }
+        Scene.assignSaved(scene, recs, saved.groups, done);
+        for (const i of done) {
+          let take;
+          if (scene.long) { const k = await VD.Saves.getTake(saved.id, i); if (!k) { done.delete(i); continue; } take = { n: k.length, load: async () => { const d = await VD.Saves.getTake(saved.id, i); return d ? VD.i16ToF32(d) : null; } }; }
+          else { const d = await VD.Saves.getTake(saved.id, i); if (!d) { done.delete(i); continue; } const raw = VD.i16ToF32(d); take = { n: raw.length, raw, saved: true, load: async () => raw }; }
+          this.roundTakes.set(i, take); const p = recs.find((x) => x.assign.lineIdx.includes(i)); if (p) p.takes.set(i, take);
+        }
+        recs.forEach((p) => { if (p.assign.lineIdx.length && p.assign.lineIdx.every((i) => done.has(i))) { p.wantDone = true; p.done = true; } });
+      } else Scene.assign(scene, recs, this.settings.assign, this.wishOn());
+      const pk = scene.pack, now = Date.now();
+      this.save = Object.assign(saved || { id: 's_' + VD.uid(), created: now, keep: false }, { packId: pk.id, sig: VD.Packs.sig(pk), packName: pk.name, long: !!scene.long, updated: now, total: scene.lines.length, n: done.size,
+        groups: recs.filter((p) => p.assign && p.assign.lineIdx.length).map((p) => ({ pid: p.pid, name: p.name, emoji: p.emoji, local: !!p.isLocal, lineIdx: p.assign.lineIdx.slice() })) });
+      if (saved) this.save.keep = true;
+      try { await VD.Saves.put(this.save); } catch (e) { console.warn('Stand anlegen', e); this.save = null; if (scene.long) VD.toast(VD.t('Der Spielstand kann nicht gesichert werden (Speicher voll oder gesperrt?).'), 'warn'); }
+      if (this.save && !pk.stored && scene.long) VD.toast(VD.t('Dieses Pack ist nicht dauerhaft gespeichert. Zum Weitermachen nach dem Schließen musst du es noch einmal laden.'), 'warn');
+      if (this.save && scene.long) VD.Saves.persist();
+    }
+
+    /* Ergebnis einer langen Szene: Ton wird beim Abspielen gerechnet, mit Pause und Springen, nur auf dem Bildschirm des Hosts */
+    async finalLong(scene, recs) {
+      const src = Scene.finalSource(scene, this.roundTakes);
+      this.finalCtx = { scene, recs, src, bytes: null };
+      this.setPhase('final', { title: scene.title, noMix: true });
+      this.viewFinal(scene); this.finalInfo(recs);
+      const ctl = this.finalRefs.longCtl, lp = (this.longPlay = new VD.LongPlayer({ video: this.fvideo, src, onChange: () => { ctl.sync(); this.updateBar(); } }));
+      this.finalButtons(true); ctl.sync(); lp.play(0);
+      try {
+        for (;;) {
+          const r = await this.waitPhase({ deadline: () => Infinity });
+          if (r === 'lobby') return;
+          if (r === 'next') lp.toggle(); else if (r === 'again') lp.play(0);
+        }
+      } finally { lp.destroy(); this.longPlay = null; }
+    }
+
     async finalPhase(scene, players) {
       const recs = players.filter((p) => p.assign);
-      const mix = Scene.finalMix(scene, recs);      // einmal berechnen: für die Handys, jede Wiederholung und den Export
+      try { await VD.Video.ready(Scene.videoMime(scene.pack)); } catch { /* ohne Video weiter */ }   // lädt bei Ogg-Videos den Ersatz-Player; nach einem Neuladen fehlte er sonst
+      if (scene.long) return this.finalLong(scene, recs);
+      const mix = Scene.finalMix(scene, this.roundTakes);      // einmal berechnen: für die Handys, jede Wiederholung und den Export
       const bytes = new Uint8Array(VD.f32ToI16(mix).buffer);
       this.finalCtx = { scene, recs, mix, bytes };
       // Jeder Spieler (auch Zuschauer, deren Video schon da ist) bekommt den fertigen Ton und schaut die Szene selbst an
@@ -582,6 +706,7 @@
       this.lastPhase = { t: 'phase', phase: 'lobby' };
       this.bcast(this.lastPhase);
       this.onRosterChanged();
+      this.roundTakes = new Map();
       this.finalCtx = null; this.playCards = null;              // Ergebnis-Ton und Szene freigeben
       if (this.fvideo) VD.Video.dispose(this.fvideo);
       if (this.fvideoUrl) { URL.revokeObjectURL(this.fvideoUrl); this.fvideoUrl = null; }

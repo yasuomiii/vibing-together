@@ -233,8 +233,11 @@
   const toVtt = (segs) => 'WEBVTT\n\n' + segs.map((s) => stamp(s.start) + ' --> ' + stamp(s.end) + '\n' + s.text + '\n').join('\n');
 
   /* Ton in 16000 Hz, ein Kanal (so erwartet es Whisper) */
-  async function prepareAudio(file) {
+  async function prepareAudio(file, sec, onProg) {
     await VD.audio.ensure();
+    if (sec > (window.VD_CONFIG.game.longSec || 900) || file.size > 209715200) {   // Film: stückweise lesen statt alles auf einmal
+      try { return await VD.Media.toFloat(file, 16000, sec, onProg); } catch (e) { if (file.size > 629145600) throw e; console.warn('Ton stückweise lesen geht nicht', e); }
+    }
     const buf = await VD.audio.decode(await file.arrayBuffer());
     const n = Math.max(1, Math.ceil(buf.duration * 16000));
     const oc = new OfflineAudioContext(1, n, 16000);
@@ -367,7 +370,7 @@
         let audio;
         try {
           R.status.textContent = t('Ton wird vorbereitet …'); setProg(0);
-          try { audio = await prepareAudio(S.file); } catch (e) { throw Object.assign(new Error(t('Der Ton dieser Datei kann nicht gelesen werden.')), { plain: true }); }
+          try { audio = await prepareAudio(S.file, S.dur, setProg); } catch (e) { throw Object.assign(new Error(t('Der Ton dieser Datei kann nicht gelesen werden.')), { plain: true }); }
           if (S.cancelled) throw CANCEL;
           try { await ensureModel(m); } catch (e) { if (e === CANCEL) throw e; throw Object.assign(new Error(t('Das Modell konnte nicht geladen werden. Prüfe die Internetverbindung. Technische Meldung: {e}', { e: e.message })), { plain: true }); }
           if (S.cancelled) throw CANCEL;

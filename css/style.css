@@ -1255,3 +1255,18 @@ html:root .home .lang-slot .btn.mk-launch, html:root .home .lang-slot .btn.mk-la
 .home-foot .priv-link { margin: 0; padding: .15rem .3rem; font-size: inherit; }
 button.pack-a { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 800; cursor: pointer; }
 button.pack-a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
+
+/* ===== Lange Szene (Film): Bedienleiste unter dem Ergebnis, gespeicherte Stände ===== */
+.long-ctl { width: min(60rem, 100%); }
+.saves .pk-thumb { font-size: 1.35rem; }
+.saves .pk-m small { white-space: normal; }
+.pk-act .btn[disabled] { opacity: .4; }
+/* Pack-Ersteller mit über 1000 Zeilen: Der Browser rechnet nur die sichtbaren (sonst ruckelt jede Änderung) */
+.mk-line { content-visibility: auto; contain-intrinsic-size: auto 9rem; }
+@media (max-width: 700px) {
+  /* Während der Aufnahme stehen drei Knöpfe in der unteren Leiste: gleich breit in einer Reihe */
+  .h-bar .bar-btns { flex: 1 1 100%; flex-wrap: nowrap; gap: .4rem; }
+  .h-bar .bar-btns .btn { flex: 1 1 0; min-width: 0; padding: .3em .5em; font-size: .84rem; line-height: 1.15; white-space: normal; text-align: center; }
+}
+/* Schmales Handy im Spiel: vier Knöpfe in der Kopfzeile, der Schriftzug macht Platz (sonst ragt der letzte Knopf heraus) */
+@media (max-width: 480px) { body.playing .h-top .brand { display: none; } body.playing .h-top .room-chip { margin-right: auto; } }

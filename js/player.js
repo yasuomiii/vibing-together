@@ -44,7 +44,7 @@
       this.stopAll();
       (this.imgUrls || []).forEach((u) => URL.revokeObjectURL(u));
       if (this.videoUrl) URL.revokeObjectURL(this.videoUrl);
-      this.imgUrls = []; this.stillUrl = null; this.videoUrl = null; this.vAr = 0; this.mix = null; this.stopPremiere && this.stopPremiere();
+      this.imgUrls = []; this.stillUrl = null; this.videoUrl = null; this.videoBlob = null; this.vAr = 0; this.mix = null; this.stopPremiere && this.stopPremiere();
       if (this.vEl) { VD.Video.dispose(this.vEl); this.vEl = null; }
       this.scene = null; this.sceneId = null; this.lines = []; this.cur = 0; this.takes = new Map();
       this.finished = false; this.loaded = false; this.roster = []; this.ui = null; this.fin = null;
@@ -104,7 +104,8 @@
     /* Nach einem Verbindungsabbruch: alles Aufgenommene noch einmal schicken (der Host nimmt Doppeltes einfach an) */
     resync() {
       this.send({ t: 'loaded', id: this.sceneId });       // falls die Meldung beim Abbruch verloren ging
-      for (const [i, t] of this.takes) this.uploadTake(i, t, true);
+      for (const [i, t] of this.takes) if (!t.ack) this.uploadTake(i, t, true);   // Bestätigtes hat der Host schon
+      this.lines.forEach((l) => { l.asked = false; }); if (this.ui) this.ensureLines();
       this.sendProg('idle');
       if (this.finished) this.send({ t: 'done' });
     }
@@ -120,6 +121,9 @@
         case 'scene': this.onScene(m); break;
         case 'assets_end': this.onAssetsEnd(m); break;
         case 'pv_start': case 'pv_end': case 'pv_play': case 'pv_pause': case 'pv_close': this.pvc.msg(m); break;
+        case 'got': { const t = this.takes.get(m.i); if (t && t.v === m.v) { t.ack = true; this.trim(); } break; }
+        case 'needfail': { const l = this.lines.find((x) => x.i === m.i); if (l) { l.failed = true; this.lineReady(l); } break; }
+        case 'flush': this.flush(); break;
         case 'replay': this.onReplay(VD.clamp(Number(m.in) || 1500, 200, 10000)); break;
         case 'prog_all': this.roster = m.list || []; if (this.viewKey === 'submitted' || this.viewKey === 'spectate') this.updateRoster(); break;
         default: break;
@@ -137,7 +141,8 @@
       // Zeilen vom Host: nur erwartete Felder, Texte als Text, Anzahl begrenzt
       this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: typeof l.caption === 'string' ? l.caption.slice(0, 500) : '', char: typeof l.char === 'string' ? l.char.slice(0, 60) : '' }));
       this.videoMime = m.videoMime || '';
-      if (!m.watch) this.translateLines();
+      this.lazy = !!m.lazy;                  // lange Szene: Bilder und Ton kommen Zeile für Zeile (ensureLines)
+      if (!m.watch && !this.lazy) this.translateLines(this.lines);
       // Zuschauer bleiben bei der Fortschrittsanzeige; die Medien laden im Hintergrund
       if (!m.watch) this.setView('load', () => this.vWait(VD.t('Szene wird geladen …')), true);
       this.canVideo = !!m.videoSize && (await VD.Video.ready(this.videoMime));
@@ -146,27 +151,32 @@
       let hit = null;
       if (this.canVideo && !this.local && m.videoKey) hit = await VD.VideoCache.get(m.videoKey);
       if (this.scene !== m) return;
-      if (hit) { this.videoUrl = URL.createObjectURL(new Blob([hit.bytes], { type: hit.mime || 'video/ogg' })); const ar = VD.Video.aspect(new Uint8Array(hit.bytes)); if (ar > 0.3 && ar < 4) this.vAr = ar; }
+      if (hit) { this.videoBlob = new Blob([hit.bytes], { type: hit.mime || 'video/ogg' }); this.videoUrl = URL.createObjectURL(this.videoBlob); const ar = VD.Video.aspect(new Uint8Array(hit.bytes)); if (ar > 0.3 && ar < 4) this.vAr = ar; }
       // Aufnahmen, die ein Neuladen überstanden haben (IndexedDB), wieder einsetzen
       if (this.room && !m.watch) {
-        const r = await VD.TakeStore.load(this.room, m.id);
+        const has = new Set(this.lines.filter((l) => l.have).map((l) => l.i));
+        const r = await VD.TakeStore.load(this.room, m.id, this.lazy ? (i) => !has.has(i) : null);   // lange Szene: was der Host schon hat, muss nicht in den Speicher
         if (this.scene !== m) return;
         if (r) {
           for (const [i, t] of r.takes) if (this.lines.some((l) => l.i === i)) this.takes.set(i, t);
           this.cur = Math.min(r.cur, Math.max(0, this.lines.length - 1));
-          this.finished = !!r.fin && this.lines.every((l) => this.takes.has(l.i));
+          this.finished = !!r.fin && this.lines.every((l) => this.takes.has(l.i) || l.have);
         }
       }
+      // Aufnahmen, die beim Host liegen (gespeicherter Stand oder Neuladen): Platzhalter, die Daten kommen bei Bedarf
+      let old = 0;
+      if (!m.watch) this.lines.forEach((l) => { if (l.have && !this.takes.has(l.i)) { this.takes.set(l.i, { data: null, base: null, remote: true, sent: true, ack: true, fx: 'none', sync: 0 }); old++; } });
+      if (old && !this.cur) { const k = this.lines.findIndex((l) => !this.takes.has(l.i)); this.cur = k < 0 ? 0 : k; if (k < 0) this.finished = true; }   // bei der ersten offenen Zeile weitermachen
       this.send({ t: 'caps', video: this.canVideo, cached: !!hit });
     }
     /* Merken, was schon da ist (überlebt ein Neuladen) */
-    saveTake(i, t) { if (this.room && this.sceneId && !this.local) VD.TakeStore.put(this.room, this.sceneId, i, t); }
+    saveTake(i, t) { if (t.data && this.room && this.sceneId && !this.local) VD.TakeStore.put(this.room, this.sceneId, i, t); }
     saveState() { if (this.room && this.sceneId && !this.local && !(this.scene && this.scene.watch)) VD.TakeStore.setState(this.room, this.sceneId, this.cur, this.finished); }
 
     /* Untertitel in der eigenen Sprache (im Hintergrund; die Zeile erscheint, sobald die Übersetzung da ist) */
-    translateLines() {
+    translateLines(lines) {
       const sc = this.scene;
-      const caps = [...new Set(this.lines.map((l) => l.caption).filter(Boolean))];
+      const caps = [...new Set(lines.map((l) => l.caption).filter(Boolean))];
       VD.Translate.run(caps, (cap, tr) => {
         this.lines.forEach((l) => { if (l.caption === cap) l.tr = tr; });
         const el = this._trEl;
@@ -182,17 +192,25 @@
       } else if (kind === 'img') {
         const l = this.lines.find((x) => x.i === meta.i); if (!l) return;
         l.img = URL.createObjectURL(new Blob([bytes], { type: meta.mime || 'image/png' })); this.imgUrls.push(l.img);
+        const u = this.ui; if (u && u.line === l) { u.still.src = l.img; if (!u.video || u.video.hidden) u.still.hidden = false; }
       } else if (kind === 'orig') {
         const l = this.lines.find((x) => x.i === meta.i); if (!l) return;
         const i16 = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
         l.orig = VD.audio.fromFloat(VD.i16ToF32(i16), rate(meta.sr, 16000));
+        if (Array.isArray(meta.pk)) l.pk = meta.pk.slice(0, 400).map((v) => VD.clamp(Number(v) || 0, 0, 100));
+        this.lineReady(l);
+      } else if (kind === 'mytake') {
+        const t = this.takes.get(meta.i), l = this.lines.find((x) => x.i === meta.i); if (!t || !t.remote || !l || bytes.byteLength % 2) return;   // inzwischen neu aufgenommen: die neue zählt
+        t.data = VD.i16ToF32(new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+        const u = this.ui; if (u && u.line === l) { this.wv.mine = this.peaksOf(t.data, l); this.waveRender(); if (!this.busy) this.setBusy(null); }
       } else if (kind === 'mix') {
         const i16 = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
         this.mix = VD.audio.fromFloat(VD.i16ToF32(i16), rate(meta.sr, SR));
         // Zuschauer: Ergebnis kam erst nach dem Start an -> Ansicht neu aufbauen, beim nächsten „Nochmal ansehen“ läuft es mit
         if (this.viewKey === 'final' && !this.fin) { this.setView('final', () => this.vFinal(), true); if (this.fin) this.fin.status.textContent = VD.t('Bereit! Beim nächsten „Nochmal ansehen“ bist du dabei.'); }
       } else if (kind === 'video') {
-        this.videoUrl = URL.createObjectURL(new Blob([bytes], { type: meta.mime || 'video/ogg' }));
+        if (this.videoUrl) URL.revokeObjectURL(this.videoUrl);
+        this.videoBlob = new Blob([bytes], { type: meta.mime || 'video/ogg' }); this.videoUrl = URL.createObjectURL(this.videoBlob);
         const ar = VD.Video.aspect(bytes); if (ar > 0.3 && ar < 4) this.vAr = ar;
         if (!this.local && this.scene.videoKey) VD.VideoCache.put(this.scene.videoKey, meta.mime, bytes);
       }
@@ -200,11 +218,43 @@
 
     onAssetsEnd(m) {
       if (!this.scene) return;
-      if (!m.video) this.videoUrl = null;
+      if (!m.video && this.videoUrl) { URL.revokeObjectURL(this.videoUrl); this.videoUrl = null; this.videoBlob = null; }
       this.loaded = true;
       this.send({ t: 'loaded', id: this.sceneId });
       if (this.takes.size || this.finished) this.resync();      // nach einem Neuladen: wiederhergestellte Takes noch einmal an den Host
       if (this.phase === 'play' && !this.scene.watch) this.enterPlay();
+    }
+
+    /* Host spielt selbst mit: Video direkt aus dem Pack, ohne Kopie im Speicher */
+    useVideo(blob, mime) {
+      if (!this.scene) return;
+      if (this.videoUrl) URL.revokeObjectURL(this.videoUrl);
+      this.videoBlob = blob; this.videoMime = mime; this.videoUrl = URL.createObjectURL(blob);
+      const sc = this.scene; blob.slice(0, 8192).arrayBuffer().then((b) => { const ar = VD.Video.aspect(new Uint8Array(b)); if (this.scene === sc && !this.vAr && ar > 0.3 && ar < 4) this.vAr = ar; }).catch(() => {});
+    }
+
+    /* ---------- Lange Szene: nur die Zeilen rund um die aktuelle im Speicher halten ---------- */
+    ensureLines() {
+      if (!this.lazy) return;
+      const near = this.lines.slice(Math.max(0, this.cur - 1), this.cur + 4), order = near.filter((l) => l === this.lines[this.cur]).concat(near.filter((l) => l !== this.lines[this.cur]));
+      order.forEach((l) => { const t = this.takes.get(l.i), want = !!(t && t.remote && !t.data); if (l.asked || (l.orig && !want)) return; l.asked = true; l.failed = false; this.send({ t: 'need', i: l.i, take: want }); });
+      const fresh = near.filter((l) => l.tr == null && !l.trAsked); if (fresh.length) { fresh.forEach((l) => { l.trAsked = true; }); this.translateLines(fresh); }
+      this.trim();
+    }
+    trim() {
+      if (!this.lazy) return;
+      this.lines.forEach((l, k) => {
+        if (Math.abs(k - this.cur) <= 6) return;
+        if (l.orig || l.img) { l.orig = null; l.asked = false; if (l.img) { URL.revokeObjectURL(l.img); this.imgUrls = this.imgUrls.filter((u) => u !== l.img); l.img = null; } }
+        const t = this.takes.get(l.i); if (t && t.ack && t.data) this.takes.set(l.i, { data: null, base: null, remote: true, sent: true, ack: true, silent: t.silent, fx: 'none', sync: t.sync });
+      });
+    }
+    /* Der Originalton der aktuellen Zeile ist da (oder kommt nicht mehr): Knöpfe und Wellenform nachziehen */
+    lineReady(l) {
+      const u = this.ui; if (!u || u.line !== l || !this.wv) return;
+      if (l.pk) { this.wv.orig = l.pk.map((v) => v / 100); this.wv.cacheKey = ''; this.waveRender(); }
+      if (!this.busy) this.setBusy(null);
+      if (l.failed) u.status.textContent = VD.t('Der Originalton dieser Zeile konnte nicht geladen werden.');
     }
 
     /* ---------- Rahmen ---------- */
@@ -370,14 +420,16 @@
       const bRec = mk('dp-rec', VD.t('Aufnahme'), () => this.doRecord());
       const bTake = mk('', VD.t('Mein Take'), () => this.doTake());
       const bNext = mk('primary', idx === total - 1 ? VD.t('Fertig ▶') : VD.t('Weiter ▶'), () => this.go(1));
-      bTake.disabled = !take; bNext.disabled = !take;
+      bTake.disabled = !take || !take.data; bNext.disabled = !take; bOrig.disabled = this.lazy && !line.orig;
       this.ui = { still, video, sub, bar, live, pos, status, bBack, bOrig, bRec, bTake, bNext, line, screen: null, count: null, fxp: null };
-      this.wv = { orig: (line.pk || []).map((v) => v / 100), mine: take ? this.peaksOf(take.data, line) : [], run: false };
+      this.wv = { orig: (line.pk || []).map((v) => v / 100), mine: take && take.data ? this.peaksOf(take.data, line) : [], run: false };
       requestAnimationFrame(() => this.waveRender());
       const screen = h('div', { class: 'dp-screen' }, still, video, sub, h('div', { class: 'dp-bar' }, bar));
       this.ui.screen = screen;
       this.fitScreen(screen, video);
-      const dots = h('div', { class: 'dp-dots' }, this.lines.map((l, k) => h('i', { class: (k < idx || this.takes.has(l.i) ? 'ok ' : '') + (k === idx ? 'cur' : '') })));
+      // Bei sehr vielen Zeilen nur den Ausschnitt rund um die aktuelle zeigen
+      const d0 = total > 60 ? Math.max(0, Math.min(total - 40, idx - 20)) : 0;
+      const dots = h('div', { class: 'dp-dots' }, this.lines.slice(d0, total > 60 ? d0 + 40 : total).map((l, k) => h('i', { class: ((!this.lazy && k + d0 < idx) || this.takes.has(l.i) ? 'ok ' : '') + (k + d0 === idx ? 'cur' : '') })));
       const trEl = h('p', { class: 'dp-tr', text: line.tr || '', hidden: !line.tr, 'data-cap': line.caption || '' });
       this._trEl = trEl;
       const el = h('section', { class: 'pc-view dub-play' },
@@ -393,6 +445,7 @@
       const wasPlay = this.viewKey === 'play', prevIdx = this._shownIdx;
       this.setView('play', () => el, true);
       this._shownIdx = idx;
+      this.ensureLines();
       // Nächste oder vorige Zeile: die Ansicht wird ohne Einblenden ersetzt, nur Zähler, Rolle und Text gleiten kurz in Laufrichtung herein
       if (wasPlay && prevIdx != null && prevIdx !== idx) VD.motion.soft(el.querySelectorAll('.dp-n, .dp-who, .dp-cap, .dp-tr:not([hidden])'), idx > prevIdx ? 1 : -1);
       this.sendProg('idle');
@@ -413,8 +466,8 @@
       if (u.fxp) u.fxp.disabled = kind != null || !!this._fxWork;
       u.bBack.disabled = kind != null || this.cur === 0;
       u.bNext.disabled = kind != null || !t;
-      u.bOrig.disabled = kind === 'rec' || kind === 'take' || kind === 'cd';
-      u.bTake.disabled = kind === 'rec' || kind === 'orig' || kind === 'cd' || (!t && kind !== 'take');
+      u.bOrig.disabled = kind === 'rec' || kind === 'take' || kind === 'cd' || (this.lazy && !u.line.orig);
+      u.bTake.disabled = kind === 'rec' || kind === 'orig' || kind === 'cd' || (!(t && t.data) && kind !== 'take');
       u.bRec.disabled = kind === 'orig' || kind === 'take';
     }
 
@@ -487,6 +540,7 @@
       this.stopPlayback();
       if (this.ui) this.recRing(this.ui, false);
       clearInterval(this._lvl);
+      if (this.mic) this.mic.hold = null;
       this.busy = null; this.stopping = false;
     }
 
@@ -513,7 +567,7 @@
       u.status.textContent = '';
       const started = await this.playSeg(line, { subtitle: false, extraMs: TAIL_MS, onEnd: () => this.finishRecord(false) });
       if (!started) return;
-      this.recMark = this.mic.mark();
+      this.recMark = this.mic.mark(); this.mic.hold = this.recMark;
       this.waveStart('rec', started, line);
       this.recShift = Math.max(0, (started.vt0 || line.s0) - line.s0);   // Video lief schon ein Stück, als die Aufnahme begann
       this.recDur = line.s1 - line.s0;
@@ -605,7 +659,7 @@
         const nt = await this.buildTake(line, old.base, old.lead, old.gainDb, old.silent, name);
         if (this.takes.get(line.i) === old) {
           this.takes.set(line.i, nt); this.saveTake(line.i, nt);
-          if (old.sent) this.uploadTake(line.i, nt);
+          this.uploadTake(line.i, nt);
           if (this.ui === u) { this.wv.mine = this.peaksOf(nt.data, line); this.waveRender(); }
         }
       } catch (e) { console.error(e); VD.toast(VD.t('Aufnahme konnte nicht verarbeitet werden'), 'warn'); }
@@ -704,7 +758,7 @@
       await VD.sleep(latMs + 30);                       // kurz warten, bis die verzögerten Samples da sind
       const lat = Math.round((latMs / 1000) * sr);
       const end = Math.min(this.mic.mark(), this.recMark + Math.round(this.recDur * sr) + lat);
-      const raw = this.mic.slice(this.recMark + lat, end);
+      const raw = this.mic.slice(this.recMark + lat, end); this.mic.hold = null;
       u.status.textContent = VD.t('Verarbeite …');
       // Sofort wieder gestoppt (z. B. schnell zweimal getippt): kaum Ton da. Kein Fehler, nur der Hinweis wie bei einer stillen Aufnahme.
       const tooShort = raw.length < Math.round(sr * 0.08);
@@ -715,6 +769,7 @@
         if (pad > 0) { const d = new Float32Array(pad + n.data.length); d.set(n.data, pad); n.data = d; }
         const take = await this.buildTake(line, n.data, this.recShift || 0, n.gainDb, n.silent, this.fxName());
         this.takes.set(line.i, take); this.saveTake(line.i, take);
+        this.uploadTake(line.i, take);                  // sofort zum Host: So ist sie auch nach einem Absturz nicht verloren
         if (this.wv && this.ui === u) { this.wv.mine = this.peaksOf(take.data, line); this.waveRender(); }
       } catch (e) {
         console.error(e); VD.toast(VD.t('Aufnahme konnte nicht verarbeitet werden'), 'warn');
@@ -838,7 +893,7 @@
     async doTake() {
       if (this.busy === 'take') { this.stopPlayback(); this.setBusy(null); return; }
       const u = this.ui, line = u.line, t = this.takes.get(line.i);
-      if (!t) return;
+      if (!t || !t.data) return;
       this.stopPlayback();
       this.setBusy('take');
       u.status.textContent = '';
@@ -865,9 +920,20 @@
     /* Jeder Take wird nur einmal geschickt; eine neue Aufnahme ist ein neues Objekt mit sent: false.
        force: nach einem Verbindungsabbruch alles noch einmal schicken. */
     uploadTake(i, t, force) {
-      if (!this.link || (t.sent && !force)) return;
-      t.sent = true;
-      this.link.sendBlob('take', { i, sr: SR }, new Uint8Array(VD.f32ToI16(t.data).buffer));
+      if (!this.link || !t.data || (t.sent && !force)) return;
+      t.sent = true; t.v = this._upv = (this._upv || 0) + 1;
+      const ups = this._ups || (this._ups = new Set());
+      const p = Promise.resolve(this.link.sendBlob('take', { i, sr: SR, v: t.v }, new Uint8Array(VD.f32ToI16(t.data).buffer))).catch(() => {}).then(() => ups.delete(p));
+      ups.add(p);
+    }
+    /* Der Host speichert den Stand: alles Fertige abliefern und Bescheid geben. Eine laufende Aufnahme wird verworfen. */
+    async flush() {
+      const u = this.ui, link = this.link;
+      if (u && (this.busy === 'rec' || this.busy === 'cd') && !this.stopping) { this.stopAll(); this.setBusy(null); }
+      for (let k = 0; k < 60 && (this.stopping || this._fxWork); k++) await VD.sleep(50);   // gerade beendete Aufnahme wird noch verarbeitet
+      for (const [i, t] of this.takes) this.uploadTake(i, t);
+      if (this._ups) await Promise.all([...this._ups]);
+      if (link) link.send({ t: 'flushed' });
     }
 
     finish() {
@@ -882,7 +948,7 @@
 
     vSubmitted() {
       this._roster = h('div', { class: 'roster' });
-      const edit = h('button', { class: 'btn ghost', onclick: () => { this.send({ t: 'undone' }); this.cur = 0; this.showLine(); } }, VD.t('Nochmal bearbeiten'));
+      const edit = h('button', { class: 'btn ghost', onclick: () => { this.send({ t: 'undone' }); if (!this.lazy) this.cur = 0; this.showLine(); } }, VD.t('Nochmal bearbeiten'));
       const el = h('section', { class: 'pc-view center' }, h('div', { class: 'check-pop' }, '✓'), h('h2', { text: VD.t('Abgegeben!') }),
         h('p', { class: 'lead', id: 'wait-n', text: VD.t('Warte auf die anderen …') }), this._roster, edit);
       requestAnimationFrame(() => this.updateRoster());
@@ -910,9 +976,9 @@
       this.send({ t: 'prog', cur: this.cur + 1, st: st || 'idle' });
     }
 
-    vFinal() {
+    vFinal(m) {
       this.fin = null;
-      if (!this.local && this.scene && this.scene.watch && !this.mix) {
+      if (!(m && m.noMix) && !this.local && this.scene && this.scene.watch && !this.mix) {
         return h('section', { class: 'pc-view center' }, h('div', { class: 'medal', text: '🎬' }), h('h1', { text: VD.t('Premiere!') }),
           h('p', { class: 'lead', text: VD.t('Das Ergebnis wird gerade auf dein Gerät geladen …') }), h('p', { class: 'hint', text: VD.t('Bis dahin läuft es beim Host auf dem Bildschirm.') }));
       }
@@ -934,7 +1000,7 @@
         h('div', { class: 'dp-head' }, h('b', { class: 'dp-title', text: this.scene.title }), h('span', { class: 'dp-n', text: VD.t('Premiere').toUpperCase() })),
         screen,
         status,
-        VD.Export.buttons(() => this.mix ? { videoUrl: this.videoUrl, mime: this.videoMime, f32: this.mix.getChannelData(0), sr: this.mix.sampleRate, title: this.scene.title } : null),
+        VD.Export.buttons(() => this.mix ? { videoUrl: this.videoUrl, src: this.videoBlob, dur: this.mix.duration, mime: this.videoMime, f32: this.mix.getChannelData(0), sr: this.mix.sampleRate, title: this.scene.title } : null),
         h('p', { class: 'hint', text: VD.t('Der Host startet gemeinsame Wiederholungen und führt euch danach zurück in die Lobby.') }));
     }
     /* Gemeinsamer Start vom Host */

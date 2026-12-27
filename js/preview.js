@@ -6,7 +6,7 @@
   const h = VD.h;
   const bufCache = new WeakMap();    // pro Pack: fertige AudioBuffer (Zeilen mit 16 kHz wie im Spiel, Hintergrund 24 kHz)
 
-  const fmt = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const fmt = (s) => VD.fmtTime(s);
 
   /* ctl: der Host (VD.Host) in der Lobby. Mit ihm läuft die Vorschau gleichzeitig auf allen verbundenen Handys (siehe Host.pvBegin);
      ohne ctl oder ohne verbundene Handys nur auf diesem Bildschirm. */
@@ -15,6 +15,7 @@
     const V = VD.Video;
     let disposed = false, playing = false, loaded = false, pos = 0, total = 0, token = 0, raf = 0;
     let scene = null, bufs = null, video = null, sync = null, handles = [], audioFrom = 0, audioT0 = 0;
+    let lp = null;                     // lange Szene: Ton wird beim Abspielen gerechnet (js/longplay.js)
     let pvs = null, shared = false, pvStarted = false, timedOut = false, hintT = 0;   // gemeinsame Vorschau: Sitzung, aktiv?, schon gestartet?, Wartezeit um?
     const urls = [], stills = new Map();
 
@@ -37,6 +38,7 @@
     const pct = h('b', { class: 'set-pct', text: Math.round(pvVol * 100) + ' %' });
     const vol = h('input', { type: 'range', class: 'set-range pv-vol', min: '0', max: '100', step: '1', value: String(Math.round(pvVol * 100)), 'aria-label': VD.t('Lautstärke'), oninput: () => {
       pvVol = Number(vol.value) / 100; pct.textContent = vol.value + ' %'; VD.store.set('pvvol', pvVol);
+      if (lp) lp.setGain(pvVol);
       if (master) master.gain.value = pvVol;
     } });
     const volRow = h('label', { class: 'pv-volrow' }, h('span', { class: 'field-l' }, VD.t('Lautstärke') + ' ', pct), vol);
@@ -80,6 +82,7 @@
     }
     const tick = () => {
       if (disposed || !playing) return;
+      if (lp) { pos = lp.pos; render(); raf = requestAnimationFrame(tick); return; }
       const ctx = VD.audio.ctx;
       pos = Math.min(total, audioFrom + Math.max(0, ctx.currentTime - audioT0));
       render();
@@ -109,6 +112,7 @@
     async function play() {
       if (!loaded || disposed || playing) return;
       if (pos >= total - 0.05) pos = 0;
+      if (lp) { lp.play(pos); return; }
       playing = true; playBtn.textContent = '❚❚ ' + VD.t('Pause');
       const my = ++token;
       let inMs = null;
@@ -130,6 +134,7 @@
       cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     }
     function pause() {
+      if (lp) { lp.pause(); return; }
       token++;
       if (playing) { const ctx = VD.audio.ctx; if (ctx) pos = Math.min(total, audioFrom + Math.max(0, ctx.currentTime - audioT0)); }
       playing = false; cancelAnimationFrame(raf);
@@ -143,6 +148,7 @@
     const toggle = () => (playing ? pause() : play());
     async function seek(t) {
       if (!loaded) return;
+      if (lp) { pos = Math.max(0, Math.min(total, t)); await lp.seek(pos); if (!disposed) render(); return; }
       const was = playing;
       if (was) pause();
       pos = Math.max(0, Math.min(total, t));
@@ -201,6 +207,7 @@
       cancelAnimationFrame(raf);
       if (sync) { try { sync.stop(); } catch { /* ignore */ } }
       stopAudio();
+      if (lp) { lp.destroy(); lp = null; }
       if (video) { V.dispose(video); video = null; }
       urls.forEach((u) => URL.revokeObjectURL(u)); urls.length = 0;
       still.removeAttribute('src');
@@ -226,7 +233,8 @@
           if (shared) { status.textContent = VD.t('Vorschau wird geladen: {r} von {n} bereit', { r: 0, n: ctl.pvStatus().total }); }
         }
         bufs = bufCache.get(pack);
-        if (!bufs) {
+        if (scene.long) bufs = { lines: scene.lines };
+        else if (!bufs) {
           bufs = { lines: scene.lines.map((l) => ({ idx: l.idx, ts: l.ts, dur: l.dur, caption: l.caption, char: l.char, buf: VD.audio.fromFloat(l.v16, 16000) })), back: scene.back24 ? VD.audio.fromFloat(scene.back24, 24000) : null };
           bufCache.set(pack, bufs);
         }
@@ -240,6 +248,12 @@
           const apply = () => { const w = video && video.videoWidth, hh = video && video.videoHeight; if (w && hh) screen.style.setProperty('--ar', String(w / hh)); return !!(w && hh); };
           video.addEventListener('loadedmetadata', apply);
         }
+        if (scene.long) lp = new VD.LongPlayer({ video, src: VD.Scene.origSource(scene), gain: pvVol, onChange: () => {
+          if (disposed) return;
+          const was = playing; playing = lp.playing; pos = lp.pos; playBtn.textContent = playing ? '❚❚ ' + VD.t('Pause') : playLabel();
+          if (video && playing && !lp.loading) { video.hidden = false; still.hidden = true; }
+          render(); if (playing && !was) { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
+        } });
         track.setAttribute('aria-valuemax', String(Math.round(total)));
         loaded = true;
         status.hidden = shared && !pvStarted ? false : true;

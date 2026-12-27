@@ -278,10 +278,12 @@
     });
   }
 
+  setTimeout(() => VD.Export.sweep(3600000), 5000);   // liegengebliebene Zwischendateien vom Video-Speichern (z. B. nach einem Absturz)
+
   /* ---------- Start ---------- */
   window.addEventListener('error', (e) => console.error(e.error || e.message));
   window.addEventListener('beforeunload', (e) => {
-    if (window.__host && window.__host.state === 'playing') { e.preventDefault(); e.returnValue = ''; }
+    if ((window.__host && window.__host.state === 'playing') || VD.Export.active) { e.preventDefault(); e.returnValue = ''; }
   });
 
   const room = cleanCode(params.get('room'));

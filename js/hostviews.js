@@ -45,7 +45,7 @@
       if (old) old.replaceWith(this.buildHeader());
       this.stripMap = new Map(); this.strip.replaceChildren(); this.barRefs = null;   // Leisten mit neuen Texten neu aufbauen
       this.updateRoomChip(); this.refreshStrip(); this.updateBar();
-      if (this.state === 'lobby') { this.showStage('lobby', () => this.buildLobby()); this.renderLobbyPlayers(); this.renderPacks(); }
+      if (this.state === 'lobby') { this.showStage('lobby', () => this.buildLobby()); this.renderLobbyPlayers(); this.renderPacks(); this.renderSaves(); }
     },
 
     buildFrame() {
@@ -168,13 +168,15 @@
           b.dataset.sure = '1'; b.firstChild.textContent = VD.t('Wirklich beenden?');
           setTimeout(() => { delete b.dataset.sure; b.firstChild.textContent = VD.t('Spiel beenden'); }, 2500);
         } }, h('span', { text: VD.t('Spiel beenden') }));
-        this.bar.replaceChildren(label, h('div', { class: 'bar-btns' }, next, end));
-        this.barRefs = { label, next: next.firstChild };
+        const save = h('button', { class: 'btn sm', onclick: () => this.hostSave() }, h('span', { text: VD.t('Speichern & beenden') }));
+        this.bar.replaceChildren(label, h('div', { class: 'bar-btns' }, next, save, end));
+        this.barRefs = { label, next: next.firstChild, save };
       }
       const w = this.list().filter((p) => p.assign && p.active);
       const fin = w.filter((p) => p.done).length;
       this.barRefs.label.textContent = ({ load: VD.t('Szene wird verteilt'), play: VD.t('Aufnahme · {fin}/{n} fertig', { fin, n: w.length }), final: VD.t('Ergebnis') })[this.phase] || '';
-      this.barRefs.next.textContent = this.phase === 'play' ? VD.t('Jetzt ansehen') : this.phase === 'final' ? VD.t('Nochmal ansehen') : VD.t('Weiter');
+      this.barRefs.save.hidden = !(this.phase === 'play' && this.save);
+      this.barRefs.next.textContent = this.longPlay ? VD.t(this.longPlay.playing ? 'Pause' : 'Abspielen') : this.phase === 'play' ? VD.t('Jetzt ansehen') : this.phase === 'final' ? VD.t('Nochmal ansehen') : VD.t('Weiter');
     },
 
     /* ---------- Lobby ---------- */
@@ -183,7 +185,28 @@
       this.refreshStrip(); this.updateBar();
       document.body.classList.remove('playing');
       this.showStage('lobby', () => this.buildLobby());
-      this.renderLobbyPlayers(); this.renderPacks();
+      this.renderLobbyPlayers(); this.renderPacks(); this.renderSaves();
+    },
+
+    /* ---------- Gespeicherte Stände ---------- */
+    async renderSaves() {
+      const box = this.lobbyRefs && this.lobbyRefs.saves; if (!box) return;
+      const list = await VD.Saves.list(); if (this.lobbyRefs.saves !== box || this.state !== 'lobby') return;
+      box.hidden = !list.length;
+      this.saveIds = new Set(list.map((s) => s.packId));
+      const when = (t) => { try { return new Date(t).toLocaleString(VD.lang, { dateStyle: 'medium', timeStyle: 'short' }); } catch { return new Date(t).toLocaleString(); } };
+      box.lastChild.replaceChildren(...list.map((s) => {
+        const pack = this.savePack(s), who = s.groups.map((g) => g.name).join(', ');
+        const go = h('button', { class: 'btn sm primary', type: 'button', disabled: !pack, onclick: async () => { go.disabled = true; const fresh = await VD.Saves.get(s.id).catch(() => null); if (fresh) await this.startGame(fresh); if (go.isConnected) go.disabled = false; } }, VD.t('Weitermachen'));
+        return h('div', { class: 'pk', 'data-id': s.id }, h('span', { class: 'pk-thumb' }, pack && pack.iconUrl ? h('img', { src: pack.iconUrl, alt: '' }) : '💾'),
+          h('div', { class: 'pk-m' }, h('b', { text: s.packName }), h('small', { text: VD.t('{n} von {m} Zeilen aufgenommen', { n: s.n, m: s.total }) + ' · ' + when(s.updated) }), h('small', { text: pack ? who : VD.t('Das Pack fehlt. Lade es noch einmal, dann geht es weiter.') })),
+          h('div', { class: 'pk-act' }, go, h('button', { class: 'kick', type: 'button', 'aria-label': VD.t('{name} löschen', { name: s.packName }), title: VD.t('Stand löschen'), onclick: async (e) => {
+            const b = e.currentTarget;
+            if (VD.Export.active) { VD.toast(VD.t('Warte, bis das Speichern des Videos fertig ist.'), 'warn'); return; }
+            if (b.dataset.sure) { try { await VD.Saves.remove(s.id); } catch (x) { console.warn(x); } this.renderSaves(); return; }
+            b.dataset.sure = '1'; b.textContent = VD.t('Sicher?'); setTimeout(() => { delete b.dataset.sure; b.textContent = '✕'; }, 2500);
+          } }, '✕')));
+      }));
     },
 
     seg(label, key, opts, help) {
@@ -278,6 +301,8 @@
         h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => file.click() }, VD.t('Dateien wählen')), h('button', { class: 'btn sm', onclick: () => folder.click() }, VD.t('Ordner wählen')), h('button', { class: 'btn sm', onclick: () => this.openPackSite() }, VD.t('Dub-Packs herunterladen'))),
         this.lobbyRefs.status, (this.lobbyRefs.favBar = h('div', { class: 'fav-bar', hidden: true })), (this.lobbyRefs.live = h('span', { class: 'sr-only', 'aria-live': 'polite' })), this.lobbyRefs.packs, file, folder);
 
+      const saves = (this.lobbyRefs.saves = h('section', { class: 'panel saves', hidden: true }, h('h2', { text: VD.t('Gespeicherte Stände') }), h('div', { class: 'pack-list' })));
+
       const start = h('button', { class: 'btn primary xl', onclick: () => this.startGame() }, VD.t('Spiel starten'));
       this.lobbyRefs.start = start;
       const homeBtn = h('button', { class: 'btn link home-btn', onclick: (e) => {
@@ -288,7 +313,7 @@
       const foot = h('div', { class: 'lobby-foot' }, homeBtn, start);
       this.updateLobbySummary();
 
-      return h('div', { class: 'lobby' }, h('div', { class: 'lobby-grid' }, h('div', { class: 'col' }, join, players), h('div', { class: 'col' }, rules, packs)), foot);
+      return h('div', { class: 'lobby' }, h('div', { class: 'lobby-grid' }, h('div', { class: 'col' }, join, players), h('div', { class: 'col' }, saves, rules, packs)), foot);
     },
 
     updateLobbySummary() {
@@ -379,7 +404,7 @@
       const pk = VD.Packs.current();
       this.list().forEach((p) => { if (p.wish && !(pk && pk.chars.includes(p.wish))) p.wish = null; });
       if (this.state === 'lobby') this.onRosterChanged();
-      if (this.stageKey === 'lobby') { this.renderPacks(); this.updateLobbySummary(); }
+      if (this.stageKey === 'lobby') { this.renderPacks(); this.updateLobbySummary(); this.renderSaves(); }
     },
 
     /* Favoriten: { packId: true } in VD.store (pro Gerät, nicht im Pack). Gelöschte Packs räumt VD.Packs.remove auf. */
@@ -453,6 +478,7 @@
           h('button', { class: 'pk-fav' + (fav ? ' on' : ''), type: 'button', 'aria-pressed': String(fav), 'aria-label': lab, title: lab, onclick: () => this.toggleFav(p.id) }, fav ? '★' : '☆'),
           h('button', { class: 'kick', 'aria-label': VD.t('{name} löschen', { name: p.name }), title: VD.t('Pack löschen'), onclick: (e) => {
             const b = e.currentTarget;
+            if (this.saveIds && this.saveIds.has(p.id)) { VD.toast(VD.t('Zu diesem Pack gibt es einen gespeicherten Stand. Lösche zuerst den Stand.'), 'warn'); return; }
             if (b.dataset.sure) { VD.Packs.remove(p.id); return; }
             b.dataset.sure = '1'; b.textContent = VD.t('Sicher?');
             setTimeout(() => { delete b.dataset.sure; b.textContent = '✕'; }, 2500);
@@ -563,11 +589,14 @@
         solo: h('button', { class: 'btn solo', title: VD.t('Die anderen Spieler sehen davon nichts'), onclick: () => this.hostSolo() }, VD.t('Nur für mich ansehen')),
         lobby: h('button', { class: 'btn xl', onclick: () => this.hostLobby() }, VD.t('Zurück zur Lobby'))
       };
-      this.finalRefs.dl = VD.Export.buttons(() => { const c = this.finalCtx; if (!c) return null; return { videoUrl: this.fvideoUrl, mime: VD.Scene.videoMime(c.scene.pack), f32: c.mix, sr: window.VDA.SR, title: c.scene.title }; });
-      this.finalRefs.btns = h('div', { class: 'col-c', hidden: true }, h('div', { class: 'row center fin-row' }, this.finalRefs.again, this.finalRefs.lobby, this.finalRefs.solo), this.finalRefs.dl);
+      this.finalRefs.dl = VD.Export.buttons(() => { const c = this.finalCtx; if (!c) return null; return { videoUrl: this.fvideoUrl, mime: VD.Scene.videoMime(c.scene.pack), src: c.scene.pack.video, dur: c.scene.dur, f32: c.mix, mix: c.src, sr: window.VDA.SR, title: c.scene.title }; });
+      this.finalRefs.btns = h('div', { class: 'col-c', hidden: true }, h('div', { class: 'row center fin-row' }, this.finalRefs.again, this.finalRefs.lobby, scene.long ? null : this.finalRefs.solo), this.finalRefs.dl);
+      // Film: Rahmen im Seitenverhältnis des Videos, ohne schwarze Balken
+      if (scene.long) v.addEventListener('loadedmetadata', () => { const box = v.closest('.dub-screen'); if (box && v.videoWidth && v.videoHeight) box.style.aspectRatio = String(v.videoWidth / v.videoHeight); });
       this.showStage('final', () => h('div', { class: 'dub premiere' },
         h('div', { class: 'rec-top' }, h('span', { class: 'kicker', text: VD.t('Ergebnis · {title}', { title: scene.title }) })),
         h('div', { class: 'dub-screen big' }, h('div', { class: 'sv' }, v)),
+        (this.finalRefs.longCtl = scene.long ? VD.LongPlayer.controls(() => this.longPlay) : null) && h('div', { class: 'long-ctl' }, this.finalRefs.longCtl.el),
         this.finalRefs.chips, this.finalRefs.btns));
     },
     finalInfo(recs) {

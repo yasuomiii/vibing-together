@@ -536,13 +536,17 @@
     return out;
   };
 
-  /* Ein Standbild aus dem Video (JPEG) */
-  async function frameAt(url, time, maxW, square) {
+  /* Verstecktes Video für die Standbilder: einmal öffnen, dann nur noch springen (bei einem Film mit 1000 Zeilen macht das Minuten aus) */
+  async function openFrames(url) {
     const v = document.createElement('video');
     v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = url;
     await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('video')), 15000); });
-    v.currentTime = clamp(time, 0, Math.max(0, (v.duration || 1) - 0.05));
-    await new Promise((res) => { v.onseeked = res; setTimeout(res, 4000); });
+    return v;
+  }
+  /* Ein Standbild aus dem Video (JPEG) */
+  async function frameAt(v, time, maxW, square) {
+    const to = clamp(time, 0, Math.max(0, (v.duration || 1) - 0.05));
+    if (Math.abs(v.currentTime - to) > 0.001) await new Promise((res) => { const t = setTimeout(res, 6000); v.onseeked = () => { clearTimeout(t); res(); }; v.currentTime = to; });
     const w0 = v.videoWidth || 640, h0 = v.videoHeight || 480;
     const c = document.createElement('canvas');
     const g = c.getContext('2d');
@@ -554,10 +558,17 @@
       g.drawImage(v, 0, 0, c.width, c.height);
     }
     const blob = await new Promise((res) => c.toBlob(res, square ? 'image/png' : 'image/jpeg', 0.84));
-    v.removeAttribute('src'); v.load();
+    if (!blob) throw new Error('frame');
     return blob;
   }
 
+  /* Textdatei lesen: UTF-8, UTF-16 oder (viele Film-Untertitel) die alte Windows-Kodierung. Sonst werden Umlaute zu Fragezeichen. */
+  async function readText(file) {
+    const b = new Uint8Array(await file.arrayBuffer());
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder(VD.lang === 'ru' ? 'windows-1251' : 'windows-1252').decode(b); }
+  }
   /* Untertitel (.srt / .vtt) -> Zeilen */
   function parseSubs(text) {
     const lines = [];
@@ -640,6 +651,7 @@
       R.title = h('input', { class: 'inp', maxlength: 60, placeholder: t('z. B. Meine erste Szene'), oninput: (e) => { S.title = e.target.value; } });
       R.author = h('input', { class: 'inp', maxlength: 40, placeholder: t('z. B. dein Spitzname'), value: S.author, oninput: (e) => { S.author = e.target.value; VD.store.set('makerAuthor', S.author); } });
       const p1 = panel(t('1  Video'), note(t('Dein Browser muss das Video abspielen können (mp4 oder webm). Das Video wird unverändert in den Pack gelegt, am besten unter 100 MB.')),
+        note(t('Ein ganzer Film geht auch (bis {mb} MB). Dann sehen Handys beim Aufnehmen Standbilder, das Video läuft nur auf dem Gerät des Hosts. Nimm dafür Chrome oder Edge am Computer.', { mb: Math.round(window.VD_CONFIG.limits.maxVideoBytes / 1048576) })),
         h('div', { class: 'row' }, R.vBtn, R.vFile), R.vWarn, R.vInfo, R.video,
         h('div', { class: 'mk-two' }, field(t('Titel des Packs'), R.title), field(t('Dein Name (optional)'), R.author)));
 
@@ -766,11 +778,14 @@
 
       /* ---------- Video laden ---------- */
       async function loadVideo(file) {
+        if (S.busy) return;                                 // gerade wird ein Pack gebaut
         warn(R.vWarn, ''); R.steps.hidden = true; R.use.hidden = true; R.save.hidden = true; S.zip = null;
         const ext = (file.name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
         const mime = file.type || '';
         S.ext = ext === 'm4v' ? 'm4v' : ext === 'webm' || /webm/.test(mime) ? 'webm' : ext === 'ogv' || /ogg/.test(mime) ? 'ogv' : ext === 'mp4' || /mp4/.test(mime) ? 'mp4' : '';
         if (!S.ext) return warn(R.vWarn, t('Das Video hat ein Format, das der Pack nicht kennt (mp4, webm).'));
+        const lim = window.VD_CONFIG.limits.maxVideoBytes;
+        if (file.size > lim) return warn(R.vWarn, VD.t('Das Video ist größer als {mb} MB.', { mb: Math.round(lim / 1048576) }));
         if (S.url) URL.revokeObjectURL(S.url);
         S.file = file; S.url = URL.createObjectURL(file); S.buf = null; S.lines = [];
         R.video.hidden = false; R.video.src = S.url;
@@ -781,8 +796,17 @@
         R.title.value = S.title;
         R.vInfo.textContent = t('Dauer {d} s', { d: fmt(S.dur) }) + ' · ' + t('Ton wird gelesen …');
         R.steps.hidden = false; renderLines(); updateAddLabel();
-        try { await VD.audio.ensure(); S.buf = await VD.audio.decode(await file.arrayBuffer()); R.vInfo.textContent = t('Dauer {d} s', { d: fmt(S.dur) }); }
-        catch { S.buf = null; R.vInfo.textContent = t('Dauer {d} s', { d: fmt(S.dur) }); warn(R.vWarn, t('Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.')); }
+        R.build.disabled = true;                            // erst bauen, wenn der Ton da ist
+        try { S.buf = await loadTrack(file, (p) => { if (S.file === file) R.vInfo.textContent = t('Dauer {d} s', { d: fmt(S.dur) }) + ' · ' + t('Ton wird gelesen …') + ' ' + p + ' %'; }); if (S.file !== file) return; R.build.disabled = false; R.vInfo.textContent = t('Dauer {d} s', { d: fmt(S.dur) }); }
+        catch (e) { console.warn('Ton des Videos', e); if (S.file !== file) return; R.build.disabled = false; S.buf = null; R.vInfo.textContent = t('Dauer {d} s', { d: fmt(S.dur) }); warn(R.vWarn, t('Der Browser kann den Ton dieses Videos nicht lesen. Lade bei „Ton“ eine eigene Stimmenspur.')); }
+      }
+      /* Tonspur laden. Kurz: komplett dekodiert (AudioBuffer). Lang: stückweise in eine WAV-Datei (Mono, 24 kHz) mit wahlfreiem Zugriff. */
+      async function loadTrack(file, onProg) {
+        await VD.audio.ensure();
+        const long = S.dur > (window.VD_CONFIG.game.longSec || 900);
+        if (!long && file.size < 209715200) return VD.audio.decode(await file.arrayBuffer());
+        try { return Object.assign(await VD.Media.openWav(await VD.Media.toWav(file, 24000, (f) => onProg(Math.round(f * 100)))), { long: true }); }
+        catch (e) { if (e.code === 'noaudio' || file.size > 629145600) throw e; console.warn('Ton stückweise lesen geht nicht, versuche es am Stück', e); return VD.audio.decode(await file.arrayBuffer()); }
       }
       R.video.addEventListener('timeupdate', () => { updateAddLabel(); if (stopAt != null && R.video.currentTime >= stopAt) { R.video.pause(); stopAt = null; } });
       function updateAddLabel() { R.addBtn.textContent = '+ ' + t('Zeile bei {s} s hinzufügen', { s: fmt(R.video.currentTime || 0) }); }
@@ -831,7 +855,7 @@
       async function importSubs(file) {
         warn(R.warn2, '');
         try {
-          const ls = parseSubs(await file.text()).filter((l) => l.start < S.dur + 0.5);
+          const ls = parseSubs(await readText(file)).filter((l) => l.start < S.dur + 0.5);
           if (!ls.length) return warn(R.warn2, t('In der Datei wurden keine Zeilen gefunden.'));
           S.lines = ls.map((l) => newLine(Math.round(l.start * 100) / 100, Math.round(Math.min(S.dur, l.end) * 100) / 100, l.text, S.chars[0]));
           renderLines(); R.status2.textContent = t('{n} Zeilen importiert.', { n: S.lines.length });
@@ -848,11 +872,12 @@
       }
       async function loadAudioFile(file, which) {
         warn(R.audWarn, '');
+        const btn = which === 'voice' ? R.voiceBtn : R.backBtn, was = btn.textContent; btn.disabled = true;
         try {
-          await VD.audio.ensure();
-          const buf = await VD.audio.decode(await file.arrayBuffer());
+          const buf = await loadTrack(file, (p) => { btn.textContent = p + ' %'; });
           if (which === 'voice') { S.voiceBuf = buf; R.voiceBtn.textContent = file.name; } else { S.backBuf = buf; R.backBtn.textContent = file.name; }
-        } catch { warn(R.audWarn, t('Datei kann nicht gelesen werden: {n}', { n: file.name })); }
+        } catch (e) { console.warn('Tondatei', e); btn.textContent = was; warn(R.audWarn, t('Datei kann nicht gelesen werden: {n}', { n: file.name })); }
+        btn.disabled = false; R.voiceFile.value = R.backFile.value = '';
       }
 
       /* ---------- Pack bauen ---------- */
@@ -875,58 +900,64 @@
         const voice = S.voiceMode === 'file' && S.voiceBuf ? S.voiceBuf : S.buf;
         const title = (S.title || 'Dub-Pack').trim().slice(0, 80);
         const dir = safeName(title);
-        const zip = new JSZip();
-        const f = zip.folder(dir);
-        const STORE = { compression: 'STORE' };
+        const files = [], add = (name, data) => files.push({ path: dir + '/' + name, data });
         const q = (s) => JSON.stringify(String(s));   // Text im Format der ini-Dateien
-        f.file('_pack_info.ini', `[data]\n\ntitle=${q(title)}\nicon="icon.png"\nauthors=${S.author.trim() ? '[' + q(S.author.trim().slice(0, 40)) + ']' : '[]'}\n`);
-        f.file('dub_video.' + S.ext, S.file, STORE);
-        const per = new Map(); const pad = ls.length > 99 ? 3 : 2;
-        for (let i = 0; i < ls.length; i++) {
-          const l = ls[i];
-          onStatus(t('Baue Zeile {n}/{total} …', { n: i + 1, total: ls.length }));
-          const k = (per.get(l.char) || 0) + 1; per.set(l.char, k);
-          const stem = String(i + 1).padStart(pad, '0') + '_' + (slug(l.char) || 'sprecher') + '-' + k;
-          const mono = monoOf(voice, l.start, l.end + TAIL);
-          const clip = await VD.audio.resample(mono, voice.sampleRate, CLIP_SR);
-          f.file(stem + '.wav', wavBlob([clip], CLIP_SR));
-          f.file(stem + '.ini', `[data]\n\ncaption=${q(l.text.trim())}\ndub_timestamps=[${(Math.round(l.start * 1000) / 1000).toFixed(3)}]\ndub_characters=[${q(l.char)}]\n`);
-          try { f.file(stem + '.jpg', await frameAt(S.url, l.start + 0.1, 960, false), STORE); } catch { /* Standbild ist optional */ }
-          await VD.sleep(0);
-        }
-        try { f.file('icon.png', await frameAt(S.url, ls[0].start + 0.1, 256, true), STORE); } catch { /* optional */ }
+        const rate = voice.long ? 24000 : CLIP_SR;    // Abtastrate der Zeilen; beim Film kleiner, damit das Pack handlich bleibt
+        add('_pack_info.ini', `[data]\n\ntitle=${q(title)}\nicon="icon.png"\nauthors=${S.author.trim() ? '[' + q(S.author.trim().slice(0, 40)) + ']' : '[]'}\n`);
+        add('dub_video.' + S.ext, S.file);
+        let frames = null; try { frames = await openFrames(S.url); } catch { /* Standbilder sind optional */ }
+        try {
+          const per = new Map(); const pad = Math.max(2, String(ls.length).length);
+          for (let i = 0; i < ls.length; i++) {
+            const l = ls[i];
+            onStatus(t('Baue Zeile {n}/{total} …', { n: i + 1, total: ls.length }));
+            const k = (per.get(l.char) || 0) + 1; per.set(l.char, k);
+            const stem = String(i + 1).padStart(pad, '0') + '_' + (slug(l.char) || 'sprecher') + '-' + k;
+            const end = Math.min(l.end + TAIL, l.start + 595);                         // längere Zeilen nimmt das Spiel nicht an
+            const mono = voice.long ? await voice.read(Math.floor(l.start * voice.sampleRate), Math.ceil((end - l.start) * voice.sampleRate)) : monoOf(voice, l.start, end);
+            add(stem + '.wav', wavBlob([VD.Media.resample(mono, voice.sampleRate, rate)], rate));
+            add(stem + '.ini', `[data]\n\ncaption=${q(l.text.trim())}\ndub_timestamps=[${(Math.round(l.start * 1000) / 1000).toFixed(3)}]\ndub_characters=[${q(l.char)}]\n`);
+            if (frames) { try { add(stem + '.jpg', await frameAt(frames, l.start + 0.1, voice.long ? 640 : 960, false)); } catch { /* Standbild ist optional */ } }
+            if (i % 8 === 0) await VD.sleep(0);
+          }
+          if (frames) { try { add('icon.png', await frameAt(frames, ls[0].start + 0.1, 256, true)); } catch { /* optional */ } }
+        } finally { if (frames) { frames.removeAttribute('src'); frames.load(); } }
         if (S.backMode !== 'none') {
           onStatus(t('Baue Hintergrund …'));
           const src = S.backMode === 'file' && S.backBuf ? S.backBuf : S.buf;
-          if (src) {
-            const chans = [];
-            for (let c = 0; c < Math.min(2, src.numberOfChannels); c++) chans.push(await VD.audio.resample(src.getChannelData(c).slice(), src.sampleRate, CLIP_SR));
-            if (S.backMode === 'mute') {
-              const fade = Math.round(0.03 * CLIP_SR);
-              for (const d of chans) {
-                for (const l of ls) {
-                  const a = Math.round((l.start - 0.03) * CLIP_SR), b = Math.round((l.end + TAIL + 0.02) * CLIP_SR);
-                  for (let i = Math.max(0, a - fade); i < Math.min(d.length, b + fade); i++) {
-                    const g = i < a ? (a - i) / fade : i > b ? (i - b) / fade : 0;
-                    d[i] *= g;
-                  }
-                }
-              }
+          // Sprechstellen weich stummschalten; from: Position von d[0] in Samples
+          const mute = (d, sr, from) => {
+            const fade = Math.round(0.03 * sr);
+            for (const l of ls) {
+              const a = Math.round((l.start - 0.03) * sr) - from, b = Math.round((l.end + TAIL + 0.02) * sr) - from;
+              if (b + fade <= 0 || a - fade >= d.length) continue;
+              for (let i = Math.max(0, a - fade); i < Math.min(d.length, b + fade); i++) d[i] *= i < a ? (a - i) / fade : i > b ? (i - b) / fade : 0;
             }
-            f.file('_backing_track.wav', wavBlob(chans, CLIP_SR));
+          };
+          if (src && src.long) {
+            if (S.backMode === 'mute') {
+              const sink = new VD.Media.WavSink(src.sampleRate), step = src.sampleRate * 20;
+              for (let p = 0; p < src.length; p += step) { const d = await src.read(p, Math.min(step, src.length - p)); mute(d, src.sampleRate, p); sink.push(d); }
+              add('_backing_track.wav', sink.finish());
+            } else add('_backing_track.wav', src.blob);
+          } else if (src) {
+            const chans = [];
+            for (let c = 0; c < Math.min(2, src.numberOfChannels); c++) chans.push(VD.Media.resample(src.getChannelData(c).slice(), src.sampleRate, CLIP_SR));
+            if (S.backMode === 'mute') chans.forEach((d) => mute(d, CLIP_SR, 0));
+            add('_backing_track.wav', wavBlob(chans, CLIP_SR));
           }
         }
-        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } }, (m) => onStatus(t('Packe alles zusammen … {p} %', { p: Math.round(m.percent) })));
+        const blob = await VD.Zip.write(files, (p) => onStatus(t('Packe alles zusammen … {p} %', { p: Math.round(p) })));
         return { blob, name: dir + '.zip' };
       }
 
       async function onBuild() {
         warn(R.warn5, ''); R.status5.textContent = '';
-        const bad = validate();
+        const bad = S.busy ? '' : validate(); if (S.busy) return;
         if (bad) return warn(R.warn5, bad);
         S.busy = true; R.build.disabled = true; R.build.classList.add('busy'); R.use.hidden = true; R.save.hidden = true;
         try {
-          S.zip = await buildZip((s) => { R.status5.textContent = s; });
+          let last = 0; S.zip = await buildZip((s) => { const now = performance.now(); if (now - last > 200) { last = now; R.status5.textContent = s; } });
           R.status5.textContent = t('Der Pack ist fertig. Du kannst ihn gleich im Spiel verwenden oder als ZIP speichern.');
           R.use.hidden = false; R.save.hidden = false;
         } catch (e) { console.error(e); R.status5.textContent = ''; warn(R.warn5, t('Bau fehlgeschlagen: {e}', { e: e.message || e })); }
