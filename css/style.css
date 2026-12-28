@@ -549,7 +549,7 @@ html[data-theme="light"] .wordmark { background: linear-gradient(180deg, #8c68ff
 .rules { gap: 1rem; }
 .field { display: grid; gap: .45rem; }
 /* Auswahl in einer Reihe: der gewählte Knopf "rastet ein" */
-.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 18px; justify-self: start; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px 4px 7px; border-radius: 18px; justify-self: start; }   /* unten 3px mehr für die Kante des gewählten Knopfs */
 .seg-b { border: 0; background: transparent; color: var(--tx-2); padding: .45em 1.1em; border-radius: 14px; font-weight: 500; font-size: .98rem; transition: background .25s var(--ease), color .2s, box-shadow .25s, transform .15s; }
 .seg-b:hover { color: var(--tx); background: var(--fill); }
 .seg-b:active { transform: scale(.95); }
@@ -1303,7 +1303,7 @@ body:has(.premiere) .h-strip { display: none; }   /* die Namen stehen schon unte
 
 /* ===== Anordnung: Lobby, Startseite und Ersteller ===== */
 .dn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
-@media (min-width: 1000px) { .packs .pack-list { max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; } }
+@media (min-width: 1000px) { .packs .pack-list { max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; padding: 12px; margin: -12px; scroll-padding: 12px; } }   /* 12px Rand: Das Aufleuchten bei „Überrasch mich“ wird sonst abgeschnitten */
 @media (hover: hover) { .pk-act .kick { order: -1; } }   /* unsichtbares Löschkreuz nicht rechts, sonst steht der Stern eingerückt */
 .pc-view > .lead { max-width: none; }
 .pc-view > .meter + .dn-switch { align-self: start; justify-self: start; margin-top: 0; }

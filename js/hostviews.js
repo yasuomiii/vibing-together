@@ -501,7 +501,7 @@
       const seen = this._packSeen || {}, el = cur && box.isConnected && (seen.box !== box || seen.id !== cur.id) && [...box.children].find((x) => x.dataset.id === String(cur.id));
       if (el) {
         this._packSeen = { box, id: cur.id };
-        const e = el.getBoundingClientRect(), b = box.getBoundingClientRect(), up = e.top - b.top, down = e.bottom - b.bottom;
+        const e = el.getBoundingClientRect(), b = box.getBoundingClientRect(), pad = parseFloat(getComputedStyle(box).paddingTop) || 0, up = e.top - b.top - pad, down = e.bottom - b.bottom + pad;
         if (up < 0) box.scrollTop += up; else if (down > 0) box.scrollTop += down;
       }
     },

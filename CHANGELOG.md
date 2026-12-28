@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (9)
+
+### Fixed
+- Dub packs: the highlighted pack is no longer cut off at the edge of the list after "Surprise me".
+- Switches such as "All packs / Favorites": the purple field has the same space above and below.
+
 ## 2026-12-28 (8)
 
 ### Changed
