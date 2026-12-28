@@ -6,7 +6,7 @@ All notable changes to Vibing Together. Newest first.
 
 ### Changed
 - The translator is no longer downloaded when the page is opened (about 30 MB for every visitor), but in the lobby once a pack is selected. It is still ready when the game starts. Privacy notice adjusted.
-- The button of the selected pack matches the other buttons: flat edge, white text, green that keeps the text readable.
+- The button of the selected pack matches the other buttons when pressed: even edge, white text, green that keeps the text readable.
 
 ### Fixed
 - Pack maker: opening the guide or the links no longer stretches the box next to it.
