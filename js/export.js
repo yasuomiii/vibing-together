@@ -296,22 +296,25 @@
     return X.videoRec(o);
   };
 
-  /* Knopfzeile mit beiden Download-Knöpfen. get() liefert { videoUrl, src, dur, mime, f32 | mix, sr, title } */
-  X.buttons = (get) => {
+  /* Knopfzeile mit beiden Download-Knöpfen, mit menu nur ein Knopf „Speichern“ mit Auswahl. get() liefert { videoUrl, src, dur, mime, f32 | mix, sr, title } */
+  X.buttons = (get, menu) => {
     const h = VD.h;
     let busy = false;
     const vb = h('button', { class: 'btn' }, VD.t('Als Video speichern'));
     const wb = h('button', { class: 'btn link' }, VD.t('Nur Ton'));
+    const mbIn = () => [VD.t('Speichern'), h('i', { class: 'caret', 'aria-hidden': 'true', text: '▾' })];
+    const mb = h('button', { class: 'btn save-btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => VD.ui.menu(mb, [vb, wb].map((b) => ({ text: b.textContent, run: () => b.click() }))) }, ...mbIn());
     const job = (b, label, okText, fn) => async () => {
       if (busy) return; const d = get(); if (!d) return;
-      busy = true; vb.disabled = wb.disabled = true; X.active++;
-      const prog = (p) => { b.textContent = VD.t('Speichere … {p} %', { p }); }; prog(0);
+      busy = true; vb.disabled = wb.disabled = mb.disabled = true; X.active++;
+      const prog = (p) => { (menu ? mb : b).textContent = VD.t('Speichere … {p} %', { p }); }; prog(0);
       try { await fn(d, prog); VD.toast(VD.t(okText), 'ok'); }
       catch (e) { console.warn('Export', e); VD.toast(VD.t('Speichern hat nicht geklappt: {e}', { e: (e && e.message) || e }), 'warn'); }
-      X.active--; busy = false; vb.disabled = wb.disabled = false; b.textContent = VD.t(label);
+      X.active--; busy = false; vb.disabled = wb.disabled = mb.disabled = false; b.textContent = VD.t(label); mb.replaceChildren(...mbIn());
     };
     vb.onclick = job(vb, 'Als Video speichern', 'Video gespeichert.', (d, onProgress) => X.video({ videoUrl: d.videoUrl, src: d.src || null, dur: d.dur || (d.mix ? d.mix.duration : d.f32.length / d.sr), mime: d.mime, f32: d.f32, mix: d.mix, sr: d.sr, name: X.name(d.title), onProgress }));
     wb.onclick = job(wb, 'Nur Ton', 'Ton gespeichert.', (d, onProgress) => X.wav(mixOf(d), X.name(d.title), onProgress));
+    if (menu) return mb;
     return h('div', { class: 'row center dl-row' }, h('span', { class: 'dl-pair' }, vb, wb));
   };
 })();

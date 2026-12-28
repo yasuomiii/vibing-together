@@ -680,23 +680,8 @@
       if (b.hidden) { const m = document.querySelector('.fx-menu'); if (m) m.remove(); }
     }
     fxMenu(anchor) {
-      const old = document.querySelector('.fx-menu');
-      if (old) { old.remove(); anchor.setAttribute('aria-expanded', 'false'); if (old._for === anchor) return; }
       const cur = this.fxName();
-      const close = () => { menu.remove(); anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', close); };
-      const away = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
-      const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
-      const menu = h('div', { class: 'lang-menu fx-menu', role: 'menu' }, ...FX_ORDER.map((n) => h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(n === cur), class: 'lang-opt' + (n === cur ? ' on' : ''), onclick: () => { close(); this.fx('tap'); this.setFx(n); } },
-        h('span', { text: FXL[n]() }), h('span', { class: 'lang-opt-ck', text: n === cur ? '✓' : '' }))));
-      menu._for = anchor;
-      document.body.append(menu);
-      anchor.setAttribute('aria-expanded', 'true');
-      const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
-      const left = Math.max(8, Math.min(innerWidth - mw - 8, r.left + r.width / 2 - mw / 2));
-      const top = r.top - mh - 6 >= 8 ? r.top - mh - 6 : Math.min(innerHeight - mh - 8, r.bottom + 6);
-      menu.style.left = left + 'px'; menu.style.top = Math.max(8, top) + 'px';
-      document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', key, true); window.addEventListener('resize', close);
-      const on = menu.querySelector('.on') || menu.firstChild; if (on) on.focus({ preventScroll: true });
+      VD.ui.menu(anchor, FX_ORDER.map((n) => ({ text: FXL[n](), on: n === cur, run: () => { this.fx('tap'); this.setFx(n); } })), true);
     }
 
     /* ---------- Countdown vor der Aufnahme: Einstellung auf der Startseite (pro Gerät, Standard: aus) ---------- */

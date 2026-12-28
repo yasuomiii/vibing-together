@@ -13,7 +13,7 @@ A browser party game for dubbing movie scenes together, based on the principle o
    - **My take**: your take together with the muted scene.
    - **Next / ◀**: next or previous line.
 5. When everyone is done, the main screen plays the **complete scene with your voices**. Watch it as often as you like, then return to the lobby.
-6. The premiere starts for everyone at the same time. The host can pause and jump (progress bar, arrow keys, or a tap on the left, middle or right part of the picture) for everyone at the same time, hide the list of voiced roles to make the picture bigger, and replay it with "Watch again"; with the small orange button, the host can also watch it on their own screen only. Every player can save the result as a video (MP4) or just the audio (WAV).
+6. The premiere starts for everyone at the same time. The host can pause and jump (progress bar, arrow keys, or a tap on the left, middle or right part of the picture) for everyone at the same time, hide the list of voiced roles to make the picture bigger, and replay it with "Watch again", either for everyone or just on their own screen. "Save" offers video or audio only. Every player can save the result as a video (MP4) or just the audio (WAV).
 
 More players than characters: the lines are split among all players. Fewer players: one player speaks several characters.
 

@@ -31,6 +31,29 @@
   document.addEventListener('vt-theme', () => { const ic = themeIcon(); document.querySelectorAll('.theme-btn').forEach((b) => { b.textContent = ic; }); });
 
   VD.ui = {
+    /* Kleines Auswahlmenü über (oder unter) einem Knopf. items: [{ text, on, run }]; radio: Auswahl mit Haken */
+    menu(anchor, items, radio) {
+      const old = document.querySelector('.fx-menu');
+      if (old) { old._close(); if (old._for === anchor) return; }
+      const close = () => { menu.remove(); anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', close); };
+      const away = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
+      const key = (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); return; }
+        const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
+        e.preventDefault(); e.stopPropagation(); const l = [...menu.children]; l[(l.indexOf(document.activeElement) + d + l.length) % l.length].focus();
+      };
+      const menu = VD.h('div', { class: 'lang-menu fx-menu', role: 'menu' }, ...items.map((o) => VD.h('button', Object.assign({ type: 'button', role: radio ? 'menuitemradio' : 'menuitem', class: 'lang-opt' + (o.on ? ' on' : ''), onclick: () => { close(); o.run(); } }, radio ? { 'aria-checked': String(!!o.on) } : {}),
+        VD.h('span', { text: o.text }), radio ? VD.h('span', { class: 'lang-opt-ck', text: o.on ? '✓' : '' }) : null)));
+      menu._for = anchor; menu._close = close;
+      document.body.append(menu);
+      anchor.setAttribute('aria-expanded', 'true');
+      const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+      const left = Math.max(8, Math.min(innerWidth - mw - 8, r.left + r.width / 2 - mw / 2));
+      const top = r.top - mh - 6 >= 8 ? r.top - mh - 6 : Math.min(innerHeight - mh - 8, r.bottom + 6);
+      menu.style.left = left + 'px'; menu.style.top = Math.max(8, top) + 'px';
+      document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', key, true); window.addEventListener('resize', close);
+      const on = menu.querySelector('.on') || menu.firstChild; if (on) on.focus({ preventScroll: true });
+    },
     themeBtn() {
       const b = h('button', { class: 'icon-btn theme-btn', type: 'button', title: VD.t('Helles oder dunkles Design'), 'aria-label': VD.t('Helles oder dunkles Design'), onclick: () => VD.theme.toggle() });
       b.textContent = themeIcon();

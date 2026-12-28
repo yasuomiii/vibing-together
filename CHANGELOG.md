@@ -2,6 +2,15 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (2)
+
+### Changed
+- **Calmer result screen for the host.** One row of four smaller buttons instead of six large ones: "Watch again" (for everyone / just for me), hide roles, "Save" (video / audio only) and back to the lobby. The second pause button in the bottom bar is gone; key P still works. The picture is bigger.
+- On phones the picture uses the full width without black bars, and all buttons are visible at once.
+
+### Fixed
+- Arrow keys now move through the small menus (voice effects, save, watch again).
+
 ## 2026-12-28
 
 ### Added

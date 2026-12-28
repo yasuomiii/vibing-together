@@ -173,13 +173,14 @@
         } }, h('span', { text: VD.t('Spiel beenden') }));
         const save = h('button', { class: 'btn sm', onclick: () => this.hostSave() }, h('span', { text: VD.t('Speichern & beenden') }));
         this.bar.replaceChildren(label, h('div', { class: 'bar-btns' }, next, save, end));
-        this.barRefs = { label, next: next.firstChild, save };
+        this.barRefs = { label, next: next.firstChild, nextBtn: next, save };
       }
       const w = this.list().filter((p) => p.assign && p.active);
       const fin = w.filter((p) => p.done).length;
       this.barRefs.label.textContent = ({ load: VD.t('Szene wird verteilt'), play: VD.t('Aufnahme · {fin}/{n} fertig', { fin, n: w.length }), final: VD.t('Ergebnis') })[this.phase] || '';
       this.barRefs.save.hidden = !(this.phase === 'play' && this.save);
-      this.barRefs.next.textContent = this.longPlay ? VD.t(this.longPlay.playing ? 'Pause' : 'Abspielen') : this.phase === 'play' ? VD.t('Jetzt ansehen') : VD.t('Weiter');
+      this.barRefs.nextBtn.hidden = !!this.longPlay;   // Ergebnis: Pause steht schon direkt unter dem Video
+      this.barRefs.next.textContent = this.phase === 'play' ? VD.t('Jetzt ansehen') : VD.t('Weiter');
     },
 
     /* ---------- Lobby ---------- */
@@ -599,14 +600,14 @@
       this.fvideo = v;
       this.finalRefs = {
         chips: h('div', { class: 'pr-cast' }),
-        again: h('button', { class: 'btn primary xl', onclick: () => this.hostAgain() }, VD.t('Nochmal ansehen')),
-        solo: h('button', { class: 'btn solo', title: VD.t('Die anderen Spieler sehen davon nichts'), onclick: () => this.hostSolo() }, VD.t('Nur für mich ansehen')),
-        lobby: h('button', { class: 'btn xl', onclick: () => this.hostLobby() }, VD.t('Zurück zur Lobby'))
+        // Kurze Szenen: Auswahl, ob alle mitschauen oder nur der Host
+        again: h('button', Object.assign({ class: 'btn primary', type: 'button' }, scene.long ? { onclick: () => this.hostAgain() } : { 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => VD.ui.menu(e.currentTarget, [{ text: VD.t('Für alle'), run: () => this.hostAgain() }, { text: VD.t('Nur für mich'), run: () => this.hostSolo() }]) }), VD.t('Nochmal ansehen'), scene.long ? null : h('i', { class: 'caret', 'aria-hidden': 'true', text: '▾' })),
+        lobby: h('button', { class: 'btn', type: 'button', onclick: () => this.hostLobby() }, VD.t('Zurück zur Lobby'))
       };
-      this.finalRefs.dl = VD.Export.buttons(() => { const c = this.finalCtx; if (!c) return null; return { videoUrl: this.fvideoUrl, mime: VD.Scene.videoMime(c.scene.pack), src: c.scene.pack.video, dur: c.scene.dur, f32: c.mix, mix: c.src, sr: window.VDA.SR, title: c.scene.title }; });
+      this.finalRefs.dl = VD.Export.buttons(() => { const c = this.finalCtx; if (!c) return null; return { videoUrl: this.fvideoUrl, mime: VD.Scene.videoMime(c.scene.pack), src: c.scene.pack.video, dur: c.scene.dur, f32: c.mix, mix: c.src, sr: window.VDA.SR, title: c.scene.title }; }, true);
       const eye = h('button', { class: 'btn cast-eye', type: 'button', onclick: () => { VD.store.set('castoff', !(VD.store.get('castoff', false) === true)); syncEye(); VD.sfx.play('tap'); } });
-      const syncEye = () => { const off = VD.store.get('castoff', false) === true, view = eye.closest('.premiere') || this.finalRefs.view; if (view) view.classList.toggle('nocast', off); eye.replaceChildren(eyeIcon(off), h('span', { text: off ? VD.t('Gesprochene Rollen einblenden') : VD.t('Gesprochene Rollen ausblenden') })); };
-      this.finalRefs.btns = h('div', { class: 'col-c' }, h('div', { class: 'row center fin-row' }, this.finalRefs.again, this.finalRefs.lobby, scene.long ? null : this.finalRefs.solo, eye), this.finalRefs.dl);
+      const syncEye = () => { const off = VD.store.get('castoff', false) === true, view = eye.closest('.premiere') || this.finalRefs.view; if (view) view.classList.toggle('nocast', off); eye.replaceChildren(eyeIcon(off), h('span', { text: off ? VD.t('Rollen einblenden') : VD.t('Rollen ausblenden') })); };
+      this.finalRefs.btns = h('div', { class: 'row center fin-row' }, this.finalRefs.again, eye, this.finalRefs.dl, this.finalRefs.lobby);
       // Rahmen im Seitenverhältnis des Videos, ohne schwarze Balken
       const fit = () => { const box = v.closest('.dub-screen'), w = v.videoWidth, hh = v.videoHeight; if (box && w && hh) box.style.aspectRatio = String(VD.clamp(w / hh, 0.5, 2.6)); return !!(box && w && hh); };
       v.addEventListener('loadedmetadata', fit); let tries = 0; const ft = setInterval(() => { if (fit() || ++tries > 40) clearInterval(ft); }, 150);
