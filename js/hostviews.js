@@ -322,7 +322,7 @@
       const foot = h('div', { class: 'lobby-foot' }, homeBtn, start);
       this.updateLobbySummary();
 
-      return h('div', { class: 'lobby' }, h('div', { class: 'lobby-grid' }, h('div', { class: 'col' }, join, players), h('div', { class: 'col' }, saves, packs, rules)), foot);
+      return h('div', { class: 'lobby' }, h('div', { class: 'lobby-grid' }, h('div', { class: 'col' }, join, players), h('div', { class: 'col' }, saves, rules, packs)), foot);
     },
 
     updateLobbySummary() {
@@ -481,12 +481,12 @@
       box.replaceChildren(...ordered.map((p) => {
         const on = cur && cur.id === p.id, fav = !!favs[p.id];
         const thumb = h('span', { class: 'pk-thumb' }, p.iconUrl ? h('img', { src: p.iconUrl, alt: '' }) : '🎬');
-        const sw2 = on ? h('span', { class: 'pk-on', text: VD.t('✓ Ausgewählt') }) : h('button', { class: 'btn sm', onclick: () => VD.Packs.select(p.id) }, VD.t('Auswählen'));
+        const sw2 = h('button', { class: 'btn sm' + (on ? ' pk-on' : ''), type: 'button', 'aria-pressed': String(!!on), onclick: () => VD.Packs.select(p.id) }, on ? VD.t('✓ Ausgewählt') : VD.t('Auswählen'));
         const pv = h('button', { class: 'btn sm pk-pv', type: 'button', title: VD.t('Vorschau'), 'aria-label': VD.t('Vorschau') + ': ' + p.name, onclick: () => VD.PackPreview.open(p, this) }, h('span', { 'aria-hidden': 'true', text: '▶' }), h('span', { class: 'pk-pv-t', text: VD.t('Vorschau') }));
         const lab = fav ? VD.t('{name} aus den Favoriten entfernen', { name: p.name }) : VD.t('{name} zu den Favoriten', { name: p.name });
         return h('div', { class: 'pk' + (on ? '' : ' off'), 'data-id': p.id }, thumb,
           h('div', { class: 'pk-m' }, h('b', { text: p.name }), h('small', { text: `${VD.lines(p.lines.length)} · ${p.chars.join(', ')}${p.author ? ' · ' + p.author : ''}` })),
-          h('div', { class: 'pk-act' }, pv, sw2,
+          h('div', { class: 'pk-act' }, sw2, pv,
           h('button', { class: 'pk-fav' + (fav ? ' on' : ''), type: 'button', 'aria-pressed': String(fav), 'aria-label': lab, title: lab, onclick: () => this.toggleFav(p.id) }, fav ? '★' : '☆'),
           h('button', { class: 'kick', 'aria-label': VD.t('{name} löschen', { name: p.name }), title: VD.t('Pack löschen'), onclick: (e) => {
             const b = e.currentTarget;

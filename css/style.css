@@ -513,8 +513,8 @@ html[data-theme="light"] .wordmark { background: linear-gradient(180deg, #8c68ff
 .bar-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
 
 /* ----- Lobby ----- */
-.lobby { display: grid; gap: 1.2rem; align-content: start; max-width: 1240px; margin: 0 auto; }
-.lobby-grid { display: grid; grid-template-columns: 1fr; gap: 1.2rem; }
+.lobby { display: grid; gap: 1.2rem; grid-template-rows: 1fr auto; min-height: 100%; max-width: 1240px; margin: 0 auto; }   /* die untere Leiste steht immer am unteren Rand */
+.lobby-grid { display: grid; grid-template-columns: 1fr; gap: 1.2rem; align-content: start; }
 .lobby-grid > * { min-width: 0; }
 @media (min-width: 1000px) { .lobby-grid { grid-template-columns: 1.1fr 1fr; } }
 .col { display: grid; gap: 1.2rem; align-content: start; }
@@ -581,7 +581,8 @@ body.dragging::after {
 .pk-m { display: grid; flex: 1 1 9rem; min-width: 9rem; margin-right: 0; line-height: 1.3; }
 .pk-m b { font-family: var(--font-d); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-m small { color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-on { color: var(--accent-2); font-size: .9rem; font-weight: 800; white-space: nowrap; }
+/* Ausgewähltes Pack: grüner Knopf, der eingedrückt bleibt */
+.btn.pk-on, .btn.pk-on:hover, .btn.pk-on:active { background: #147a4c; border-color: #0d5735; color: #fff; transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .45); }
 
 .lobby-foot {
   position: sticky; bottom: 0; z-index: 5;

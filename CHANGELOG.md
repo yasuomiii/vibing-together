@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (6)
+
+### Changed
+- Lobby: "Assign characters" with the preferred roles is above the dub packs again, so it no longer moves down when there are several packs. The bottom bar always stays at the bottom of the screen.
+- Dub packs: "Select" comes before "Preview". The selected pack has a green button that looks pressed in.
+
 ## 2026-12-28 (5)
 
 Full review of the whole code: bugs fixed, dead code removed.
