@@ -84,6 +84,7 @@
       this.claimReserved(p);
       if (this.pv) this.pvMemberLost(p);   // eine neue Verbindung ist nie Teil einer laufenden Vorschau
       p.helloScene = m.sceneId || null;
+      p.trl = this.trLang(m.trl);
       link.on('msg', (msg) => this.onPlayerMsg(p, msg));
       link.on('blob', (k, meta, bytes) => this.onPlayerBlob(p, k, meta, bytes));
       link.on('close', () => { if (p.link === link) { p.connected = false; if (this.pv) this.pvMemberLost(p); this.onRosterChanged(); this.progress(); if (this.updatePlay) this.updatePlay(); } });
@@ -127,6 +128,7 @@
         case 'need': this.onNeed(p, m); break;
         case 'flushed': p.flushed = true; break;
         case 'trq': this.onTranslate(p, m); break;
+        case 'trl': p.trl = this.trLang(m.l); this.onRosterChanged(); break;
         case 'pv_caps': this.pvOnCaps(p, m); break;
         case 'pv_ready': this.pvOnReady(p, m); break;
         case 'leave': this.removePlayer(p, false); break;
@@ -139,6 +141,23 @@
         }
         default: break;
       }
+    }
+
+    /* Sprache, in die der Host für ein Gerät übersetzen soll ('' = es übersetzt selbst) */
+    trLang(l) { return VD.Translate.LANGS.includes(l) ? l : ''; }
+    /* Alle Texte eines Packs (gemerkt, solange es gewählt ist) */
+    capsOf(pk) {
+      if (!this._caps || this._caps.id !== pk.id) this._caps = { id: pk.id, all: pk.lines.map((l) => l.caption).filter(Boolean) };
+      return this._caps.all;
+    }
+    /* Untertitel des gewählten Packs schon in der Lobby übersetzen: für dieses Gerät und für alle, die es den Host machen lassen */
+    prepareSubs() {
+      const pk = this.state === 'lobby' && VD.Packs.current(); if (!pk) { this._subsKey = ''; return; }
+      const langs = new Set(this.connected().map((p) => (p.isLocal ? VD.lang : p.trl)).filter(Boolean)), key = pk.id + '|' + [...langs].sort().join();
+      if (key === this._subsKey) return;
+      this._subsKey = key;
+      const caps = this.capsOf(pk);
+      for (const lang of langs) VD.Translate.run([...new Set(caps)], () => {}, () => this._subsKey !== key || this.state !== 'lobby', { lang, all: caps });
     }
 
     /* Ein Handy bittet um Übersetzung seiner Zeilen: hier rechnen, Ergebnis Zeile für Zeile schicken */
@@ -245,10 +264,11 @@
     onRosterChanged() {
       const pk = VD.Packs.current();
       const chars = pk ? pk.chars.map((c) => ({ n: c, k: pk.lines.filter((l) => l.char === c).length })) : [];
-      const msg = { t: 'lobby', chars, wishOn: this.wishOn(), fxOn: this.fxOn(), players: this.list().map((p) => ({ pid: p.pub, name: p.name, emoji: p.emoji, color: p.color, ready: !!p.ready, connected: p.connected, wishes: p.wishes || [] })) };
+      const msg = { t: 'lobby', chars, src: pk ? VD.Translate.packLang(this.capsOf(pk)) : '', wishOn: this.wishOn(), fxOn: this.fxOn(), players: this.list().map((p) => ({ pid: p.pub, name: p.name, emoji: p.emoji, color: p.color, ready: !!p.ready, connected: p.connected, wishes: p.wishes || [] })) };
       this.list().forEach((p) => p.connected && p.link.send(msg));
       this.refreshStrip();
       if (this.state === 'lobby') this.renderLobbyPlayers();
+      this.prepareSubs();
     }
 
     /* Ein Spieler mit Zeilen ist erst nach dem Start der Aufnahme fertig geladen (langsames Handy, neu verbunden):

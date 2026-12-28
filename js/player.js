@@ -57,7 +57,7 @@
       this.link = link;
       link.on('msg', (m) => this.onMsg(m));
       link.on('blob', (k, meta, bytes) => this.onBlob(k, meta, bytes));
-      link.send({ t: 'hello', pid: this.profile.pid, name: this.profile.name, emoji: this.profile.emoji, color: this.profile.color, canRecord: this.canRecord, sceneId: this.loaded ? this.sceneId : null, hasMix: !!this.mix, ver: 2 });
+      link.send({ t: 'hello', pid: this.profile.pid, name: this.profile.name, emoji: this.profile.emoji, color: this.profile.color, canRecord: this.canRecord, trl: this.trl(), sceneId: this.loaded ? this.sceneId : null, hasMix: !!this.mix, ver: 2 });
       this.setOffline(false);
       if (this.loaded) this.resync();
       this.checkMic();
@@ -117,7 +117,7 @@
         case 'reject': this.onKicked(VD.t(m.reason || 'Beitritt nicht möglich.')); break;
         case 'kicked': this.onKicked(VD.t('Der Host hat dich aus dem Raum entfernt.')); break;
         case 'closed': this.onKicked(VD.t('Der Host hat den Raum geschlossen.')); break;
-        case 'lobby': this.players = m.players || []; this.lobbyChars = Array.isArray(m.chars) ? m.chars : []; this.wishOn = m.wishOn !== false; this.setFxOn(m.fxOn !== false); if (this.phase === 'lobby') { this.updateLobbyList(); this.updateRoles(); } break;
+        case 'lobby': this.players = m.players || []; this.lobbyChars = Array.isArray(m.chars) ? m.chars : []; this.wishOn = m.wishOn !== false; this.setFxOn(m.fxOn !== false); if (!this.local && m.src) VD.Translate.prepare(m.src); if (this.phase === 'lobby') { this.updateLobbyList(); this.updateRoles(); } break;
         case 'phase': this.onPhase(m); break;
         case 'scene': this.onScene(m); break;
         case 'assets_end': this.onAssetsEnd(m); break;
@@ -181,6 +181,7 @@
 
     /* Untertitel in der eigenen Sprache (im Hintergrund; die Zeile erscheint, sobald die Übersetzung da ist).
        Handys bitten den Host darum; kann der es nicht oder schweigt er, übersetzt das Gerät selbst. */
+    trl() { return VD.Translate.preferHost() ? VD.lang : ''; }   // in diese Sprache soll der Host schon in der Lobby übersetzen
     viaHost() { return !this.local && !!(this.scene && this.scene.tr) && !this._trLocal && VD.Translate.preferHost(); }
     translateLines(lines, first) {
       const sc = this.scene, open = lines.filter((l) => l.caption && l.tr == null); if (!open.length) return;
@@ -295,7 +296,7 @@
     }
     /* Sprachwechsel im Raum (ohne Neuladen): Kopfzeile und Lobby neu zeichnen, andere Ansichten (Aufnahme, Ergebnis) wechseln beim nächsten Schritt */
     relang() {
-      this.renderTop();
+      this.renderTop(); this.send({ t: 'trl', l: this.trl() });
       if (this.viewKey === 'lobby') this.setView('lobby', () => this.vLobby(), true);
     }
     setView(key, build, force) {

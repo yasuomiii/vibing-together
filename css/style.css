@@ -582,7 +582,7 @@ body.dragging::after {
 .pk-m b { font-family: var(--font-d); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-m small { color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Ausgewähltes Pack: grüner Knopf, der eingedrückt bleibt */
-.btn.pk-on, .btn.pk-on:hover, .btn.pk-on:active { background: #147a4c; border-color: #0d5735; color: #fff; transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .45); }
+.btn.pk-on, .btn.pk-on:hover, .btn.pk-on:active { background: #4ade80; border-color: #22a85a; color: #052e16; transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0, 50, 20, .55); }
 
 .lobby-foot {
   position: sticky; bottom: 0; z-index: 5;

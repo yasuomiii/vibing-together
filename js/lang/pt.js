@@ -351,7 +351,7 @@
   "Verbindungsaufbau": "Estabelecimento da conexão",
   "Die Server von PeerJS sowie die STUN-Server von Google und Twilio sehen dabei deine IP-Adresse und den Raum-Code. Das ist nötig, damit sich die Geräte finden.": "Os servidores do PeerJS e os servidores STUN do Google e da Twilio veem o seu endereço IP e o código da sala. Isso é necessário para que os dispositivos se encontrem.",
   "Übersetzung": "Tradução",
-  "Die Übersetzung läuft auf deinem Gerät oder beim Host. Kein Text geht an einen fremden Dienst.": "A tradução é feita no seu dispositivo ou no do anfitrião. Nenhum texto vai para um serviço externo.",
+  "Die Übersetzung läuft auf deinem Gerät oder beim Host. Kein Text geht an einen fremden Dienst. Die Sprachdateien dafür (etwa 30 MB je Sprache) kommen von dieser Website. Am Computer werden sie schon beim Öffnen der Seite geladen, damit du nicht warten musst. Sie und die Übersetzungen bleiben im Speicher deines Browsers, bis du die Website-Daten entfernst.": "A tradução é feita no seu dispositivo ou no do anfitrião. Nenhum texto vai para um serviço externo. Os arquivos de idioma necessários (cerca de 30 MB por idioma) vêm deste site. No computador, eles são baixados assim que você abre a página, para você não precisar esperar. Os arquivos e as traduções ficam no armazenamento do seu navegador até você remover os dados do site.",
   "Übersetzung lädt … {p} %": "Carregando a tradução … {p}%",
   "Untertitel erstellen": "Criar legendas",
   "Beim ersten Benutzen wird ein Sprachmodell von Hugging Face geladen. Dein Ton und dein Text bleiben auf deinem Gerät.": "Na primeira vez que você usa, um modelo de voz é baixado do Hugging Face. Seu áudio e seu texto ficam no seu dispositivo.",

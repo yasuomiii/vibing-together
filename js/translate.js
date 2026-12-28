@@ -79,8 +79,19 @@
     w.onerror = (e) => { if (E.w === w) stop(new Error(e.message || 'worker')); };
     await call('initialize', [{ cacheSize: 0 }]);
   }
+  /* Jede Datei wird nur einmal geladen, auch wenn sie gerade schon im Voraus geholt wird */
+  const flying = new Map();
+  function load(name, onBytes) {
+    let f = flying.get(name);
+    if (f) onBytes(f.got);
+    else {
+      f = { got: 0, subs: [] }; flying.set(name, f);
+      f.p = fetchFile(name, (n) => { f.got += n; f.subs.forEach((s) => s(n)); }).finally(() => flying.delete(name));
+    }
+    f.subs.push(onBytes); return f.p;
+  }
   /* Datei laden und auspacken. Manche Server packen .gz schon beim Ausliefern aus, deshalb zählt der Dateianfang. */
-  async function load(name, onBytes) {
+  async function fetchFile(name, onBytes) {
     const ac = new AbortController(); let to = 0; const alive = () => { clearTimeout(to); to = setTimeout(() => ac.abort(), 30000); }; alive();   // 30 s ohne neue Daten = abgerissen
     try {
       const r = await fetch(DIR + 'models/' + name, { signal: ac.signal }); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { net: true });
@@ -90,11 +101,12 @@
       return await (h[0] === 31 && h[1] === 139 ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b.arrayBuffer());
     } catch (e) { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { net: true }); } finally { clearTimeout(to); }
   }
+  const PARTS = ['model', 'lex', 'vocab'];
   async function model(from, to, keep, onPart) {
     const k = from + '-' + to, at = E.models.indexOf(k);
     if (at >= 0) { E.models.push(E.models.splice(at, 1)[0]); return; }
     let got = 0; const onB = (n) => { got += n; onPart(Math.min(1, got / (k.includes('hi') ? 16e6 : 25.8e6))); };
-    const [m, lex, voc] = await Promise.all(['model', 'lex', 'vocab'].map((x) => load(k + '.' + x + '.gz', onB)));
+    const [m, lex, voc] = await Promise.all(PARTS.map((x) => load(k + '.' + x + '.gz', onB)));
     await engine();
     // Höchstens vier Modelle im Speicher (am Handy zwei); das am längsten unbenutzte geht zuerst
     while (E.models.length >= (phone() ? 2 : 4)) { const i = E.models.findIndex((x) => !keep.includes(x)); if (i < 0) break; const [f, t] = E.models.splice(i, 1)[0].split('-'); await call('freeTranslationModel', [{ from: f, to: t }]); }
@@ -140,8 +152,27 @@
     running = false; E.idle = setTimeout(() => stop(), 60000);   // nach einer Minute ohne Arbeit den Speicher freigeben
   }
 
+  /* ---------- Im Voraus laden ---------- */
+  let ready = '';
+  /* Holt Übersetzer und Sprachmodelle (von der Sprache from in die eingestellte) schon vor dem Spiel in den Browser-Speicher.
+     Nicht am Handy (dort übersetzt der Host) und nicht bei eingeschaltetem Datensparen. Geht etwas schief, lädt das Spiel sie wie sonst nach. */
+  async function prepare(from) {
+    const sw = navigator.serviceWorker, key = from + '-' + VD.lang;
+    if (ready === key || !sw || phone() || !able() || (navigator.connection && navigator.connection.saveData)) return;
+    ready = key;
+    const pairs = LANGS.includes(from) && from !== VD.lang ? steps(from, VD.lang) : [];
+    try {
+      await sw.ready;
+      if (!sw.controller) await new Promise((r) => sw.addEventListener('controllerchange', r, { once: true }));   // erst dann wird das Geladene behalten
+      const has = (f) => caches.match(DIR + f);
+      for (const f of ['translator-worker.js', 'bergamot-translator-worker.js', 'bergamot-translator-worker.wasm']) if (!(await has(f))) await (await fetch(DIR + f)).arrayBuffer();
+      for (const p of pairs) for (const x of PARTS) { const f = p.join('-') + '.' + x + '.gz'; if (!(await has('models/' + f))) await load(f, () => {}); }
+    } catch (e) { console.warn('Übersetzer im Voraus laden', e); if (ready === key) ready = ''; }
+  }
+
   VD.Translate = {
-    LANGS, detect: (t, all) => lineLang(clean(t), packLang(all || [t])),
+    prepare,
+    LANGS, detect: (t, all) => lineLang(clean(t), packLang(all || [t])), packLang,
     /* Handys lassen lieber den Host übersetzen (kein großer Download, kein Rechnen während der Aufnahme) */
     preferHost: () => phone() || !able(),
     ok: () => !broken(),

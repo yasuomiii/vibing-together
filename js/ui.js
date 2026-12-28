@@ -150,7 +150,7 @@
           sec(t('Verbindungen zu anderen Diensten'),
             h('ul', { class: 'priv-list' },
               li(t('Verbindungsaufbau'), t('Die Server von PeerJS sowie die STUN-Server von Google und Twilio sehen dabei deine IP-Adresse und den Raum-Code. Das ist nötig, damit sich die Geräte finden.')),
-              li(t('Übersetzung'), t('Die Übersetzung läuft auf deinem Gerät oder beim Host. Kein Text geht an einen fremden Dienst.')),
+              li(t('Übersetzung'), t('Die Übersetzung läuft auf deinem Gerät oder beim Host. Kein Text geht an einen fremden Dienst. Die Sprachdateien dafür (etwa 30 MB je Sprache) kommen von dieser Website. Am Computer werden sie schon beim Öffnen der Seite geladen, damit du nicht warten musst. Sie und die Übersetzungen bleiben im Speicher deines Browsers, bis du die Website-Daten entfernst.')),
               li(t('Untertitel erstellen'), t('Beim ersten Benutzen wird ein Sprachmodell von Hugging Face geladen. Dein Ton und dein Text bleiben auf deinem Gerät.')),
               li(t('Hosting'), t('Beim Aufrufen der Seite kann GitHub (GitHub Pages) technische Daten wie deine IP-Adresse verarbeiten.')))),
           p(t('Da der Betreiber keine Daten von dir speichert, gibt es dort nichts zu löschen oder herauszugeben. Für die genannten Dienste gelten deren eigene Datenschutzerklärungen.')),

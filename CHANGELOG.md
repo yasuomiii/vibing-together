@@ -2,6 +2,13 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (7)
+
+### Changed
+- **The translator is ready before the game starts.** Computers download it when the page is opened, for the language that is set; changing the language downloads the new one. In the lobby the selected pack is already translated, for the host and for phones that have joined.
+- Privacy notice: explains what is downloaded for the translation and where it is stored.
+- The button of the selected pack is a lighter green.
+
 ## 2026-12-28 (6)
 
 ### Changed
