@@ -2,6 +2,14 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (13)
+
+### Changed
+- Dub pack creator: videos longer than 15 minutes can be separated into voices and background too, after a warning and a second click.
+
+### Fixed
+- Dub pack creator: the selected option under "Sound" stays highlighted, and large video files under 15 minutes can be separated.
+
 ## 2026-12-28 (12)
 
 ### Added

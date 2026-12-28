@@ -106,7 +106,9 @@
     "Eigene Hintergrundspur": "Your own background file",
     "Datei wird hochgeladen": "File gets uploaded",
     "Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.": "The game splits the sound of your video itself, right on your device. For this video it takes about {m} min.",
-    "Automatisch trennen geht nur am Computer und bis {m} Minuten Länge. Lade hier stattdessen die zwei getrennten Dateien.": "Automatic splitting only works on a computer and up to {m} minutes. Load the two separate files here instead.",
+    "Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.": "Automatic splitting only works on a computer. Load the two separate files here instead.",
+    "Trotzdem trennen": "Split anyway",
+    "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "This video is longer than {m} minutes. Splitting will take about {n} minutes here, and much longer on slow computers. Keep the tab open and the computer on until it is done. If you want to do it, click “Split anyway”.",
     "Stimmen und Hintergrund werden getrennt … {p} %": "Splitting voices and background … {p} %",
     "Aus dem Video getrennt": "Split from the video",
     "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Done. Voices and background are filled in below.",
@@ -210,7 +212,9 @@
  "Eigene Hintergrundspur": "Pista de fondo propia",
  "Datei wird hochgeladen": "El archivo se sube",
  "Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.": "El juego separa el sonido de tu vídeo por sí mismo, en tu dispositivo. Con este vídeo tarda unos {m} min.",
- "Automatisch trennen geht nur am Computer und bis {m} Minuten Länge. Lade hier stattdessen die zwei getrennten Dateien.": "La separación automática solo funciona en el ordenador y hasta {m} minutos. Carga aquí los dos archivos ya separados.",
+ "Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.": "La separación automática solo funciona en el ordenador. Carga aquí los dos archivos ya separados.",
+ "Trotzdem trennen": "Separar de todos modos",
+ "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Este vídeo dura más de {m} minutos. Separarlo tardará aquí unos {n} minutos, y mucho más en ordenadores lentos. Deja la pestaña abierta y el ordenador encendido hasta que termine. Si quieres hacerlo, haz clic en «Separar de todos modos».",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Separando voces y fondo … {p} %",
  "Aus dem Video getrennt": "Separado del vídeo",
  "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Listo. Las voces y el fondo ya están puestos abajo.",
@@ -312,7 +316,9 @@
  "Eigene Hintergrundspur": "Votre piste de fond",
  "Datei wird hochgeladen": "Le fichier est envoyé",
  "Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.": "Le jeu sépare lui-même le son de votre vidéo, directement sur votre appareil. Pour cette vidéo, il faut environ {m} min.",
- "Automatisch trennen geht nur am Computer und bis {m} Minuten Länge. Lade hier stattdessen die zwei getrennten Dateien.": "La séparation automatique ne marche que sur ordinateur et jusqu’à {m} minutes. Chargez plutôt ici les deux fichiers séparés.",
+ "Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.": "La séparation automatique ne marche que sur ordinateur. Chargez plutôt ici les deux fichiers séparés.",
+ "Trotzdem trennen": "Séparer quand même",
+ "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Cette vidéo dure plus de {m} minutes. La séparation prendra ici environ {n} minutes, et bien plus sur un ordinateur lent. Laissez l’onglet ouvert et l’ordinateur allumé jusqu’à la fin. Si vous le souhaitez, cliquez sur « Séparer quand même ».",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Séparation des voix et du fond … {p} %",
  "Aus dem Video getrennt": "Séparé de la vidéo",
  "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Terminé. Les voix et le fond sont en place ci-dessous.",
@@ -414,7 +420,9 @@
  "Eigene Hintergrundspur": "Sua faixa de fundo",
  "Datei wird hochgeladen": "O arquivo é enviado",
  "Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.": "O jogo separa o som do seu vídeo sozinho, direto no seu aparelho. Com este vídeo leva cerca de {m} min.",
- "Automatisch trennen geht nur am Computer und bis {m} Minuten Länge. Lade hier stattdessen die zwei getrennten Dateien.": "A separação automática só funciona no computador e até {m} minutos. Carregue aqui os dois arquivos já separados.",
+ "Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.": "A separação automática só funciona no computador. Carregue aqui os dois arquivos já separados.",
+ "Trotzdem trennen": "Separar mesmo assim",
+ "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Este vídeo tem mais de {m} minutos. Separar vai levar cerca de {n} minutos aqui, e bem mais em computadores lentos. Deixe a aba aberta e o computador ligado até terminar. Se quiser fazer isso, clique em “Separar mesmo assim”.",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Separando vozes e fundo … {p} %",
  "Aus dem Video getrennt": "Separado do vídeo",
  "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Pronto. As vozes e o fundo já estão colocados abaixo.",
@@ -516,7 +524,9 @@
  "Eigene Hintergrundspur": "Своя фоновая дорожка",
  "Datei wird hochgeladen": "Файл загружается на сайт",
  "Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.": "Игра сама разделит звук вашего видео прямо на устройстве. Для этого видео нужно примерно {m} мин.",
- "Automatisch trennen geht nur am Computer und bis {m} Minuten Länge. Lade hier stattdessen die zwei getrennten Dateien.": "Автоматическое разделение работает только на компьютере и до {m} минут. Загрузите здесь два уже разделённых файла.",
+ "Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.": "Автоматическое разделение работает только на компьютере. Загрузите здесь два уже разделённых файла.",
+ "Trotzdem trennen": "Всё равно разделить",
+ "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Это видео длиннее {m} мин. Разделение займёт здесь примерно {n} мин., а на медленных компьютерах намного дольше. Не закрывайте вкладку и не выключайте компьютер, пока всё не закончится. Если согласны, нажмите «Всё равно разделить».",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Голоса и фон разделяются … {p} %",
  "Aus dem Video getrennt": "Отделено от видео",
  "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Готово. Голоса и фон подставлены ниже.",
@@ -618,7 +628,9 @@
  "Eigene Hintergrundspur": "अपनी बैकग्राउंड फ़ाइल",
  "Datei wird hochgeladen": "फ़ाइल अपलोड होती है",
  "Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.": "गेम आपके वीडियो की ध्वनि ख़ुद अलग करता है, सीधे आपके डिवाइस पर। इस वीडियो में लगभग {m} मिनट लगेंगे।",
- "Automatisch trennen geht nur am Computer und bis {m} Minuten Länge. Lade hier stattdessen die zwei getrennten Dateien.": "अपने आप अलग करना केवल कंप्यूटर पर और {m} मिनट तक चलता है। यहाँ दोनों अलग की गई फ़ाइलें लोड करें।",
+ "Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.": "अपने आप अलग करना केवल कंप्यूटर पर चलता है। यहाँ दोनों अलग की गई फ़ाइलें लोड करें।",
+ "Trotzdem trennen": "फिर भी अलग करें",
+ "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "यह वीडियो {m} मिनट से लंबा है। इसे अलग करने में यहाँ लगभग {n} मिनट लगेंगे, और धीमे कंप्यूटर पर बहुत ज़्यादा। तब तक टैब खुला और कंप्यूटर चालू रखें। अगर आप यह करना चाहते हैं, तो “फिर भी अलग करें” पर क्लिक करें।",
  "Stimmen und Hintergrund werden getrennt … {p} %": "आवाज़ें और बैकग्राउंड अलग हो रहे हैं … {p} %",
  "Aus dem Video getrennt": "वीडियो से अलग किया गया",
  "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "हो गया। आवाज़ें और बैकग्राउंड नीचे लगा दिए गए हैं।",
@@ -707,7 +719,7 @@
       const S = {
         file: null, url: '', dur: 0, ext: 'mp4', buf: null, voiceBuf: null, backBuf: null,
         title: '', author: VD.store.get('makerAuthor', ''), chars: [t('Sprecher {n}', { n: 1 }), t('Sprecher {n}', { n: 2 })],
-        lines: [], voiceMode: 'file', backMode: 'file', split: null, zip: null, busy: false
+        lines: [], voiceMode: 'file', backMode: 'file', split: null, splitAsk: false, zip: null, busy: false
       };
       let stopAt = null;
       const R = {};   // Verweise auf Elemente
@@ -791,7 +803,9 @@
       R.audWarn = h('p', { class: 'warn', role: 'alert', hidden: true });
       const segs = [], seg = (opts, get, set) => {
         const box = h('div', { class: 'seg', role: 'group' });
-        const draw = () => box.replaceChildren(...opts.map(([v, l]) => h('button', { type: 'button', class: 'seg-b' + (get() === v ? ' on' : ''), 'aria-pressed': String(get() === v), onclick: () => { set(v); draw(); renderAudioHints(); } }, t(l))));
+        const btns = opts.map(([v, l]) => h('button', { type: 'button', class: 'seg-b', onclick: () => { set(v); draw(); renderAudioHints(); } }, t(l)));
+        const draw = () => btns.forEach((b, i) => { const on = get() === opts[i][0]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+        box.append(...btns);
         draw(); segs.push(draw); return box;
       };
       R.voiceFile = h('input', { type: 'file', accept: 'audio/*,.wav,.mp3,.ogg,.m4a,.flac,.opus', hidden: true, onchange: (e) => e.target.files[0] && loadAudioFile(e.target.files[0], 'voice') });
@@ -802,9 +816,9 @@
       R.voiceRow = h('div', { class: 'row', hidden: true }, R.voiceBtn, R.voiceFile); R.backRow = h('div', { class: 'row', hidden: true }, R.backBtn, R.backFile);
       R.split = h('button', { class: 'btn primary', type: 'button', onclick: () => (S.split ? S.split.stop() : onSplit()) }, t('Stimmen und Hintergrund trennen'));
       R.splitBar = h('i'); R.splitMeter = h('div', { class: 'meter mk-prog', hidden: true, role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, R.splitBar);
-      R.splitHint = h('p', { class: 'muted mk-note' }); R.splitStatus = h('p', { class: 'status', role: 'status' });
+      R.splitHint = h('p', { class: 'muted mk-note' }); R.splitStatus = h('p', { class: 'status', role: 'status' }); R.splitWarn = h('p', { class: 'warn', role: 'alert', hidden: true });
       const p4 = panel(t('4  Ton'),
-        h('div', { class: 'field' }, R.splitHint, h('div', { class: 'row' }, R.split), R.splitMeter, R.splitStatus),
+        h('div', { class: 'field' }, R.splitHint, h('div', { class: 'row' }, R.split), R.splitWarn, R.splitMeter, R.splitStatus),
         h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Stimmen der Zeilen') }), seg([['video', 'Aus dem Video'], ['file', 'Eigene Stimmenspur']], () => S.voiceMode, (v) => { S.voiceMode = v; }), R.voiceHint, R.voiceRow),
         h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Hintergrund (Musik und Geräusche)') }), seg([['mute', 'Original ohne Sprechstellen'], ['file', 'Eigene Hintergrundspur'], ['none', 'Keiner']], () => S.backMode, (v) => { S.backMode = v; }), R.backHint, R.backRow),
         R.audWarn);
@@ -910,7 +924,7 @@
         // Aus dem vorigen Video getrennte Spuren passen nicht mehr
         if (S.split) S.split.stop();
         for (const [k, b] of [['voiceBuf', R.voiceBtn], ['backBuf', R.backBtn]]) if (S[k] && S[k].fromVideo) { S[k] = null; b.textContent = t('Audiodatei wählen'); }
-        R.splitStatus.textContent = ''; renderSplit();
+        S.splitAsk = false; warn(R.splitWarn, ''); R.splitStatus.textContent = ''; renderSplit();
         R.video.hidden = false; R.video.src = S.url;
         const ok = await new Promise((res) => { R.video.onloadedmetadata = () => res(true); R.video.onerror = () => res(false); setTimeout(() => res(false), 15000); });
         if (S.file !== file) return;                        // inzwischen wurde ein anderes Video gewählt
@@ -996,30 +1010,58 @@
       }
       /* ---------- Stimmen und Hintergrund auf dem Gerät trennen (js/separate.js) ---------- */
       function renderSplit() {
-        const max = window.VD_CONFIG.game.longSec, ok = VD.Separate.ok() && S.dur <= max;
+        const ok = VD.Separate.ok();
         R.split.hidden = !ok; R.split.disabled = !S.split && !S.buf;
-        R.split.textContent = S.split ? t('Abbrechen') : t('Stimmen und Hintergrund trennen'); R.split.classList.toggle('primary', !S.split);
+        R.split.textContent = S.split ? t('Abbrechen') : S.splitAsk ? t('Trotzdem trennen') : t('Stimmen und Hintergrund trennen'); R.split.classList.toggle('primary', !S.split);
         if (!S.split) R.splitMeter.hidden = true;
-        R.splitHint.textContent = ok ? t('Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.', { m: Math.max(1, Math.round(VD.Separate.guess(S.dur) / 60)) })
-          : t('Automatisch trennen geht nur am Computer und bis {m} Minuten Länge. Lade hier stattdessen die zwei getrennten Dateien.', { m: Math.round(max / 60) });
+        R.splitHint.textContent = ok ? t('Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.', { m: splitMin() })
+          : t('Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.');
       }
+      function splitMin() { return Math.max(1, Math.round(VD.Separate.guess(S.dur) / 60)); }
       async function onSplit() {
-        const buf = S.buf; if (S.split || S.busy || !buf) return;
-        warn(R.audWarn, '');
-        const show = (text, f) => { const p = Math.round(f * 100); R.splitStatus.textContent = t(text, { p }); R.splitBar.style.transform = 'scaleX(' + f + ')'; R.splitMeter.setAttribute('aria-valuenow', String(p)); };
-        const SR = VD.Separate.SR, chans = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => VD.Media.resample(buf.getChannelData(c).slice(), buf.sampleRate, SR));
-        const job = S.split = VD.Separate.run(chans, { onLoad: (f) => show('Modell wird geladen … {p} %', f), onStep: (f) => show('Stimmen und Hintergrund werden getrennt … {p} %', f) });
+        const buf = S.buf, max = window.VD_CONFIG.game.longSec; if (S.split || S.busy || !buf) return;
+        // Lange Videos: erst warnen, der zweite Klick trennt
+        if (S.dur > max && !S.splitAsk) {
+          S.splitAsk = true; renderSplit();
+          warn(R.splitWarn, t('Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.', { m: Math.round(max / 60), n: splitMin() }));
+          return;
+        }
+        S.splitAsk = false; warn(R.splitWarn, '');
+        const show = (text, f) => { if (S.split !== job) return; const p = Math.round(f * 100); R.splitStatus.textContent = t(text, { p }); R.splitBar.style.transform = 'scaleX(' + f + ')'; R.splitMeter.setAttribute('aria-valuenow', String(p)); };
+        const SR = VD.Separate.SR, out = buf.long ? longTracks(SR, (f) => show('Ton wird gelesen …', f)) : shortTracks(buf, SR);
+        const job = S.split = VD.Separate.run(out.open, { onLoad: (f) => show('Modell wird geladen … {p} %', f), onStep: (f) => show('Stimmen und Hintergrund werden getrennt … {p} %', f), onPart: out.part });
         show('Modell wird geladen … {p} %', 0); R.splitMeter.hidden = false; R.build.disabled = true; renderSplit();
-        const track = (x) => { const b = VD.audio.ctx.createBuffer(2, x[0].length, SR); x.forEach((d, c) => b.copyToChannel(d, c)); return Object.assign(b, { fromVideo: true }); };
         try {
-          const r = await job.done;
-          if (r && S.buf === buf) {
-            S.voiceBuf = track(r.voice); S.backBuf = track(r.back); S.voiceMode = S.backMode = 'file';
+          const done = await job.done, tracks = done && S.buf === buf ? await out.finish() : null;
+          if (tracks && S.buf === buf) {
+            [S.voiceBuf, S.backBuf] = tracks.map((b) => Object.assign(b, { fromVideo: true })); S.voiceMode = S.backMode = 'file';
             R.voiceBtn.textContent = R.backBtn.textContent = t('Aus dem Video getrennt'); segs.forEach((draw) => draw()); renderAudioHints();
             R.splitStatus.textContent = t('Fertig. Stimmen und Hintergrund sind unten eingesetzt.');
-          } else R.splitStatus.textContent = r || S.buf !== buf ? '' : t('Abgebrochen.');
-        } catch (e) { console.warn('Trennen', e); R.splitStatus.textContent = ''; warn(R.audWarn, t('Das Trennen hat nicht geklappt: {e}', { e: e.message || e })); }
+          } else R.splitStatus.textContent = S.buf !== buf ? '' : t('Abgebrochen.');
+        } catch (e) { console.warn('Trennen', e); R.splitStatus.textContent = ''; warn(R.splitWarn, t('Das Trennen hat nicht geklappt: {e}', { e: e.message || e })); }
         S.split = null; R.build.disabled = !S.buf; renderSplit();
+      }
+      /* Quelle und Ziel für VD.Separate. Kurz: alles als AudioBuffer. */
+      function shortTracks(buf, SR) {
+        let res;
+        return {
+          open() {
+            const x = Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => VD.Media.resample(buf.getChannelData(c).slice(), buf.sampleRate, SR));
+            res = [0, 1].map(() => VD.audio.ctx.createBuffer(2, x[0].length, SR));
+            return { length: x[0].length, read: (from, n) => x.map((d) => d.subarray(from, from + n)) };
+          },
+          part(from, ...tracks) { tracks.forEach((tr, k) => tr.forEach((d, c) => res[k].copyToChannel(d, c, from))); },
+          finish: () => res
+        };
+      }
+      /* Lang: stückweise lesen und schreiben (onRead: 0..1 beim Lesen), Ergebnis wie bei loadTrack (Mono, 24 kHz) */
+      function longTracks(SR, onRead) {
+        const file = S.file, outs = [0, 1].map(() => ({ sink: new VD.Media.WavSink(24000), rs: new VD.Media.Resampler(SR, 24000) }));
+        return {
+          async open() { const w = await VD.Media.openWav(await VD.Media.toWav(file, SR, onRead)); return { length: w.length, read: async (from, n) => [await w.read(from, n)] }; },
+          part(_from, ...tracks) { tracks.forEach(([l, r], k) => outs[k].sink.push(outs[k].rs.push(l.map((v, i) => (v + r[i]) / 2)))); },
+          finish: () => Promise.all(outs.map(async ({ sink, rs }) => { sink.push(rs.flush()); return Object.assign(await VD.Media.openWav(sink.finish()), { long: true }); }))
+        };
       }
       async function loadAudioFile(file, which) {
         warn(R.audWarn, '');
