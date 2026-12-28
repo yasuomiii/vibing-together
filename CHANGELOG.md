@@ -2,6 +2,15 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (4)
+
+### Changed
+- **Translation without an outside service.** Subtitles are now translated locally with the technology of Firefox Translations (`vendor/bergamot`) instead of MyMemory: no daily limit, no text leaves the devices, all seven languages in every direction. Phones let the host translate. Privacy notice updated.
+
+### Fixed
+- In long movies some lines were never translated: once the daily limit of the old service was reached, those lines were not tried again. All lines are now translated ahead of time, starting at the current one, and failed downloads are retried.
+- The language is recognized from the whole scene, so short lines are no longer mistaken for another language.
+
 ## 2026-12-28 (3)
 
 ### Changed

@@ -828,6 +828,7 @@ body:has(.local-dock.big) .h-stage, body:has(.local-dock.big) .h-strip { visibil
 .role-who { display: inline-flex; margin-left: .1rem; }
 .role-who .avatar + .avatar { margin-left: -.45rem; }
 .pc-w { color: var(--accent-2); }
+.dp-tr.wait { font-size: .88rem; opacity: .75; }
 .dp-tr { margin-top: -.35rem; color: var(--tx-2); font-size: .96rem; line-height: 1.35; }
 
 /* ----- Sprachwahl ----- */

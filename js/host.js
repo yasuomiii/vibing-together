@@ -128,6 +128,7 @@
         case 'undone': if (p.assign) { p.wantDone = false; p.done = false; this.sendProgress(); this.refreshStrip(); if (this.updatePlay) this.updatePlay(); } break;
         case 'need': this.onNeed(p, m); break;
         case 'flushed': p.flushed = true; break;
+        case 'trq': this.onTranslate(p, m); break;
         case 'pv_caps': this.pvOnCaps(p, m); break;
         case 'pv_ready': this.pvOnReady(p, m); break;
         case 'leave': this.removePlayer(p, false); break;
@@ -140,6 +141,17 @@
         }
         default: break;
       }
+    }
+
+    /* Ein Handy bittet um Übersetzung seiner Zeilen: hier rechnen, Ergebnis Zeile für Zeile schicken */
+    onTranslate(p, m) {
+      const sc = this.scene; if (!sc || !p.assign || !VD.Translate.LANGS.includes(m.l) || !Array.isArray(m.i)) return;
+      const mine = new Set(p.assign.lineIdx), by = new Map();
+      for (const i of m.i.slice(0, CFG.limits.maxClipsPerPack)) if (mine.has(i)) { const c = sc.lines[i].caption || ''; if (by.has(c)) by.get(c).push(i); else by.set(c, [i]); }
+      const caps = sc._caps || (sc._caps = sc.lines.map((l) => l.caption).filter(Boolean)); let last = -9;
+      const send = (x) => { if (p.connected && p.link) p.link.send(x); };
+      VD.Translate.run([...by.keys()], (c, s) => by.get(c).forEach((i) => send({ t: 'trr', l: m.l, i, s })), () => this.scene !== sc || !p.connected || !p.assign,
+        { lang: m.l, all: caps, first: !!m.first, onWait: (n) => { if (n < 0 || Math.abs(n - last) >= 4 || n === 100) { last = n; send({ t: 'trw', p: n }); } }, onFail: () => send({ t: 'trfail' }) });
     }
 
     /* Eine Aufnahme ist nur gültig, wenn die Zeile zu den Charakteren des Spielers gehört */
@@ -423,7 +435,7 @@
       const sc = this.scene;
       p.loaded = false; p.loadFailed = false; p.assetsSent = false;
       p.link.send({
-        t: 'scene', id: sc.id, title: sc.title, author: sc.author, chars: p.assign.chars, lazy: !!sc.long,
+        t: 'scene', id: sc.id, title: sc.title, author: sc.author, chars: p.assign.chars, lazy: !!sc.long, tr: VD.Translate.ok(),
         videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: sc.pack.id + ':' + sc.pack.video.size,
         lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, hasImg: !!l.imgBlob, have: !!(p.takes && p.takes.has(i)), pk: sc.long ? undefined : l._pk || (l._pk = Scene.peaks(l, 160)) }; })
       });

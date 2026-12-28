@@ -47,6 +47,7 @@
       this.imgUrls = []; this.stillUrl = null; this.videoUrl = null; this.videoBlob = null; this.vAr = 0; this.mix = null; this.stopPremiere && this.stopPremiere();
       if (this.vEl) { VD.Video.dispose(this.vEl); this.vEl = null; }
       this.scene = null; this.sceneId = null; this.lines = []; this.cur = 0; this.takes = new Map();
+      clearInterval(this._trTimer); this._trTimer = 0; this._trWait = null; this._trEl = null;
       this.finished = false; this.loaded = false; this.roster = []; this.ui = null; this.fin = null;
     }
 
@@ -106,6 +107,7 @@
       this.send({ t: 'loaded', id: this.sceneId });       // falls die Meldung beim Abbruch verloren ging
       for (const [i, t] of this.takes) if (!t.ack) this.uploadTake(i, t, true);   // Bestätigtes hat der Host schon
       this.lines.forEach((l) => { l.asked = false; }); if (this.ui) this.ensureLines();
+      const open = this.lines.filter((l) => l.tr == null); if (open.length && this._caps && !(this.scene && this.scene.watch) && this.viaHost()) this.translateLines(open);   // Antworten gingen beim Abbruch verloren
       this.sendProg('idle');
       if (this.finished) this.send({ t: 'done' });
     }
@@ -123,6 +125,9 @@
         case 'pv_start': case 'pv_end': case 'pv_play': case 'pv_pause': case 'pv_close': this.pvc.msg(m); break;
         case 'got': { const t = this.takes.get(m.i); if (t && t.v === m.v) { t.ack = true; this.trim(); } break; }
         case 'needfail': { const l = this.lines.find((x) => x.i === m.i); if (l) { l.failed = true; this.lineReady(l); } break; }
+        case 'trr': { const l = this.lines.find((x) => x.i === m.i); if (l && typeof m.s === 'string' && m.l === VD.lang) this.gotTr(l.caption, m.s.slice(0, 400)); break; }
+        case 'trw': if (this.scene) { this._trSeen = Date.now(); this.setTrWait(Number(m.p)); } break;
+        case 'trfail': this.trLocally(); break;
         case 'flush': this.flush(); break;
         case 'replay': this.onReplay(VD.clamp(Number(m.in) || 1500, 200, 10000), VD.clamp(Number(m.from) || 0, 0, 1e5)); break;
         case 'replay_pause': this.onReplayPause(VD.clamp(Number(m.at) || 0, 0, 1e5)); break;
@@ -143,7 +148,7 @@
       this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: typeof l.caption === 'string' ? l.caption.slice(0, 500) : '', char: typeof l.char === 'string' ? l.char.slice(0, 60) : '' }));
       this.videoMime = m.videoMime || '';
       this.lazy = !!m.lazy;                  // lange Szene: Bilder und Ton kommen Zeile für Zeile (ensureLines)
-      if (!m.watch && !this.lazy) this.translateLines(this.lines);
+      this._caps = this.lines.map((l) => l.caption).filter(Boolean); this._trWait = null; this._trLocal = false;
       // Zuschauer bleiben bei der Fortschrittsanzeige; die Medien laden im Hintergrund
       if (!m.watch) this.setView('load', () => this.vWait(VD.t('Szene wird geladen …')), true);
       this.canVideo = !!m.videoSize && (await VD.Video.ready(this.videoMime));
@@ -168,21 +173,46 @@
       let old = 0;
       if (!m.watch) this.lines.forEach((l) => { if (l.have && !this.takes.has(l.i)) { this.takes.set(l.i, { data: null, base: null, remote: true, sent: true, ack: true, fx: 'none', sync: 0 }); old++; } });
       if (old && !this.cur) { const k = this.lines.findIndex((l) => !this.takes.has(l.i)); this.cur = k < 0 ? 0 : k; if (k < 0) this.finished = true; }   // bei der ersten offenen Zeile weitermachen
+      if (!m.watch) this.translateLines(this.lines.slice(this.cur).concat(this.lines.slice(0, this.cur)));   // ab der aktuellen Zeile
       this.send({ t: 'caps', video: this.canVideo, cached: !!hit });
     }
     /* Merken, was schon da ist (überlebt ein Neuladen) */
     saveTake(i, t) { if (t.data && this.room && this.sceneId && !this.local) VD.TakeStore.put(this.room, this.sceneId, i, t); }
     saveState() { if (this.room && this.sceneId && !this.local && !(this.scene && this.scene.watch)) VD.TakeStore.setState(this.room, this.sceneId, this.cur, this.finished); }
 
-    /* Untertitel in der eigenen Sprache (im Hintergrund; die Zeile erscheint, sobald die Übersetzung da ist) */
-    translateLines(lines) {
-      const sc = this.scene;
-      const caps = [...new Set(lines.map((l) => l.caption).filter(Boolean))];
-      VD.Translate.run(caps, (cap, tr) => {
-        this.lines.forEach((l) => { if (l.caption === cap) l.tr = tr; });
-        const el = this._trEl;
-        if (el && el.isConnected && el.dataset.cap === cap) { el.textContent = tr; el.hidden = !tr; }
-      }, () => this.scene !== sc);
+    /* Untertitel in der eigenen Sprache (im Hintergrund; die Zeile erscheint, sobald die Übersetzung da ist).
+       Handys bitten den Host darum; kann der es nicht oder schweigt er, übersetzt das Gerät selbst. */
+    viaHost() { return !this.local && !!(this.scene && this.scene.tr) && !this._trLocal && VD.Translate.preferHost(); }
+    translateLines(lines, first) {
+      const sc = this.scene, open = lines.filter((l) => l.caption && l.tr == null); if (!open.length) return;
+      if (this.viaHost()) {
+        this.send({ t: 'trq', l: VD.lang, i: open.map((l) => l.i), first: !!first });
+        if (!this._trTimer) {
+          this._trSeen = Date.now();
+          this._trTimer = setInterval(() => {
+            if (!this.lines.some((l) => l.caption && l.tr == null)) { clearInterval(this._trTimer); this._trTimer = 0; } else if (Date.now() - this._trSeen > 60000) this.trLocally();
+          }, 5000);
+        }
+        return;
+      }
+      VD.Translate.run([...new Set(open.map((l) => l.caption))], (cap, tr) => this.gotTr(cap, tr), () => this.scene !== sc, { all: this._caps, first, onWait: (p) => this.setTrWait(p), onFail: () => this.setTrWait(-1) });
+    }
+    trLocally() {
+      clearInterval(this._trTimer); this._trTimer = 0; this.setTrWait(-1);
+      if (this._trLocal || !this.scene || !VD.Translate.ok()) return;
+      this._trLocal = true; this.translateLines(this.lines.slice(this.cur).concat(this.lines.slice(0, this.cur)));
+    }
+    gotTr(cap, tr) {
+      this._trSeen = Date.now(); if (tr) this._trWait = null;
+      this.lines.forEach((l) => { if (l.caption === cap) l.tr = tr; });
+      const el = this._trEl; if (el && el.dataset.cap === cap) this.drawTr();
+    }
+    setTrWait(p) { this._trWait = p >= 0 && p <= 100 ? Math.round(p) : null; this.drawTr(); }
+    /* Übersetzung unter der Zeile; beim ersten Mal steht dort kurz, wie weit das Sprachmodell geladen ist */
+    drawTr() {
+      const el = this._trEl; if (!el) return;
+      const l = this.lines.find((x) => x.caption === el.dataset.cap), wait = l && l.caption && l.tr == null && this._trWait != null;
+      el.textContent = (l && l.tr) || (wait ? VD.t('Übersetzung lädt … {p} %', { p: this._trWait }) : ''); el.hidden = !el.textContent; el.classList.toggle('wait', !!wait);
     }
 
     onBlob(kind, meta, bytes) {
@@ -239,7 +269,7 @@
       if (!this.lazy) return;
       const near = this.lines.slice(Math.max(0, this.cur - 1), this.cur + 4), order = near.filter((l) => l === this.lines[this.cur]).concat(near.filter((l) => l !== this.lines[this.cur]));
       order.forEach((l) => { const t = this.takes.get(l.i), want = !!(t && t.remote && !t.data); if (l.asked || (l.orig && !want)) return; l.asked = true; l.failed = false; this.send({ t: 'need', i: l.i, take: want }); });
-      const fresh = near.filter((l) => l.tr == null && !l.trAsked); if (fresh.length) { fresh.forEach((l) => { l.trAsked = true; }); this.translateLines(fresh); }
+      const fresh = near.filter((l) => l.tr == null && !l.trAsked); if (fresh.length) { fresh.forEach((l) => { l.trAsked = true; }); this.translateLines(fresh, true); }   // nach einem Sprung zuerst, was gerade gebraucht wird
       this.trim();
     }
     trim() {
@@ -426,8 +456,8 @@
       // Bei sehr vielen Zeilen nur den Ausschnitt rund um die aktuelle zeigen
       const d0 = total > 60 ? Math.max(0, Math.min(total - 40, idx - 20)) : 0;
       const dots = h('div', { class: 'dp-dots' }, this.lines.slice(d0, total > 60 ? d0 + 40 : total).map((l, k) => h('i', { class: ((!this.lazy && k + d0 < idx) || this.takes.has(l.i) ? 'ok ' : '') + (k + d0 === idx ? 'cur' : '') })));
-      const trEl = h('p', { class: 'dp-tr', text: line.tr || '', hidden: !line.tr, 'data-cap': line.caption || '' });
-      this._trEl = trEl;
+      const trEl = h('p', { class: 'dp-tr', 'data-cap': line.caption || '' });
+      this._trEl = trEl; this.drawTr();
       const el = h('section', { class: 'pc-view dub-play' },
         h('div', { class: 'dp-head' }, h('b', { class: 'dp-title', text: this.scene.title }), h('span', { class: 'dp-n', text: VD.t('Zeile {c}/{t}', { c: idx + 1, t: total }).toUpperCase() })),
         dots,

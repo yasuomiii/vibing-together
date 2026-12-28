@@ -62,7 +62,7 @@ Phones need **HTTPS** for the microphone. The easiest way: upload this folder to
 
 Vibing Together itself is licensed under the **PolyForm Noncommercial License 1.0.0** (see `LICENSE`): using, modifying and sharing is allowed for noncommercial purposes, meaning private use, with friends, for learning, or for hobby projects. Commercial use (selling, advertising or payment models, integration into a commercial product) is not allowed without the author's permission. The license text and copyright notice must be retained in copies. The bundled libraries have their own licenses:
 
-Fonts Fredoka and Nunito (SIL Open Font License 1.1, license texts in `fonts/`), PeerJS (MIT), JSZip (MIT), qrcode-generator (MIT), ogv.js (MIT, licenses in `vendor/ogv`), mp4-muxer (MIT, `vendor/mp4-muxer.LICENSE`), @mediabunny/aac-encoder (MPL-2.0, contains FFmpeg code under LGPL-2.1; see `vendor/aac/NOTICE.txt`), RNNoise (BSD-3, see below), Transformers.js (Apache 2.0) and ONNX Runtime Web (MIT, `vendor/transformers`), Whisper models by OpenAI (MIT, downloaded from Hugging Face). Pack contents belong to their creators; only use material you have the rights to. Independent fan project.
+Fonts Fredoka and Nunito (SIL Open Font License 1.1, license texts in `fonts/`), PeerJS (MIT), JSZip (MIT), qrcode-generator (MIT), ogv.js (MIT, licenses in `vendor/ogv`), mp4-muxer (MIT, `vendor/mp4-muxer.LICENSE`), @mediabunny/aac-encoder (MPL-2.0, contains FFmpeg code under LGPL-2.1; see `vendor/aac/NOTICE.txt`), RNNoise (BSD-3, see below), Bergamot Translator and the Firefox translation models by Mozilla (MPL-2.0, `vendor/bergamot/NOTICE.txt`), Transformers.js (Apache 2.0) and ONNX Runtime Web (MIT, `vendor/transformers`), Whisper models by OpenAI (MIT, downloaded from Hugging Face). Pack contents belong to their creators; only use material you have the rights to. Independent fan project.
 
 ## Noise suppression
 
@@ -122,7 +122,7 @@ Music plays on the start page, the join screen and in the lobby (host and player
 Vibing Together can be installed on phones and PCs and the page itself starts offline (`manifest.webmanifest`, `sw.js`, `icons/`). Playing together still needs internet (WebRTC).
 
 - **Chrome/Edge/Android:** an "App installieren" button appears on the home page. **iPhone/iPad (Safari):** Share → Add to Home Screen (a hint is shown). The button/hint is hidden when already installed.
-- **Caching:** app files are precached; big files (`vendor/ogv`, `vendor/transformers`, `vendor/aac`, `vendor/rnnoise/rnnoise.wasm`, `audio/music/`) are cached on first use. Other origins (PeerJS server, STUN/TURN, translation, Hugging Face) are never cached.
+- **Caching:** app files are precached; big files (`vendor/ogv`, `vendor/transformers`, `vendor/aac`, `vendor/bergamot`, `vendor/rnnoise/rnnoise.wasm`, `audio/music/`) are cached on first use. Other origins (PeerJS server, STUN/TURN, translation, Hugging Face) are never cached.
 - **Updates:** a new version shows "Neue Version verfügbar – Neu laden" at the bottom; it never reloads by itself.
 - **IMPORTANT:** raise `VERSION` at the top of `sw.js` on **every** file change, and add new files to `APP_FILES`. Otherwise users keep the old files.
 - **Storage:** Chrome/Edge installed apps share localStorage/IndexedDB with the browser profile. On iPhone the home-screen app has its own storage (packs and settings are not shared with Safari).
@@ -168,7 +168,9 @@ In the host lobby's pack list every pack has a star button (left of the delete c
 
 ## Preferred role and translation
 
-In the lobby, each player can tap their preferred character (only in "Random" mode; the host can turn this on or off with the "Allow preferred role" switch). A player who picks a preferred role gets that character in full (if the number of characters equals the number of players, everyone gets exactly one whole character; with more characters, the rest is distributed fairly). Only if too little would otherwise be left for players without a preference, very large preferred roles are trimmed slightly so that nobody goes empty-handed. Foreign-language subtitles automatically get a translation into the selected language on each device via the free MyMemory service (`api.mymemory.translated.net`, daily limit per internet connection). Without internet there is no translation, and the game runs normally.
+In the lobby, each player can tap their preferred character (only in "Random" mode; the host can turn this on or off with the "Allow preferred role" switch). A player who picks a preferred role gets that character in full (if the number of characters equals the number of players, everyone gets exactly one whole character; with more characters, the rest is distributed fairly). Only if too little would otherwise be left for players without a preference, very large preferred roles are trimmed slightly so that nobody goes empty-handed. Foreign-language subtitles automatically get a translation into the selected language.
+
+**Translation** runs locally with the technology of Firefox Translations (Bergamot, `vendor/bergamot/`): no outside service, no daily limit, no text leaves the devices of the round. It covers all game languages (German, English, Spanish, French, Portuguese, Russian, Hindi) in every direction, going through English where needed. The models are part of this repository (about 25 MB per direction, 13 to 17 MB for Hindi), are loaded on first use and then stay in the browser cache. Phones ask the host to translate, so they do not have to download a model; if the host cannot, they do it themselves. The language of a scene is recognized from all of its lines. Failed downloads are retried. To update a model, replace its three files in `vendor/bergamot/models/` with newer ones from Mozilla's model registry and raise `BIG_CACHE` in `sw.js`.
 
 ## For developers: structure and customization
 
@@ -189,7 +191,7 @@ Pure HTML/CSS/JavaScript with no build step: change files, reload the page. All 
 | `js/video.js`, `export.js`, `transcode.js`, `vcache.js` | Video (including the ogv.js fallback), export as MP4/WebM/WAV, fast conversion, video cache on the phone |
 | `js/packs.js` | Import and storage of dub packs |
 | `js/maker.js`, `js/subtitles.js`, `js/whisper-worker.js` | Dub pack creator, subtitle creator and the Whisper web worker |
-| `js/translate.js` | Subtitle translation (MyMemory) |
+| `js/translate.js` | Subtitle translation on the device (Bergamot), language detection |
 | `js/ui.js`, `js/util.js`, `js/main.js` | Shared UI parts (theme button, avatars), helpers and the animated background, start page and joining |
 | `js/i18n.js`, `js/lang/` | Languages and the language menu (see above) |
 | `css/style.css` | The entire look; colors and spacing as variables at the top of the file. Dark is the default, the light color set is under `html[data-theme="light"]`. |

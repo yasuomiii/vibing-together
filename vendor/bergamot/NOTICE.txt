@@ -1,0 +1,10 @@
+Local translation, the same technology as in Firefox. No text leaves the device.
+
+translator-worker.js, bergamot-translator-worker.js, bergamot-translator-worker.wasm: Bergamot Translator (Marian NMT as WebAssembly),
+unchanged from the npm package @browsermt/bergamot-translator 0.4.9. License: MPL-2.0 (LICENSE-MPL.txt).
+Source code: https://github.com/browsermt/bergamot-translator
+
+models/: translation models by Mozilla (Firefox Translations), downloaded on 2026-12-28 from Mozilla's public model registry, unchanged,
+only the files were renamed (model, lex = lexical shortlist, vocab). License: MPL-2.0 (LICENSE-MPL.txt).
+Source code and training: https://github.com/mozilla/translations
+Registry: https://mozilla.github.io/translations/model-registry/

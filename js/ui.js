@@ -135,9 +135,9 @@
       const sec = (title, ...rows) => h('section', { class: 'help-sec' }, h('h3', { text: title }), ...rows);
       const p = (text) => h('p', { class: 'help-p', text });
       // Namen externer Dienste im Text werden (je einmal) zu Links auf deren Datenschutzseite bzw. Startseite
-      const LINKS = { PeerJS: 'https://peerjs.com/', Google: 'https://policies.google.com/privacy', Twilio: 'https://www.twilio.com/en-us/legal/privacy', MyMemory: 'https://mymemory.translated.net/', 'Hugging Face': 'https://huggingface.co/privacy', GitHub: 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement' };
+      const LINKS = { PeerJS: 'https://peerjs.com/', Google: 'https://policies.google.com/privacy', Twilio: 'https://www.twilio.com/en-us/legal/privacy', 'Hugging Face': 'https://huggingface.co/privacy', GitHub: 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement' };
       const seen = new Set();
-      const rich = (text) => String(text).split(/(PeerJS|Google|Twilio|MyMemory|Hugging Face|GitHub)/).map((part) => (LINKS[part] && !seen.has(part) && seen.add(part)
+      const rich = (text) => String(text).split(/(PeerJS|Google|Twilio|Hugging Face|GitHub)/).map((part) => (LINKS[part] && !seen.has(part) && seen.add(part)
         ? h('a', { class: 'priv-a', href: LINKS[part], target: '_blank', rel: 'noopener noreferrer', text: part }) : part));
       const li = (name, text) => h('li', {}, h('b', { text: name + ': ' }), ...rich(text));
       const box = h('div', { class: 'modal help-modal priv-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'priv-t', onclick: (e) => { if (e.target === box) close(); } },
@@ -150,7 +150,7 @@
           sec(t('Verbindungen zu anderen Diensten'),
             h('ul', { class: 'priv-list' },
               li(t('Verbindungsaufbau'), t('Die Server von PeerJS sowie die STUN-Server von Google und Twilio sehen dabei deine IP-Adresse und den Raum-Code. Das ist nötig, damit sich die Geräte finden.')),
-              li(t('Übersetzung'), t('Nur wenn eine Übersetzung in deine Sprache gebraucht wird, geht der Zeilentext an den Dienst MyMemory.')),
+              li(t('Übersetzung'), t('Die Übersetzung läuft auf deinem Gerät oder beim Host. Kein Text geht an einen fremden Dienst.')),
               li(t('Untertitel erstellen'), t('Beim ersten Benutzen wird ein Sprachmodell von Hugging Face geladen. Dein Ton und dein Text bleiben auf deinem Gerät.')),
               li(t('Hosting'), t('Beim Aufrufen der Seite kann GitHub (GitHub Pages) technische Daten wie deine IP-Adresse verarbeiten.')))),
           p(t('Da der Betreiber keine Daten von dir speichert, gibt es dort nichts zu löschen oder herauszugeben. Für die genannten Dienste gelten deren eigene Datenschutzerklärungen.')),
