@@ -86,6 +86,7 @@ window.VD_CONFIG = {
     backingInMix: 0.4,     // Lautstärke von Musik/Geräuschen im fertigen Ergebnis (0 = aus, 1 = voll)
     backingInOriginal: 0.55, // Lautstärke von Musik/Geräuschen beim Knopf "Original"
     loadTimeoutMs: 90000,  // so lange wartet der Host höchstens, bis alle Geräte die Szene geladen haben
+    seekDelayMs: 1200,     // Vorlauf beim Springen und Fortsetzen im Ergebnis (gemeinsam mit allen Geräten)
     replayDelayMs: 2500,   // Vorlauf, damit bei "Nochmal ansehen" und bei der gemeinsamen Pack-Vorschau alle Geräte gleichzeitig starten
     previewWaitMs: 20000   // gemeinsame Pack-Vorschau: so lange wartet der Host höchstens, bis alle Geräte das Video haben
   }

@@ -124,7 +124,8 @@
         case 'got': { const t = this.takes.get(m.i); if (t && t.v === m.v) { t.ack = true; this.trim(); } break; }
         case 'needfail': { const l = this.lines.find((x) => x.i === m.i); if (l) { l.failed = true; this.lineReady(l); } break; }
         case 'flush': this.flush(); break;
-        case 'replay': this.onReplay(VD.clamp(Number(m.in) || 1500, 200, 10000)); break;
+        case 'replay': this.onReplay(VD.clamp(Number(m.in) || 1500, 200, 10000), VD.clamp(Number(m.from) || 0, 0, 1e5)); break;
+        case 'replay_pause': this.onReplayPause(VD.clamp(Number(m.at) || 0, 0, 1e5)); break;
         case 'prog_all': this.roster = m.list || []; if (this.viewKey === 'submitted' || this.viewKey === 'spectate') this.updateRoster(); break;
         default: break;
       }
@@ -136,8 +137,8 @@
       const fresh = m.id !== this.sceneId;
       this.resetScene();
       this.scene = m; this.sceneId = m.id;
-      // Jede neue Runde beginnt ohne Stimmeffekt (sonst bleibt er aus Versehen an); eine erneute Übertragung derselben Szene ändert nichts
-      if (fresh && !m.watch && VD.store.get('voicefxon', false) === true) { VD.store.set('voicefxon', false); this.fxPillSync(); }
+      // Jede neue Runde beginnt mit „Keiner“ (sonst bleibt ein Effekt aus Versehen an); eine erneute Übertragung derselben Szene ändert nichts
+      if (fresh && !m.watch && VD.store.get('voicefx', 'none') !== 'none') { VD.store.set('voicefx', 'none'); this.fxPillSync(); }
       // Zeilen vom Host: nur erwartete Felder, Texte als Text, Anzahl begrenzt
       this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: typeof l.caption === 'string' ? l.caption.slice(0, 500) : '', char: typeof l.char === 'string' ? l.char.slice(0, 60) : '' }));
       this.videoMime = m.videoMime || '';
@@ -289,7 +290,7 @@
       if (!this.local && VD.music) VD.music.where('lobby');
       const meter = h('div', { class: 'meter' }, h('i'));
       const list = h('ul', { class: 'mini-players' });
-      const roles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Wunschrolle') }), h('div', { class: 'role-list' }));
+      const roles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Wunschrollen (mehrere möglich)') }), h('div', { class: 'role-list' }));
       const readyBtn = h('button', { class: 'btn big ' + (this.ready ? 'ghost' : 'primary'), onclick: () => { this.ready = !this.ready; this.send({ t: 'ready', on: this.ready }); this.fx('click'); readyBtn.classList.toggle('ghost', this.ready); readyBtn.classList.toggle('primary', !this.ready); readyBtn.textContent = this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'); } }, this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'));
       const el = h('section', { class: 'pc-view' },
         h('h2', { text: VD.t('Du bist dabei') }),
@@ -313,26 +314,20 @@
       if (!this._list) return;
       this._list.replaceChildren(...this.players.map((p) => h('li', { 'data-id': p.pid, class: p.connected ? '' : 'off' }, VD.ui.avatar(p, 'xs'), h('span', { text: p.name }), p.ready ? h('em', { text: '✓' }) : null)));
     }
-    /* Wunschrolle: antippen wählt, nochmal antippen hebt auf. Wer welchen Charakter will, sieht man an den kleinen Symbolen. */
+    /* Wunschrollen: antippen wählt (auch mehrere), nochmal antippen hebt auf. Wer welchen Charakter will, sieht man an den kleinen Symbolen. */
     updateRoles() {
       const box = this._roles;
       if (!box) return;
       const chars = this.lobbyChars || [];
       box.hidden = !chars.length || this.wishOn === false;
       const me = this.players.find((p) => p.pid === this.pub);
-      const mine = me ? me.wish : null;
+      const mine = (me && me.wishes) || [];
+      const pick = (next) => { if (me) me.wishes = next; this.send({ t: 'wish', c: next }); this.fx('tap'); this.updateRoles(); };
       VD.motion.keepFocus(box.lastChild, () => box.lastChild.replaceChildren(...chars.map((c) => {
-        const who = this.players.filter((p) => p.wish === c.n);
-        return h('button', { class: 'role' + (mine === c.n ? ' on' : ''), type: 'button', 'aria-pressed': String(mine === c.n), onclick: () => {
-          const next = mine === c.n ? null : c.n;
-          if (me) me.wish = next;
-          this.send({ t: 'wish', c: next }); this.fx('tap'); this.updateRoles();
-        } }, h('b', { text: c.n }), h('small', { text: VD.lines(c.k) }),
+        const who = this.players.filter((p) => (p.wishes || []).includes(c.n)), on = mine.includes(c.n);
+        return h('button', { class: 'role' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), onclick: () => pick(on ? mine.filter((x) => x !== c.n) : mine.concat(c.n)) }, h('b', { text: c.n }), h('small', { text: VD.lines(c.k) }),
         who.length ? h('span', { class: 'role-who' }, ...who.map((p) => VD.ui.avatar(p, 'xs'))) : null);
-      }).concat(h('button', { class: 'role' + (!mine ? ' on' : ''), type: 'button', 'aria-pressed': String(!mine), onclick: () => {
-        if (me) me.wish = null;
-        this.send({ t: 'wish', c: null }); this.fx('tap'); this.updateRoles();
-      } }, h('b', { text: VD.t('Überrasch mich') })))));
+      }).concat(h('button', { class: 'role' + (!mine.length ? ' on' : ''), type: 'button', 'aria-pressed': String(!mine.length), onclick: () => pick([]) }, h('b', { text: VD.t('Überrasch mich') })))));
     }
     /* Pegelbalken in der Lobby. Das Mikro liefert nur etwa alle 20 ms einen neuen Wert und der Balken gleitet per CSS,
        deshalb reichen 30 Schritte pro Sekunde über einen Zeitgeber (kein Dauerlauf mit jedem Bild). */
@@ -456,7 +451,7 @@
     setBusy(kind) {
       const u = this.ui; if (!u) return;
       this.busy = kind;
-      if (this.mic) { this.mic.busy = kind === 'rec'; if (kind !== 'rec' && VD.Denoise) VD.Denoise.refresh(); }
+      if (this.mic) { this.mic.busy = kind === 'rec'; }
       u.bOrig.classList.toggle('on', kind === 'orig'); u.bRec.classList.toggle('on', kind === 'rec'); u.bTake.classList.toggle('on', kind === 'take');
       u.bOrig.textContent = kind === 'orig' ? VD.t('Stopp') : VD.t('Original');
       u.bRec.textContent = kind === 'rec' ? VD.t('Stopp') : kind === 'cd' ? VD.t('Abbrechen') : VD.t('Aufnahme');
@@ -567,7 +562,7 @@
       u.status.textContent = '';
       const started = await this.playSeg(line, { subtitle: false, extraMs: TAIL_MS, onEnd: () => this.finishRecord(false) });
       if (!started) return;
-      this.recMark = this.mic.mark(); this.mic.hold = this.recMark;
+      this.recMark = this.mic.mark(); this.recT = performance.now(); this.mic.hold = this.recMark;
       this.waveStart('rec', started, line);
       this.recShift = Math.max(0, (started.vt0 || line.s0) - line.s0);   // Video lief schon ein Stück, als die Aufnahme begann
       this.recDur = line.s1 - line.s0;
@@ -613,12 +608,12 @@
       this.fxPillSync();
     }
     fxAllowed() { return this.canRecord && this.fxOn !== false && !!window.VDFX; }
-    /* In den Einstellungen nur an/aus (Standard: aus); welcher Effekt, wählt man auf dem Aufnahme-Bildschirm */
-    fxEnabled() { return this.fxAllowed() && VD.store.get('voicefxon', false) === true; }
+    /* In den Einstellungen nur an/aus (Standard: an, mit der Wahl „Keiner“); welcher Effekt, wählt man auf dem Aufnahme-Bildschirm */
+    fxEnabled() { return this.fxAllowed() && VD.store.get('fxshow', true) !== false; }
     fxName() {
       if (!this.fxEnabled()) return 'none';
-      const n = VD.store.get('voicefx', 'low');
-      return FX_ORDER.includes(n) ? n : 'low';
+      const n = VD.store.get('voicefx', 'none');
+      return FX_ORDER.includes(n) ? n : 'none';
     }
     /* Take-Objekt mit Effekt. base bleibt die effektfreie Fassung. Der Effekt braucht unter einer Sekunde, der Aufrufer
        zeigt solange „Verarbeite …“ bzw. den Lade-Kringel. */
@@ -633,7 +628,7 @@
     }
     /* Schalter in den Einstellungen */
     fxToggle(on) {
-      VD.store.set('voicefxon', !!on);
+      VD.store.set('fxshow', !!on);
       this.fxPillSync();
       return this.applyFx();
     }
@@ -755,15 +750,20 @@
       const u = this.ui, line = u.line;
       const sr = this.mic.sr;
       const latMs = this.micLatencyMs();
-      await VD.sleep(latMs + 30);                       // kurz warten, bis die verzögerten Samples da sind
       const lat = Math.round((latMs / 1000) * sr);
+      // Warten, bis der verzögerte Ton wirklich da ist (feste Wartezeit schnitt auf langsamen Geräten das Ende ab)
+      const need = this.recMark + Math.round(Math.min(this.recDur, (performance.now() - this.recT) / 1000) * sr) + lat;
+      await VD.sleep(latMs + 30);
+      for (let i = 0; i < 40 && this.mic.running && this.mic.mark() < need; i++) await VD.sleep(15);
+      const gap = Math.max(0, (need - this.mic.mark()) / sr) > 0.12;      // Ton fehlt: Das Gerät war überlastet
       const end = Math.min(this.mic.mark(), this.recMark + Math.round(this.recDur * sr) + lat);
       const raw = this.mic.slice(this.recMark + lat, end); this.mic.hold = null;
       u.status.textContent = VD.t('Verarbeite …');
       // Sofort wieder gestoppt (z. B. schnell zweimal getippt): kaum Ton da. Kein Fehler, nur der Hinweis wie bei einer stillen Aufnahme.
       const tooShort = raw.length < Math.round(sr * 0.08);
       if (!tooShort) try {
-        const res = await VD.audio.resample(raw, sr, SR);
+        const clean = VD.Denoise.enabled ? await VD.Denoise.clean(await VD.audio.resample(raw, sr, 48000)) : null;
+        const res = await VD.audio.resample(clean || raw, clean ? 48000 : sr, SR);
         const n = A.normalize(res, SR, { targetDb: G.voiceTargetDb });
         const pad = Math.round((this.recShift || 0) * SR);
         if (pad > 0) { const d = new Float32Array(pad + n.data.length); d.set(n.data, pad); n.data = d; }
@@ -781,6 +781,7 @@
       u.status.textContent = tooShort ? VD.t('Ich habe fast nichts gehört. Sprich näher ans Mikro und nimm nochmal auf.')
         : !t ? VD.t('Die Aufnahme hat nicht geklappt. Versuche es nochmal.')
         : t.silent ? VD.t('Ich habe fast nichts gehört. Sprich näher ans Mikro und nimm nochmal auf.')
+        : gap ? VD.t('Dein Gerät war kurz überlastet, die Aufnahme kann Lücken haben. Schließe andere Programme und nimm nochmal auf.')
         : this.syncInfo(t);
       this.sendProg('idle');
       this.fx('submit');
@@ -881,13 +882,12 @@
     }
 
     micLatencyMs() {
-      const extra = this.mic.extraLatencyMs || 0;   // Rauschunterdrückung verzögert um ca. 20 ms
       try {
         const t = this.mic.stream.getAudioTracks()[0];
         const l = t && t.getSettings && t.getSettings().latency;
-        if (typeof l === 'number' && l > 0 && l < 0.5) return Math.round(l * 1000) + extra;
+        if (typeof l === 'number' && l > 0 && l < 0.5) return Math.round(l * 1000);
       } catch { /* ignore */ }
-      return DEFAULT_LAT_MS + extra;
+      return DEFAULT_LAT_MS;
     }
 
     async doTake() {
@@ -977,7 +977,7 @@
     }
 
     vFinal(m) {
-      this.fin = null;
+      this.stopPremiere(); this.fin = null;
       if (!(m && m.noMix) && !this.local && this.scene && this.scene.watch && !this.mix) {
         return h('section', { class: 'pc-view center' }, h('div', { class: 'medal', text: '🎬' }), h('h1', { text: VD.t('Premiere!') }),
           h('p', { class: 'lead', text: VD.t('Das Ergebnis wird gerade auf dein Gerät geladen …') }), h('p', { class: 'hint', text: VD.t('Bis dahin läuft es beim Host auf dem Bildschirm.') }));
@@ -1003,51 +1003,41 @@
         VD.Export.buttons(() => this.mix ? { videoUrl: this.videoUrl, src: this.videoBlob, dur: this.mix.duration, mime: this.videoMime, f32: this.mix.getChannelData(0), sr: this.mix.sampleRate, title: this.scene.title } : null),
         h('p', { class: 'hint', text: VD.t('Der Host startet gemeinsame Wiederholungen und führt euch danach zurück in die Lobby.') }));
     }
-    /* Gemeinsamer Start vom Host */
-    onReplay(inMs) {
+    /* Gemeinsamer Start vom Host, von Anfang an oder ab einer Stelle (Springen, Fortsetzen) */
+    onReplay(inMs, from) {
       const f = this.fin; if (!f || this.viewKey !== 'final' || !this.mix) return;
-      this.stopPremiere();
-      f.status.textContent = VD.t('Gleich geht es los …');
       clearTimeout(this.replayTimer);
-      this.playPremiere(inMs);
+      f.status.textContent = from ? '' : VD.t('Gleich geht es los …');
       this.replayTimer = setTimeout(() => { if (this.fin === f) f.status.textContent = ''; }, inMs);
+      const p = this.finPlayer || (this.finPlayer = new VD.ScenePlayer({ video: f.video, buf: this.mix, onEnd: () => { f.bar.style.transition = 'none'; f.bar.style.transform = 'scaleX(1)'; } }));
+      this.finBar(from, false);
+      const my = p.play(from, inMs), token = p.token;
+      my.then(() => {
+        if (p.token !== token || this.fin !== f) return;
+        this.finBar(p.pos, true);
+        if (f.video) VD.Video.frameReady(f.video, from).then(() => { if (p.token === token) { f.video.hidden = false; f.still.hidden = true; } });
+      });
     }
-    async playPremiere(inMs) {
-      const f = this.fin; if (!f || this.viewKey !== 'final' || !this.mix) return;
-      if (this.finPlaying) return;
-      this.finPlaying = true;
-      const token = (this.finToken = (this.finToken || 0) + 1);
-      const dur = this.mix.duration;
-      try {
-        if (f.video) {
-          const sync = await VD.Video.syncPlay(f.video, 0, (off, delay) => (this.finAudio = VD.audio.play(this.mix, { gain: 0.95, delay, offset: Math.min(off, dur - 0.01) })), inMs != null ? { inMs } : {});
-          this.finSync = sync;
-          if (token !== this.finToken) { sync.stop(); return; }
-          VD.Video.frameReady(f.video, sync.vt0 || 0).then(() => { if (token === this.finToken) { f.video.hidden = false; f.still.hidden = true; } });
-        }
-      } catch (e) { console.warn('Video startet nicht', e); }
-      if (token !== this.finToken) return;
-      if (!this.finAudio) this.finAudio = VD.audio.play(this.mix, { gain: 0.95, delay: inMs != null ? Math.max(0.02, inMs / 1000) : 0.02 });
-      f.bar.style.transition = 'none'; f.bar.style.transform = 'scaleX(0)'; void f.bar.offsetWidth;
-      f.bar.style.transition = `transform ${dur}s linear`; f.bar.style.transform = 'scaleX(1)';
-      this.finTimer = setTimeout(() => { if (token === this.finToken) this.stopPremiere(true); }, dur * 1000 + 300);
+    onReplayPause(at) {
+      const f = this.fin, p = this.finPlayer; if (!f || !p) return;
+      clearTimeout(this.replayTimer); p.pause(at); this.finBar(at, false);
+      f.status.textContent = at >= p.dur - 0.05 ? '' : VD.t('Der Host hat angehalten.');
     }
-    stopPremiere(ended) {
-      this.finToken = (this.finToken || 0) + 1; this.finPlaying = false;
-      if (this.finSync) { this.finSync.stop(); this.finSync = null; }
-      clearTimeout(this.finTimer);
-      if (this.finAudio) { try { this.finAudio.stop(); } catch { /* ignore */ } this.finAudio = null; }
-      const f = this.fin; if (!f) return;
-      if (f.video) { try { f.video.pause(); } catch { /* ignore */ } }
-      if (ended && f.status) f.status.textContent = '';
-      f.bar.style.transition = 'none'; f.bar.style.transform = 'scaleX(0)';
+    finBar(at, run) {
+      const b = this.fin && this.fin.bar, d = this.mix ? this.mix.duration : 1; if (!b) return;
+      b.style.transition = 'none'; b.style.transform = `scaleX(${Math.min(1, at / d)})`;
+      if (run) { void b.offsetWidth; b.style.transition = `transform ${Math.max(0, d - at)}s linear`; b.style.transform = 'scaleX(1)'; }
+    }
+    stopPremiere() {
+      clearTimeout(this.replayTimer);
+      if (this.finPlayer) { this.finPlayer.destroy(); this.finPlayer = null; }
     }
 
     destroy() {
       this.destroyed = true;
       if (this.langOff) { this.langOff(); this.langOff = null; }   // sonst zeichnet ein entfernter Mitspieler bei jedem Sprachwechsel weiter
       this.pvc.close();
-      clearTimeout(this.replayTimer); this.stopPremiere();
+      this.stopPremiere();
       this.resetScene();   // stoppt alles und gibt Bilder, Video und Ton der Szene frei
       clearInterval(this._lvl); clearTimeout(this._mtimer);
       document.removeEventListener('vt-theme', this._onRedraw);

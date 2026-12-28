@@ -23,6 +23,7 @@
       return this.buf.subarray(off - this.at, off - this.at + len);
     }
   }
+  M.Reader = Reader;
   const u16 = (b, o) => (b[o] << 8) | b[o + 1];
   const u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
   const i32 = (b, o) => (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
@@ -139,6 +140,27 @@
     return t;
   }
 
+  /* Bild-Beschreibung einer MP4-Spur: Größe, Dekodier-Angaben, Drehung */
+  M.videoEntry = (t) => {
+    const b = t.stsd, e = 16, end = Math.min(b.length, e + u32(b, e)); if (end < e + 86) return null;
+    const m = t.tkhd[8] === 1 ? 60 : 48, w = u16(b, e + 32), h = u16(b, e + 34); let conf = null, pasp = 1;
+    for (const x of boxes(b, e + 86, end)) { if (['avcC', 'hvcC', 'av1C'].includes(x.type)) conf = b.slice(x.b, x.e); if (x.type === 'pasp') pasp = (u32(b, x.b) || 1) / (u32(b, x.b + 4) || 1); }
+    return { w, h, conf, dw: Math.round(w * pasp), dh: h, rotated: i32(t.tkhd, m) !== 65536 || i32(t.tkhd, m + 16) !== 65536 };
+  };
+  /* Kennung für den Dekodierer des Browsers; '' = unbekannt */
+  M.codecString = (type, c) => {
+    const x = (v) => v.toString(16).padStart(2, '0');
+    if (type === 'vp08') return 'vp8';
+    if (/^avc/.test(type) && c) return 'avc1.' + x(c[1]) + x(c[2]) + x(c[3]);
+    if (/^h[ev][vc]/.test(type) && c) {
+      let f = u32(c, 2), r = 0; for (let i = 0; i < 32; i++) { r = ((r << 1) | (f & 1)) >>> 0; f >>>= 1; }
+      let s = (type === 'hev1' ? 'hev1.' : 'hvc1.') + ['', 'A', 'B', 'C'][c[1] >> 6] + (c[1] & 31) + '.' + r.toString(16) + '.' + (c[1] & 32 ? 'H' : 'L') + c[12], z = 11; while (z >= 6 && !c[z]) z--;
+      for (let i = 6; i <= z; i++) s += '.' + c[i].toString(16); return s;
+    }
+    if (type === 'av01' && c) return 'av01.' + (c[1] >> 5) + '.' + String(c[1] & 31).padStart(2, '0') + (c[2] & 128 ? 'H' : 'M') + '.' + (c[2] & 64 ? (c[2] & 32 ? '12' : '10') : '08');
+    return '';
+  };
+
   async function demuxMp4(blob) {
     const rd = new Reader(blob, 65536);
     let pos = 0, moov = null; const moofs = [];
@@ -186,10 +208,22 @@
       }
     }
     for (const t of tracks) t.shift = t.delay / timescale - t.edit / t.timescale;   // Sekunden: Zeitpunkt = (dts + cto) / timescale + shift
-    return { format: 'mp4', timescale, video: tracks.find((t) => t.kind === 'video' && t.samples.n) || null, audio: tracks.find((t) => t.kind === 'audio' && t.samples.n) || null };
+    return { format: 'mp4', timescale, video: tracks.filter((t) => t.kind === 'video' && t.samples.n).sort((a, b) => b.samples.n - a.samples.n)[0] || null /* nicht das Titelbild */, audio: tracks.find((t) => t.kind === 'audio' && t.samples.n) || null };
   }
 
-  /* ------------------------------------------------------------------ WebM lesen */
+  /* Spur, deren Stücke nur ihre Anzeigezeit kennen (MKV, Kodierer des Browsers): Dekodierzeiten ergänzen. Bilder können in anderer
+     Reihenfolge gespeichert sein, als sie gezeigt werden (B-Bilder); lead ist der Vorlauf, damit nie ein Bild vor seinem Dekodieren dran ist. */
+  M.order = (t) => {
+    const S = t.samples, n = S.n; if (!n) return;
+    const pts = S.dts.slice(0, n), dts = pts.slice().sort(); let lead = 0;
+    for (let i = 0; i < n; i++) lead = Math.max(lead, dts[i] - pts[i]);
+    for (let i = 0; i < n; i++) { S.dts[i] = dts[i]; S.cto[i] = pts[i] - dts[i] + lead; if (i) S.dur[i - 1] = Math.max(0, dts[i] - dts[i - 1]); }
+    if (n > 1 && !S.dur[n - 1]) S.dur[n - 1] = S.dur[n - 2] || 1;
+    t.lead = lead; t.shift = -lead / t.timescale;
+  };
+  M.track = (timescale) => ({ kind: 'video', timescale, samples: new Samples(1024), shift: 0, w: 0, h: 0 });
+
+  /* ------------------------------------------------------------------ WebM und MKV lesen */
   async function demuxWebm(blob) {
     const rd = new Reader(blob), end = blob.size;
     const vint = (b, o, keep) => { let n = 1, m = 128; while (n <= 8 && !(b[o] & m)) { n++; m >>= 1; } if (n > 8) throw err('format'); let v = keep ? b[o] : b[o] & (m - 1), ones = (b[o] & (m - 1)) === m - 1; for (let i = 1; i < n; i++) { v = v * 256 + b[o + i]; if (b[o + i] !== 255) ones = false; } return { v, n, ones }; };
@@ -203,20 +237,35 @@
       parse(b, a, z, (i, x, y) => {
         if (i === 0xD7) no = uint(b, x, y - x); else if (i === 0x83) t.kind = { 1: 'video', 2: 'audio' }[uint(b, x, y - x)] || '';
         else if (i === 0x86) t.codecId = String.fromCharCode(...b.subarray(x, y)).replace(/\0+$/, ''); else if (i === 0x63A2) t.priv = b.slice(x, y); else if (i === 0x56AA) t.delayNs = uint(b, x, y - x);
+        else if (i === 0x23E383) t.defNs = uint(b, x, y - x); else if (i === 0x6D80) t.packed = true;      // Inhalte zusätzlich verpackt: nicht direkt verwendbar
         else if (i === 0xE1) parse(b, x, y, (k, p, q) => { if (k === 0xB5) t.config.sampleRate = Math.round(flt(b, p, q - p)) || 48000; if (k === 0x9F) t.config.numberOfChannels = uint(b, p, q - p); });
-        else if (i === 0xE0) parse(b, x, y, (k, p, q) => { if (k === 0xB0) t.w = uint(b, p, q - p); if (k === 0xBA) t.h = uint(b, p, q - p); });
+        else if (i === 0xE0) parse(b, x, y, (k, p, q) => { const v = uint(b, p, q - p); if (k === 0xB0) t.w = v; if (k === 0xBA) t.h = v; if (k === 0x54B0) t.dw = v; if (k === 0x54BA) t.dh = v; if (k === 0x54B2) t.du = v; });
       });
-      const c = { A_OPUS: 'opus', A_VORBIS: 'vorbis' }[t.codecId] || null;
+      let c = { A_OPUS: 'opus', A_VORBIS: 'vorbis', 'A_MPEG/L3': 'mp3' }[t.codecId] || null;
+      if (/^A_AAC/.test(t.codecId) && t.priv && t.priv.length >= 2) c = 'mp4a.40.' + (t.priv[0] >> 3);
+      if (t.packed) c = null;
+      if (c && !t.defNs) t.defNs = c === 'mp3' ? 1152e9 / t.config.sampleRate : c.startsWith('mp4a') ? 1024e9 / t.config.sampleRate : 0;
       if (t.kind === 'audio') { t.config.codec = c; t.config.name = t.codecId; if (t.priv) t.config.description = t.priv; if (c === 'opus') { t.config.sampleRate = 48000; t.shift = -t.delayNs / 1e9; } }
-      t.type = { 'V_VP9': 'vp09', 'V_AV1': 'av01' }[t.codecId] || t.codecId;
+      t.type = { V_VP8: 'vp08', V_VP9: 'vp09', V_AV1: 'av01', 'V_MPEG4/ISO/AVC': 'avc1', 'V_MPEGH/ISO/HEVC': 'hvc1' }[t.codecId] || t.codecId;
+      if (t.du || !t.dw || !t.dh) t.dw = t.dh = 0;                             // Anzeigegröße nur, wenn sie in Bildpunkten angegeben ist
       if (t.kind) tracks.set(no, t);
     });
-    const block = (b, at, len, key) => {
+    const block = async (b, at, len, key) => {
       const n = vint(b, 0), t = tracks.get(n.v); if (!t) return;
-      const rel = (u16(b, n.n) << 16) >> 16, fl = b[n.n + 2]; if (fl & 6) throw err('lacing');
-      const us = Math.round((cluster + rel) * scale / 1000), S = t.samples;
+      const rel = (u16(b, n.n) << 16) >> 16, fl = b[n.n + 2], us = Math.round((cluster + rel) * scale / 1000), S = t.samples; let o = n.n + 3, sizes = null;
       if (S.n && us > S.dts[S.n - 1]) S.dur[S.n - 1] = us - S.dts[S.n - 1];
-      S.add(at + n.n + 3, len - n.n - 3, us, 0, 0, key == null ? fl & 128 : key);
+      if (fl & 6) {                                                            // mehrere Tonstücke in einem Block (üblich in MKV)
+        const h = (await rd.bytes(at, Math.min(len, 2048))).slice(), cnt = h[o++] + 1, k = (fl >> 1) & 3; sizes = []; let sum = 0;
+        if (k === 2) { const one = (len - o) / cnt; for (let i = 0; i < cnt; i++) sizes.push(one); }
+        else {
+          if (k === 1) for (let i = 1; i < cnt; i++) { let s = 0, v; do { v = h[o++]; s += v; } while (v === 255); sizes.push(s); sum += s; }
+          else for (let i = 1, last = 0; i < cnt; i++) { const v = vint(h, o); o += v.n; last = i === 1 ? v.v : last + v.v - (Math.pow(2, 7 * v.n - 1) - 1); sizes.push(last); sum += last; }
+          sizes.push(len - o - sum);
+        }
+        if (sizes.some((s) => !(s >= 0))) throw err('format');
+      }
+      const kf = key == null ? fl & 128 : key; let a = at + o, i = 0;
+      for (const s of sizes || [len - o]) { S.add(a, s, us + Math.round((i++ * (t.defNs || 0)) / 1000), 0, 0, kf); a += s; }
     };
     let p = 0;
     while (p + 2 < end) {
@@ -226,15 +275,16 @@
       if (k === 0x1549A966) { const x = await rd.bytes(a, len); parse(x, 0, len, (i, y, z, q) => { if (i === 0x2AD7B1) scale = uint(q, y, z - y); }); }
       else if (k === 0x1654AE6B) readTracks((await rd.bytes(a, len)).slice());
       else if (k === 0xE7) cluster = uint(await rd.bytes(a, len), 0, len);
-      else if (k === 0xA3) block(await rd.bytes(a, Math.min(16, len)), a, len, null);
+      else if (k === 0xA3) await block((await rd.bytes(a, Math.min(16, len))).slice(), a, len, null);
       else if (k === 0xA0) {
         const x = (await rd.bytes(a, Math.min(len, 64))), full = len <= 64 ? x : (await rd.bytes(a, len)); let bl = null, ref = false;
         parse(full, 0, len, (i, y, z) => { if (i === 0xA1) bl = [y, z]; if (i === 0xFB) ref = true; });
-        if (bl) block(full.subarray(bl[0], bl[0] + 16), a + bl[0], bl[1] - bl[0], !ref);
+        if (bl) await block(full.slice(bl[0], bl[0] + 16), a + bl[0], bl[1] - bl[0], !ref);
       }
       p = a + len;
     }
     const all = [...tracks.values()].filter((t) => t.samples.n);
+    all.forEach((t) => { if (t.kind === 'video') M.order(t); });
     all.forEach((t) => { const S = t.samples; if (S.n > 1 && !S.dur[S.n - 1]) S.dur[S.n - 1] = S.dur[S.n - 2]; });
     return { format: 'webm', timescale: 1000, video: all.find((t) => t.kind === 'video') || null, audio: all.find((t) => t.kind === 'audio') || null };
   }
@@ -289,13 +339,13 @@
   }
 
   /* Ogg (Opus, Vorbis): Pakete aus den Seiten zusammensetzen */
-  async function* oggPackets(blob) {
+  async function* oggPackets(blob, want) {
     const rd = new Reader(blob); let p = 0, part = [], serial = null;
     while (p + 27 < blob.size) {
       const h = await rd.bytes(p, 27); if (tag(h, 0) !== 'OggS') { p++; continue; }
       const ser = u32(h, 14), n = h[26], seg = (await rd.bytes(p + 27, n)).slice(); let len = 0; for (const s of seg) len += s;
       const at = p + 27 + n; if (at + len > blob.size) return;
-      if (serial == null) serial = ser;
+      if (serial == null && (!want || want(await rd.bytes(at, Math.min(len, 64))))) serial = ser;
       if (ser === serial) {
         const body = (await rd.bytes(at, len)).slice(); let o = 0, l = 0;
         for (const s of seg) { l += s; if (s < 255) { part.push(body.subarray(o, o + l)); o += l; l = 0; yield part.length === 1 ? part[0] : join(part); part = []; } }
@@ -304,6 +354,7 @@
       p = at + len;
     }
   }
+  M.oggPackets = oggPackets;
   const join = (list) => { let n = 0; for (const x of list) n += x.length; const o = new Uint8Array(n); n = 0; for (const x of list) { o.set(x, n); n += x.length; } return o; };
 
   /* ------------------------------------------------------------------ Abtastrate umrechnen (stückweise, mit sauberem Tiefpass) */
@@ -506,7 +557,7 @@
     return ent('sowt', 1, 16, a.sampleRate);                 // unkomprimiert (nur wenn der Browser keinen Ton komprimieren kann)
   }
 
-  M.canRemux = (d) => !!(d && d.video && (d.format === 'mp4' || d.video.type === 'vp09' || (d.video.type === 'av01' && d.video.priv)));
+  M.canRemux = (d) => !!(d && d.video && !d.video.packed && (d.format === 'mp4' || d.video.type === 'vp09' || (['av01', 'avc1', 'hvc1'].includes(d.video.type) && d.video.priv)));
 
   /* o: { src (Blob), info (von demux), audio: { codec, sampleRate, bitrate, description, n, size: Uint32Array, dur: Uint32Array (oder fixed), data: Blob } }
      audio.data ist ein einziger Blob mit allen Tonstücken hintereinander. Schreibt der Reihe nach in sink (write(Uint8Array)). */
@@ -530,25 +581,27 @@
     const vDur = S.dts[nV - 1] + S.dur[nV - 1] - S.dts[0], vSec = vDur / V.timescale, mv = (s) => Math.round(s * ms), id = V.id || 1, aid = id + 1;
     let stsd = V.stsd, tk = V.tkhd;
     if (info.format === 'webm') {
-      const conf = V.type === 'av01' ? bx('av1C', V.priv) : bx('vpcC', [1, 0, 0, 0], [0, 31, (8 << 4) | 2, 1, 1, 1, 0, 0]);
+      const conf = V.type === 'av01' ? bx('av1C', V.priv) : V.type === 'avc1' ? bx('avcC', V.priv) : V.type === 'hvc1' ? bx('hvcC', V.priv) : bx('vpcC', [1, 0, 0, 0], [0, 31, (8 << 4) | 2, 1, 1, 1, 0, 0]);
       stsd = bx('stsd', n32(0), n32(1), bx(V.type, [0, 0, 0, 0, 0, 0], n16(1), new Uint8Array(16), n16(V.w), n16(V.h), n32(0x480000), n32(0x480000), n32(0), n16(1), new Uint8Array(32), n16(24), n16(0xffff), conf));
-      tk = tkhd(id, mv(vSec), V.w, V.h, 0);
+      tk = tkhd(id, mv(vSec), V.dw || V.w, V.dh || V.h, 0);
     }
     const keys = []; let allKey = true; for (let k = 0; k < nV; k++) if (S.key[k]) keys.push([k + 1]); else allKey = false;
     let cto = false; for (let k = 0; k < nV && !cto; k++) if (S.cto[k]) cto = true;
     const sizes = (n, arr) => bx('stsz', n32(0), n32(0), n32(n), words(n, (set) => { for (let k = 0; k < n; k++) set(k, arr[k]); }));
     const offV = Math.round((S.dts[0] / V.timescale) * ms);  // Bild beginnt später als bei null (WebM, Fragmente): vorne Pause
-    const edV = V.edts || (offV > 0 ? bx('edts', bx('elst', n32(0), n32(2), n32(offV), n32(0xffffffff), n32(65536), n32(mv(vSec)), n32(0), n32(65536))) : new Uint8Array(0));
+    const edit = (rows) => bx('edts', bx('elst', n32(0), n32(rows.length), ...rows.map((r) => [...n32(r[0]), ...n32(r[1]), ...n32(65536)])));
+    const edV = V.edts || (offV > 0 || V.lead ? edit([...(offV > 0 ? [[offV, 0xffffffff]] : []), [mv(vSec), V.lead || 0]]) : new Uint8Array(0));
+    const aN = aT - (A.skip || 0), edA = A.skip ? edit([[mv(aN / A.sampleRate), A.skip]]) : new Uint8Array(0);         // Vorlauf des Ton-Kodierers überspringen
     const fixed = {
       vStbl: [stsd, table('stts', 0, runs(nV, (k) => S.dur[k])), ...(cto ? [table('ctts', 1, runs(nV, (k) => S.cto[k]))] : []), ...(allKey ? [] : [table('stss', 0, keys)]), stsc(vCnt), sizes(nV, S.size)],
       aStbl: A.fixed ? [audioStsd(A), table('stts', 0, [[A.n, 1]]), stsc(aCnt), bx('stsz', n32(0), n32(A.fixed), n32(A.n))]
         : [audioStsd(A), table('stts', 0, runs(A.n, (k) => A.dur[k])), stsc(aCnt), sizes(A.n, A.size)]
     };
-    const total = Math.max(mv(vSec) + offV, mv(aT / A.sampleRate));
+    const total = Math.max(mv(vSec) + offV, mv(aN / A.sampleRate));
     const moovOf = (base) => bx('moov',
       bx('mvhd', [1, 0, 0, 0], n64(0), n64(0), n32(ms), n64(total), n32(65536), n16(256), new Uint8Array(10), MATRIX, new Uint8Array(24), n32(aid + 1)),
       bx('trak', tk, edV, bx('mdia', mdhd(V.timescale, vDur), hdlr('vide', 'Video'), bx('minf', bx('vmhd', [0, 0, 0, 1], new Uint8Array(8)), DINF(), bx('stbl', ...fixed.vStbl, stco(vOff.map((x) => x + base)))))),
-      bx('trak', tkhd(aid, mv(aT / A.sampleRate), 0, 0, 256), bx('mdia', mdhd(A.sampleRate, aT), hdlr('soun', 'Audio'), bx('minf', bx('smhd', n32(0), n32(0)), DINF(), bx('stbl', ...fixed.aStbl, stco(aOff.map((x) => x + base)))))));
+      bx('trak', tkhd(aid, mv(aN / A.sampleRate), 0, 0, 256), edA, bx('mdia', mdhd(A.sampleRate, aT), hdlr('soun', 'Audio'), bx('minf', bx('smhd', n32(0), n32(0)), DINF(), bx('stbl', ...fixed.aStbl, stco(aOff.map((x) => x + base)))))));
     const ftyp = bx('ftyp', str4('isom'), n32(512), str4('isom'), str4('iso2'), str4('mp41'), ...(V.type.startsWith('avc') ? [str4('avc1')] : []));
     const head = pos + 16 > 0xffffffff ? 16 : 8;
     let moov = moovOf(0); for (let k = 0; k < 3; k++) { const next = moovOf(ftyp.length + moov.length + head); const same = next.length === moov.length; moov = next; if (same) break; }

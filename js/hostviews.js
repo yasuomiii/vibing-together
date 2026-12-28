@@ -30,6 +30,9 @@
     return out;
   }
 
+  /* Auge (durchgestrichen, wenn die Rollen ausgeblendet sind) */
+  const eyeIcon = (off) => { const s = h('span', { class: 'eye-i', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (off ? '<path d="M3 3l18 18"/>' : '') + '</svg>'; return s; };
+
   const views = {
     /* ---------- Rahmen ---------- */
     /* Kopfzeile (wird bei Sprachwechsel neu gebaut) */
@@ -176,7 +179,7 @@
       const fin = w.filter((p) => p.done).length;
       this.barRefs.label.textContent = ({ load: VD.t('Szene wird verteilt'), play: VD.t('Aufnahme · {fin}/{n} fertig', { fin, n: w.length }), final: VD.t('Ergebnis') })[this.phase] || '';
       this.barRefs.save.hidden = !(this.phase === 'play' && this.save);
-      this.barRefs.next.textContent = this.longPlay ? VD.t(this.longPlay.playing ? 'Pause' : 'Abspielen') : this.phase === 'play' ? VD.t('Jetzt ansehen') : this.phase === 'final' ? VD.t('Nochmal ansehen') : VD.t('Weiter');
+      this.barRefs.next.textContent = this.longPlay ? VD.t(this.longPlay.playing ? 'Pause' : 'Abspielen') : this.phase === 'play' ? VD.t('Jetzt ansehen') : VD.t('Weiter');
     },
 
     /* ---------- Lobby ---------- */
@@ -200,7 +203,12 @@
         const go = h('button', { class: 'btn sm primary', type: 'button', disabled: !pack, onclick: async () => { go.disabled = true; const fresh = await VD.Saves.get(s.id).catch(() => null); if (fresh) await this.startGame(fresh); if (go.isConnected) go.disabled = false; } }, VD.t('Weitermachen'));
         return h('div', { class: 'pk', 'data-id': s.id }, h('span', { class: 'pk-thumb' }, pack && pack.iconUrl ? h('img', { src: pack.iconUrl, alt: '' }) : '💾'),
           h('div', { class: 'pk-m' }, h('b', { text: s.packName }), h('small', { text: VD.t('{n} von {m} Zeilen aufgenommen', { n: s.n, m: s.total }) + ' · ' + when(s.updated) }), h('small', { text: pack ? who : VD.t('Das Pack fehlt. Lade es noch einmal, dann geht es weiter.') })),
-          h('div', { class: 'pk-act' }, go, h('button', { class: 'kick', type: 'button', 'aria-label': VD.t('{name} löschen', { name: s.packName }), title: VD.t('Stand löschen'), onclick: async (e) => {
+          h('div', { class: 'pk-act' }, go, h('button', { class: 'btn sm', type: 'button', title: VD.t('Den Stand als Datei speichern, zum Aufheben oder für ein anderes Gerät'), onclick: async (e) => {
+            const b = e.currentTarget; if (b.disabled) return; b.disabled = true;
+            try { VD.Export.save(await VD.Saves.toFile(s.id, (p) => { b.textContent = p + ' %'; }), VD.Export.name(s.packName).replace(/_[^_]*$/, '') + '_' + VD.t('Spielstand') + '.zip'); VD.toast(VD.t('Der Stand liegt als Datei bei deinen Downloads.'), 'ok'); }
+            catch (x) { console.warn('Stand als Datei', x); VD.toast(VD.t('Speichern hat nicht geklappt: {e}', { e: (x && x.message) || x }), 'warn'); }
+            b.disabled = false; b.textContent = VD.t('Als Datei');
+          } }, VD.t('Als Datei')), h('button', { class: 'kick', type: 'button', 'aria-label': VD.t('{name} löschen', { name: s.packName }), title: VD.t('Stand löschen'), onclick: async (e) => {
             const b = e.currentTarget;
             if (VD.Export.active) { VD.toast(VD.t('Warte, bis das Speichern des Videos fertig ist.'), 'warn'); return; }
             if (b.dataset.sure) { try { await VD.Saves.remove(s.id); } catch (x) { console.warn(x); } this.renderSaves(); return; }
@@ -235,7 +243,7 @@
       const b = h('button', { class: 'dn-switch', type: 'button', role: 'switch', onclick: () => {
         this.setSetting('wishes', this.settings.wishes === false);
         VD.sfx.play('tap'); this.onSettingsChanged();
-      } }, h('i'), h('span', { text: VD.t('Wunschrolle erlauben') }));
+      } }, h('i'), h('span', { text: VD.t('Wunschrollen erlauben') }));
       this._wishBtn = b;
       this.syncWishSwitch();
       return b;
@@ -290,14 +298,14 @@
         this.seg('', 'assign', [{ v: 'random', t: VD.t('Zufällig') }, { v: 'order', t: VD.t('Nach Reihenfolge') }]),
         h('p', { class: 'rules-d' }, h('b', { text: VD.t('Zufällig') + ': ' }), VD.t('Die Rollen werden bei jedem Spiel neu gemischt.'), h('br'),
           h('b', { text: VD.t('Nach Reihenfolge') + ': ' }), VD.t('Der Host spricht die größte Rolle, danach folgen die Spieler nach ihrem Beitritt.')),
-        h('div', { class: 'rules-sw' }, this.wishSwitch(), this.fxSwitch()), (this.lobbyRefs.hostRoles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Deine Wunschrolle') }), h('div', { class: 'role-list' }))));
+        h('div', { class: 'rules-sw' }, this.wishSwitch(), this.fxSwitch()), (this.lobbyRefs.hostRoles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Deine Wunschrollen (mehrere möglich)') }), h('div', { class: 'role-list' }))));
 
       const file = h('input', { type: 'file', multiple: true, accept: '.zip,.ini,.txt,.ogg,.ogv,.png,.jpg,.jpeg,.mp4,.webm,audio/*,video/*,image/*', hidden: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });
       const folder = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });
       const packs = h('section', { class: 'panel packs' },
         h('h2', { text: VD.t('Dub-Packs') }),
         h('div', { class: 'drop', tabindex: 0, role: 'button', onclick: () => file.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } },
-          h('strong', { text: VD.t('Dub-Pack (ZIP oder Ordner) hierher ziehen') }), h('span', { class: 'muted', text: VD.t('oder klicken zum Auswählen.') })),
+          h('strong', { text: VD.t('Dub-Pack (ZIP oder Ordner) hierher ziehen') }), h('span', { class: 'muted', text: VD.t('oder klicken zum Auswählen. Gesicherte Spielstände gehen auch.') })),
         h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => file.click() }, VD.t('Dateien wählen')), h('button', { class: 'btn sm', onclick: () => folder.click() }, VD.t('Ordner wählen')), h('button', { class: 'btn sm', onclick: () => this.openPackSite() }, VD.t('Dub-Packs herunterladen'))),
         this.lobbyRefs.status, (this.lobbyRefs.favBar = h('div', { class: 'fav-bar', hidden: true })), (this.lobbyRefs.live = h('span', { class: 'sr-only', 'aria-live': 'polite' })), this.lobbyRefs.packs, file, folder);
 
@@ -361,7 +369,7 @@
             c = { el, st, key, p, sig: null }; cards.set(p.pid, c);
           }
           const text = !p.connected ? VD.t('getrennt') : !p.canRecord ? VD.t('nur zuschauen') : p.ready ? VD.t('bereit ✓') : VD.t('wartet');
-          const wish = p.wish && p.canRecord && this.wishOn() ? p.wish : '';
+          const ws = p.canRecord && this.wishOn() ? p.wishes || [] : [], wish = ws.length > 3 ? ws.slice(0, 2).join(', ') + ' +' + (ws.length - 2) : ws.join(', ');
           const sig = text + '|' + wish + '|' + (p.connected ? 1 : 0);
           if (c.sig !== sig) {
             c.sig = sig;
@@ -384,16 +392,17 @@
       const pk = VD.Packs.current();
       box.hidden = !(me && pk && pk.chars.length && this.wishOn());
       if (box.hidden) return;
+      const mine = me.wishes || [];
       VD.motion.keepFocus(box.lastChild, () => box.lastChild.replaceChildren(...pk.chars.map((c) => {
         const k = pk.lines.filter((l) => l.char === c).length;
-        const who = this.list().filter((p) => p.canRecord && p.wish === c);
-        return h('button', { class: 'role' + (me.wish === c ? ' on' : ''), type: 'button', 'aria-pressed': String(me.wish === c), onclick: () => {
-          me.wish = me.wish === c ? null : c;
+        const who = this.list().filter((p) => p.canRecord && (p.wishes || []).includes(c)), on = mine.includes(c);
+        return h('button', { class: 'role' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), onclick: () => {
+          me.wishes = on ? mine.filter((x) => x !== c) : mine.concat(c);
           VD.sfx.play('tap'); this.onRosterChanged();
         } }, h('b', { text: c }), h('small', { text: VD.lines(k) }),
         who.length ? h('span', { class: 'role-who' }, ...who.map((p) => VD.ui.avatar(p, 'xs'))) : null);
-      }).concat(h('button', { class: 'role' + (!me.wish ? ' on' : ''), type: 'button', 'aria-pressed': String(!me.wish), onclick: () => {
-        me.wish = null; VD.sfx.play('tap'); this.onRosterChanged();
+      }).concat(h('button', { class: 'role' + (!mine.length ? ' on' : ''), type: 'button', 'aria-pressed': String(!mine.length), onclick: () => {
+        me.wishes = []; VD.sfx.play('tap'); this.onRosterChanged();
       } }, h('b', { text: VD.t('Überrasch mich') })))));
     },
 
@@ -402,7 +411,7 @@
       if (this.pv) { const c = VD.Packs.current(); if ((c ? c.id : null) !== this.pv.curId || !VD.Packs.list.some((x) => x.id === this.pv.pack.id)) this.pvAbort(); }
       // Wunschrollen, die es im neuen Pack nicht gibt, fallen weg; alle sehen die neuen Charaktere
       const pk = VD.Packs.current();
-      this.list().forEach((p) => { if (p.wish && !(pk && pk.chars.includes(p.wish))) p.wish = null; });
+      this.list().forEach((p) => { p.wishes = (p.wishes || []).filter((c) => pk && pk.chars.includes(c)); });
       if (this.state === 'lobby') this.onRosterChanged();
       if (this.stageKey === 'lobby') { this.renderPacks(); this.updateLobbySummary(); this.renderSaves(); }
     },
@@ -492,7 +501,11 @@
       if (!files || !files.length) return;
       this.setStatus(VD.t('Lese Dateien …'));
       try {
-        const added = await VD.Packs.importFiles(files, (t) => this.setStatus(t));
+        // Gesicherte Spielstände erkennen und einlesen, alles andere sind Dub-Packs
+        const packs = []; let stands = 0;
+        for (const f of files) { if (/\.zip$/i.test(f.name) && (await VD.Saves.fromFile(f, (p) => this.setStatus(VD.t('Lese Dateien …') + ' ' + p + ' %')))) stands++; else packs.push(f); }
+        if (stands) { await this.renderSaves(); this.setStatus(VD.t('Spielstand geladen. Oben unter „Gespeicherte Stände“ geht es weiter.'), 'ok'); VD.sfx.play('score'); if (!packs.length) return; }
+        const added = await VD.Packs.importFiles(packs, (t) => this.setStatus(t));
         this.setStatus(VD.t(added.length === 1 ? '1 Pack geladen: {names}' : '{n} Packs geladen: {names}', { n: added.length, names: added.map((p) => p.name).join(', ') }), 'ok');
         VD.sfx.play('score');
       } catch (e) { console.error(e); this.setStatus(e.message || VD.t('Import fehlgeschlagen'), 'err'); VD.sfx.play('error'); }
@@ -547,6 +560,7 @@
           cards.set(p.pid, { card, fill, st, p });
           return card;
         })),
+        this.reserved && this.reserved.length ? h('p', { class: 'hint pv-kept', text: VD.t('Aufgehoben für: {names}. Wer mit diesem Namen beitritt, macht dort weiter.', { names: this.reserved.map((g) => g.name).join(', ') }) }) : null,
         (this.playAway = h('div', { class: 'pv-away-list', 'aria-live': 'polite' }))));
       this.playCards = cards;
       this.updatePlay();
@@ -590,24 +604,65 @@
         lobby: h('button', { class: 'btn xl', onclick: () => this.hostLobby() }, VD.t('Zurück zur Lobby'))
       };
       this.finalRefs.dl = VD.Export.buttons(() => { const c = this.finalCtx; if (!c) return null; return { videoUrl: this.fvideoUrl, mime: VD.Scene.videoMime(c.scene.pack), src: c.scene.pack.video, dur: c.scene.dur, f32: c.mix, mix: c.src, sr: window.VDA.SR, title: c.scene.title }; });
-      this.finalRefs.btns = h('div', { class: 'col-c', hidden: true }, h('div', { class: 'row center fin-row' }, this.finalRefs.again, this.finalRefs.lobby, scene.long ? null : this.finalRefs.solo), this.finalRefs.dl);
-      // Film: Rahmen im Seitenverhältnis des Videos, ohne schwarze Balken
-      if (scene.long) v.addEventListener('loadedmetadata', () => { const box = v.closest('.dub-screen'); if (box && v.videoWidth && v.videoHeight) box.style.aspectRatio = String(v.videoWidth / v.videoHeight); });
-      this.showStage('final', () => h('div', { class: 'dub premiere' },
+      const eye = h('button', { class: 'btn cast-eye', type: 'button', onclick: () => { VD.store.set('castoff', !(VD.store.get('castoff', false) === true)); syncEye(); VD.sfx.play('tap'); } });
+      const syncEye = () => { const off = VD.store.get('castoff', false) === true, view = eye.closest('.premiere') || this.finalRefs.view; if (view) view.classList.toggle('nocast', off); eye.replaceChildren(eyeIcon(off), h('span', { text: off ? VD.t('Gesprochene Rollen einblenden') : VD.t('Gesprochene Rollen ausblenden') })); };
+      this.finalRefs.btns = h('div', { class: 'col-c' }, h('div', { class: 'row center fin-row' }, this.finalRefs.again, this.finalRefs.lobby, scene.long ? null : this.finalRefs.solo, eye), this.finalRefs.dl);
+      // Rahmen im Seitenverhältnis des Videos, ohne schwarze Balken
+      const fit = () => { const box = v.closest('.dub-screen'), w = v.videoWidth, hh = v.videoHeight; if (box && w && hh) box.style.aspectRatio = String(VD.clamp(w / hh, 0.5, 2.6)); return !!(box && w && hh); };
+      v.addEventListener('loadedmetadata', fit); let tries = 0; const ft = setInterval(() => { if (fit() || ++tries > 40) clearInterval(ft); }, 150);
+      // Auf das Bild tippen: links zurück, rechts vor, in der Mitte Pause
+      const hint = h('div', { class: 'sv-hint', 'aria-hidden': 'true' });
+      const tap = (e) => {
+        const p = this.longPlay; if (!p) return;
+        const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / Math.max(1, r.width), s = VD.seekStep(p);
+        if (x < 0.3) p.seek(Math.max(0, p.pos - s)); else if (x > 0.7) p.seek(Math.min(p.dur, p.pos + s)); else p.toggle();
+        hint.textContent = x < 0.3 ? '−' + s + ' s' : x > 0.7 ? '+' + s + ' s' : p.playing ? '▶' : '❚❚';
+        hint.style.left = x < 0.3 ? '15%' : x > 0.7 ? '85%' : '50%'; hint.classList.remove('on'); void hint.offsetWidth; hint.classList.add('on');
+      };
+      this.finalRefs.longCtl = VD.LongPlayer.controls(() => this.longPlay);
+      this.showStage('final', () => (this.finalRefs.view = h('div', { class: 'dub premiere' },
         h('div', { class: 'rec-top' }, h('span', { class: 'kicker', text: VD.t('Ergebnis · {title}', { title: scene.title }) })),
-        h('div', { class: 'dub-screen big' }, h('div', { class: 'sv' }, v)),
-        (this.finalRefs.longCtl = scene.long ? VD.LongPlayer.controls(() => this.longPlay) : null) && h('div', { class: 'long-ctl' }, this.finalRefs.longCtl.el),
-        this.finalRefs.chips, this.finalRefs.btns));
+        h('div', { class: 'dub-screen big' }, h('div', { class: 'sv', title: VD.t('Tippen: links zurück, Mitte Pause, rechts vor'), onclick: tap }, v, hint)),
+        h('div', { class: 'long-ctl' }, this.finalRefs.longCtl.el),
+        this.finalRefs.chips, this.finalRefs.btns)));
+      syncEye();
     },
     finalInfo(recs) {
       const r = this.finalRefs; if (!r) return;
-      if (!r.btns.hidden) r.btns.hidden = true;
       const sig = recs.map((p) => p.pid + '|' + p.name + '|' + p.color + '|' + p.assign.chars.join(',')).join(';');
       if (r.sig === sig && r.chips.firstChild) return;   // gleiche Namen wie eben ("Nochmal ansehen"): nicht neu bauen und nicht noch einmal einblenden
       r.sig = sig;
       r.chips.replaceChildren(...recs.map((p) => h('span', { class: 'pr-chip', 'data-id': p.pid, style: { '--c': p.color } }, VD.ui.avatar(p, 'xs'), h('b', { text: p.name }), h('small', { class: 'muted', text: ' ' + VD.t('als {chars}', { chars: p.assign.chars.join(' + ') }) }))));
     },
-    finalButtons(show) { const r = this.finalRefs; if (r && r.btns.hidden === !!show) r.btns.hidden = !show; },
+
+    /* Beim Weitermachen fehlt jemand, der noch Zeilen offen hat: aufheben (Standard) oder jemandem geben.
+       Liefert Map(Rolle -> Spieler), leer wenn niemand fehlt, oder null, wenn der Host abbricht. */
+    async askMissing(saved, recs) {
+      let done = new Set(); try { done = new Set(await VD.Saves.takeLines(saved.id)); } catch { /* setupRound meldet es */ }
+      const { who, rest } = VD.Scene.matchGroups(recs, saved.groups), give = new Map();
+      const miss = rest.map((g) => ({ g, open: (g.lineIdx || []).filter((i) => !done.has(i)).length })).filter((m) => m.open);
+      if (!miss.length) return give;
+      return new Promise((res) => {
+        const end = (v) => { document.removeEventListener('keydown', key, true); box.remove(); res(v); };
+        const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); end(null); } };
+        const warn = h('p', { class: 'warn', hidden: true, role: 'alert' });
+        const rows = miss.map((m) => {
+          const sel = h('select', { class: 'keep-sel', 'aria-label': VD.t('Rolle von {name}', { name: m.g.name }) }, h('option', { value: '' }, VD.t('Für {name} aufheben', { name: m.g.name })), ...recs.map((p) => h('option', { value: p.pid }, VD.t('{name} spricht sie weiter', { name: p.name }))));
+          m.sel = sel;
+          return h('div', { class: 'keep-row' }, h('span', { class: 'keep-who' }, h('span', { 'aria-hidden': 'true', text: m.g.emoji || '🎤' }), h('b', { text: m.g.name }), h('small', { class: 'muted', text: VD.t('noch {n} offen', { n: VD.lines(m.open) }) })), sel);
+        });
+        const ok = h('button', { class: 'btn primary', type: 'button', onclick: () => {
+          miss.forEach((m) => { if (m.sel.value) give.set(m.g, m.sel.value); });
+          if (!who.size && !give.size) { warn.textContent = VD.t('Mindestens eine Rolle muss heute jemand sprechen.'); warn.hidden = false; return; }
+          end(give);
+        } }, VD.t('Weitermachen'));
+        const box = h('div', { class: 'modal keep-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'keep-t', onclick: (e) => { if (e.target === box) end(null); } },
+          h('div', { class: 'modal-card' }, h('h2', { id: 'keep-t', text: VD.t('Es sind nicht alle da') }),
+            h('p', { class: 'muted', text: VD.t('Aufgehobene Rollen bleiben offen. Tritt die Person später mit demselben Namen bei, macht sie genau dort weiter.') }),
+            ...rows, warn, h('div', { class: 'modal-btns' }, h('button', { class: 'btn', type: 'button', onclick: () => end(null) }, VD.t('Abbrechen')), ok)));
+        document.addEventListener('keydown', key, true); document.body.append(box); ok.focus();
+      });
+    },
   };
 
   Object.assign(VD.Host.prototype, views);

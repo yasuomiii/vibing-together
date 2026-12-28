@@ -52,10 +52,11 @@
     }
 
     onKey(e) {
-      if (/^(input|textarea|select|button|a)$/i.test(e.target.tagName || '')) return;
+      if (e.defaultPrevented || /^(input|textarea|select)$/i.test(e.target.tagName || '')) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       // „Weiter“ / „Jetzt ansehen“ mit P (die Leertaste drückt man zu leicht aus Versehen)
       if ((e.key || '').toLowerCase() === 'p' && this.state === 'playing') { e.preventDefault(); this.hostNext(); }
+      if (this.longPlay && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); const l = this.longPlay; l.seek(VD.clamp(l.pos + (e.key === 'ArrowLeft' ? -1 : 1) * VD.seekStep(l), 0, l.dur)); }
     }
 
     /* ---------- Spieler ---------- */
@@ -82,6 +83,7 @@
       p.emoji = VD.AVATARS.includes(m.emoji) ? m.emoji : '🎤';
       p.canRecord = !!m.canRecord;
       p.link = link; p.connected = true; p.lvl = 0; p.skipped = false;
+      this.claimReserved(p);
       if (this.pv) this.pvMemberLost(p);   // eine neue Verbindung ist nie Teil einer laufenden Vorschau
       p.helloScene = m.sceneId || null;
       link.on('msg', (msg) => this.onPlayerMsg(p, msg));
@@ -132,7 +134,7 @@
         case 'wish': {
           // Wunschrolle aus der Lobby; gilt nur für Charaktere des gewählten Packs
           const pk = VD.Packs.current();
-          p.wish = typeof m.c === 'string' && pk && pk.chars.includes(m.c) ? m.c : null;
+          p.wishes = pk && Array.isArray(m.c) ? pk.chars.filter((c) => m.c.includes(c)) : [];
           this.onRosterChanged();
           break;
         }
@@ -196,11 +198,30 @@
       // Rausgeworfen: seine Aufnahmen dieser Runde zählen nicht mehr. Wer selbst geht, dessen Aufnahmen bleiben im Ergebnis.
       if (ban && this.state === 'playing' && p.takes) for (const i of p.takes.keys()) { this.roundTakes.delete(i); if (this.save) { const id = this.save.id; this.saveJob = this.saveJob.then(() => VD.Saves.removeTake(id, i)).catch(() => {}); } }
       if (ban && this.save) this.saveMeta();
+      // Wer mitten in der Runde geht, dessen Rolle bleibt aufgehoben: Kommt er zurück, macht er dort weiter
+      if (!ban && this.state === 'playing' && this.phase === 'play' && p.assign && !p.isLocal && this.reserved) this.reserved.push((this.save && this.save.groups.find((g) => g.pid === p.pid)) || { pid: p.pid, name: p.name, emoji: p.emoji, local: false, lineIdx: p.assign.lineIdx.slice() });
       if (ban) { this.banned.add(p.pid); try { p.link.send({ t: 'kicked' }); } catch { /* ignore */ } }
       try { p.link && p.link.close(); } catch { /* ignore */ }
       if (p.isLocal) this.removeLocalPlayer(true);
       this.players.delete(p.pid);
       this.onRosterChanged(); this.progress();
+    }
+
+    /* Aufgehobene Rolle (js/scene.js assignSaved): Wer mit gleichem Gerät oder Namen in die laufende Runde kommt, bekommt sie zurück */
+    claimReserved(p) {
+      if (this.state !== 'playing' || (this.phase !== 'play' && this.phase !== 'load') || !this.scene || p.assign || !p.canRecord || !this.reserved) return;
+      const k = this.reserved.findIndex((g) => g.pid === p.pid || Scene.sameName(g, p)); if (k < 0) return;
+      const g = this.reserved.splice(k, 1)[0]; g.pid = p.pid; g.name = p.name; g.emoji = p.emoji;
+      Object.assign(p, { active: true, takes: new Map(), done: false, wantDone: false, loaded: false, loadFailed: false, assetsSent: false, prog: null });
+      p.assign = { lineIdx: Scene.byRole(this.scene, g.lineIdx), chars: [] }; p.assign.chars = [...new Set(p.assign.lineIdx.map((i) => this.scene.lines[i].char))];
+      p.assign.lineIdx.forEach((i) => { const t = this.roundTakes.get(i); if (t) p.takes.set(i, t); });
+      if (p.assign.lineIdx.every((i) => p.takes.has(i))) p.done = p.wantDone = true;
+      this.saveMeta();
+      VD.toast(VD.t('{name} ist wieder da und spricht die aufgehobene Rolle weiter.', { name: p.name }), 'ok');
+    }
+    /* Abwesende, von denen es Aufnahmen gibt: Sie stehen beim Ergebnis mit in der Besetzung */
+    absentCast() {
+      return (this.reserved || []).filter((g) => g.lineIdx.some((i) => this.roundTakes.has(i))).map((g, k) => ({ pid: g.pid || 'x' + k, name: g.name, emoji: g.emoji, color: VD.COLORS[(k + 7) % VD.COLORS.length], assign: { chars: [...new Set(g.lineIdx.map((i) => this.scene.lines[i].char))] } }));
     }
 
     /* Wunschrollen gelten nur bei "Zufällig" und nur wenn der Schalter an ist */
@@ -212,7 +233,7 @@
     onRosterChanged() {
       const pk = VD.Packs.current();
       const chars = pk ? pk.chars.map((c) => ({ n: c, k: pk.lines.filter((l) => l.char === c).length })) : [];
-      const msg = { t: 'lobby', chars, wishOn: this.wishOn(), fxOn: this.fxOn(), players: this.list().map((p) => ({ pid: p.pub, name: p.name, emoji: p.emoji, color: p.color, ready: !!p.ready, connected: p.connected, wish: p.wish || null })) };
+      const msg = { t: 'lobby', chars, wishOn: this.wishOn(), fxOn: this.fxOn(), players: this.list().map((p) => ({ pid: p.pub, name: p.name, emoji: p.emoji, color: p.color, ready: !!p.ready, connected: p.connected, wishes: p.wishes || [] })) };
       this.list().forEach((p) => p.connected && p.link.send(msg));
       this.refreshStrip();
       if (this.state === 'lobby') this.renderLobbyPlayers();
@@ -337,7 +358,7 @@
       const pack = saved ? this.savePack(saved) : VD.Packs.current();
       if (!pack) { VD.toast(VD.t('Lade zuerst ein Dub-Pack in die Lobby.'), 'warn'); return; }
       if (saved && VD.Packs.current() !== pack) VD.Packs.select(pack.id);
-      let recs;
+      let recs, give = null;
       this._starting = true;
       try {
         // Der Host spielt automatisch mit, außer er hat sich selbst entfernt
@@ -345,13 +366,18 @@
         recs = this.list().filter((p) => p.connected && p.canRecord);
         if (!recs.length) { VD.toast(VD.t('Mindestens ein Spieler mit Mikrofon wird gebraucht.'), 'warn'); return; }
         await VD.audio.ensure();
+        if (saved) {
+          give = await this.askMissing(saved, recs); if (!give) return;               // abgebrochen
+          recs = this.list().filter((p) => p.connected && p.canRecord);               // während der Frage kann jemand gekommen oder gegangen sein
+          if (!recs.length) { VD.toast(VD.t('Mindestens ein Spieler mit Mikrofon wird gebraucht.'), 'warn'); return; }
+        }
       } finally { this._starting = false; }
       if (this.state !== 'lobby') return;
       this.pvAbort();   // eine laufende Vorschau endet überall, bevor die Runde beginnt
       this.state = 'playing'; this.pending = null;
       this.list().forEach((p) => { p.active = p.connected; p.skipped = false; p.ready = false; p.assign = null; p.takes = new Map(); p.done = false; p.wantDone = false; p.loaded = false; p.loadFailed = false; p.assetsSent = false; p.prog = null; p.watchSent = null; p.watchLoaded = false; p.hasMix = false; });
       this.onRosterChanged();
-      this.save = null; this.saveJob = Promise.resolve(); this.saveWarned = false; this.roundTakes = new Map(); let broke = false;
+      this.save = null; this.saveJob = Promise.resolve(); this.saveWarned = false; this.roundTakes = new Map(); this.reserved = []; this.give = give; let broke = false;
       try {
         await this.playScene(pack, recs, saved || null);
       } catch (e) {
@@ -606,7 +632,7 @@
       if (saved) {
         try { (await VD.Saves.takeLines(saved.id)).forEach((i) => { if (i >= 0 && i < scene.lines.length) done.add(i); }); }
         catch (e) { console.warn('Stand lesen', e); VD.toast(VD.t('Der gespeicherte Stand lässt sich nicht lesen.'), 'warn'); throw END; }
-        Scene.assignSaved(scene, recs, saved.groups, done);
+        this.reserved = Scene.assignSaved(scene, recs, saved.groups, done, this.give);
         for (const i of done) {
           let take;
           if (scene.long) { const k = await VD.Saves.getTake(saved.id, i); if (!k) { done.delete(i); continue; } take = { n: k.length, load: async () => { const d = await VD.Saves.getTake(saved.id, i); return d ? VD.i16ToF32(d) : null; } }; }
@@ -617,7 +643,7 @@
       } else Scene.assign(scene, recs, this.settings.assign, this.wishOn());
       const pk = scene.pack, now = Date.now();
       this.save = Object.assign(saved || { id: 's_' + VD.uid(), created: now, keep: false }, { packId: pk.id, sig: VD.Packs.sig(pk), packName: pk.name, long: !!scene.long, updated: now, total: scene.lines.length, n: done.size,
-        groups: recs.filter((p) => p.assign && p.assign.lineIdx.length).map((p) => ({ pid: p.pid, name: p.name, emoji: p.emoji, local: !!p.isLocal, lineIdx: p.assign.lineIdx.slice() })) });
+        groups: recs.filter((p) => p.assign && p.assign.lineIdx.length).map((p) => ({ pid: p.pid, name: p.name, emoji: p.emoji, local: !!p.isLocal, lineIdx: p.assign.lineIdx.slice() })).concat(this.reserved) });
       if (saved) this.save.keep = true;
       try { await VD.Saves.put(this.save); } catch (e) { console.warn('Stand anlegen', e); this.save = null; if (scene.long) VD.toast(VD.t('Der Spielstand kann nicht gesichert werden (Speicher voll oder gesperrt?).'), 'warn'); }
       if (this.save && !pk.stored && scene.long) VD.toast(VD.t('Dieses Pack ist nicht dauerhaft gespeichert. Zum Weitermachen nach dem Schließen musst du es noch einmal laden.'), 'warn');
@@ -629,9 +655,9 @@
       const src = Scene.finalSource(scene, this.roundTakes);
       this.finalCtx = { scene, recs, src, bytes: null };
       this.setPhase('final', { title: scene.title, noMix: true });
-      this.viewFinal(scene); this.finalInfo(recs);
+      this.viewFinal(scene); this.finalInfo(recs.concat(this.absentCast()));
       const ctl = this.finalRefs.longCtl, lp = (this.longPlay = new VD.LongPlayer({ video: this.fvideo, src, onChange: () => { ctl.sync(); this.updateBar(); } }));
-      this.finalButtons(true); ctl.sync(); lp.play(0);
+      ctl.sync(); lp.play(0);
       try {
         for (;;) {
           const r = await this.waitPhase({ deadline: () => Infinity });
@@ -655,45 +681,34 @@
         await Promise.all(to.map((p) => p.link.sendBlob('mix', { sr: SR }, bytes).catch(() => {})));
       } catch (e) { console.warn('Mix senden', e); }
       this.setPhase('final', { title: scene.title });
-      this.viewFinal(scene);
-      let mode = 'all';
-      for (;;) {
-        this.finalInfo(recs);
-        const delay = CFG.game.replayDelayMs;
-        if (mode === 'all') this.announceReplay(delay);         // alle starten gemeinsam nach dem Vorlauf
-        await this.playFinal(scene, mix, mode === 'all' ? delay : null);   // 'solo': nur auf diesem Bildschirm
-        await this.waitPhase({ ms: 900, allowNext: false });
-        this.finalButtons(true);
-        const r = await this.waitPhase({ deadline: () => Infinity });
-        this.finalButtons(false);
-        mode = r === 'solo' ? 'solo' : 'all';
-        if (r === 'lobby') return;
-        VD.sfx.play('whoosh');
-      }
+      this.viewFinal(scene); this.finalInfo(recs.concat(this.absentCast()));
+      // Abspielen, Pause und Springen gelten für alle Geräte gemeinsam, außer bei „Nur für mich ansehen“
+      const ctl = this.finalRefs.longCtl, sp = new VD.ScenePlayer({ video: this.fvideo, buf: VD.audio.fromFloat(mix, SR), onChange: () => { ctl.sync(); this.updateBar(); } });
+      let solo = false;
+      const start = (from) => {
+        const at = from > sp.dur - 0.1 ? 0 : from, ms = at > 0 ? CFG.game.seekDelayMs : CFG.game.replayDelayMs;
+        sp.play(at, !solo && this.announceReplay({ t: 'replay', from: at }, ms) ? ms : null);
+      };
+      const halt = (at) => { sp.pause(at); if (!solo) this.announceReplay({ t: 'replay_pause', at: sp.at }); };
+      this.longPlay = { get pos() { return sp.pos; }, get dur() { return sp.dur; }, get playing() { return sp.playing; }, play: start, toggle: () => (sp.playing ? halt() : start(sp.pos)), seek: (t) => (sp.playing ? start(t) : halt(t)) };
+      ctl.sync(); start(0);
+      try {
+        for (;;) {
+          const r = await this.waitPhase({ deadline: () => Infinity });
+          if (r === 'lobby') return;
+          if (r === 'next') this.longPlay.toggle(); else if (r === 'again' || r === 'solo') { solo = r === 'solo'; start(0); }
+        }
+      } finally { sp.destroy(); this.longPlay = null; }
     }
 
-    /* Alle Geräte starten die Szene gemeinsam: jeder bekommt „in X ms“, abzüglich seiner halben Laufzeit */
-    async announceReplay(ms) {
+    /* Nachricht an alle Geräte, die mitschauen. ms: gemeinsamer Start; jeder bekommt „in X ms“, abzüglich seiner halben Laufzeit. Liefert die Zahl der Geräte. */
+    announceReplay(msg, ms) {
+      let n = 0;
       for (const p of this.list()) {
-        if (!p.connected || p.isLocal || !p.link || !(p.assign || p.hasMix)) continue;
-        try { p.link.send({ t: 'replay', in: Math.max(300, Math.round(ms - (p.link.rtt || 0) / 2)) }); } catch { /* ignore */ }
+        if (!p.connected || p.isLocal || !p.link || !(p.assign ? p.loaded : p.hasMix)) continue;
+        try { p.link.send(ms ? Object.assign({}, msg, { in: Math.max(200, Math.round(ms - (p.link.rtt || 0) / 2)) }) : msg); n++; } catch { /* ignore */ }
       }
-    }
-
-    async playFinal(scene, mix, inMs) {
-      const v = this.fvideo;
-      const buf = VD.audio.fromFloat(mix, SR);
-      let sync = null, play = null;
-      if (v) {
-        try { sync = await VD.Video.syncPlay(v, 0, (off, delay) => (play = VD.audio.play(buf, { gain: 0.95, delay, offset: Math.min(off, buf.duration - 0.01) })), inMs != null ? { inMs } : {}); } catch (e) { console.warn('Video', e); }
-      }
-      if (!play) play = VD.audio.play(buf, { gain: 0.95, delay: inMs != null ? Math.max(0.02, inMs / 1000) : 0.02 });
-      this.curPlay = play;
-      const done = new VD.Gate();
-      play.done.then(() => done.open());
-      const r = await this.waitUntil(done);
-      play.stop(); if (sync) sync.stop(); if (v) v.pause();
-      return r;
+      return n;
     }
 
     hostLobby() { if (this.gate) this.gate.open('lobby'); else this.pending = 'lobby'; }
@@ -707,7 +722,7 @@
       this.bcast(this.lastPhase);
       this.onRosterChanged();
       this.roundTakes = new Map();
-      this.finalCtx = null; this.playCards = null;              // Ergebnis-Ton und Szene freigeben
+      this.finalCtx = null; this.playCards = null; this.reserved = [];              // Ergebnis-Ton und Szene freigeben
       if (this.fvideo) VD.Video.dispose(this.fvideo);
       if (this.fvideoUrl) { URL.revokeObjectURL(this.fvideoUrl); this.fvideoUrl = null; }
       this.fvideo = null;

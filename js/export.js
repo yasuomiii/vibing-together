@@ -1,6 +1,7 @@
 /* Fertige Szene speichern: Video oder nur Ton (WAV). Läuft auf Host und Handys. Drei Wege, der erste passende gewinnt:
-   1. MP4-Videos (und lange WebM): Bilder unverändert übernehmen, nur die Tonspur ersetzen (js/media.js). Schnell, ohne Qualitätsverlust,
-      auch für einen ganzen Film. 2. Neu kodieren in Echtzeit (WebCodecs). 3. Bildschirm-Aufzeichnung (MediaRecorder), falls nichts anderes geht. */
+   1. MP4/MKV mit H.264 (und jeder Film, dessen Bilder in eine MP4 passen): Bilder unverändert übernehmen, nur die Tonspur ersetzen
+      (js/media.js). 2. Alles andere (Ogg der Dub-Packs, WebM …): so schnell umrechnen, wie der Computer kann (js/transcode.js).
+   3. In Echtzeit neu kodieren (WebCodecs) oder aufzeichnen (MediaRecorder), nur wenn der Browser für 1 und 2 zu alt ist. */
 (function () {
   const VD = (window.VD = window.VD || {});
   const X = (VD.Export = {});
@@ -24,9 +25,18 @@
 
   /* ---------- Weg 1: Bilder übernehmen, Ton ersetzen ---------- */
   /* Ton komprimieren (AAC, sonst Opus; kann der Browser beides nicht, bleibt er unkomprimiert) */
+  /* AAC spielt jedes Gerät und Programm. Kann der Browser es nicht selbst (Firefox, Zen), rechnet js/transcode.js es aus. */
   async function encodeAudio(mix, onProgress) {
+    for (const how of ['aac', 'wasm', 'opus', 'raw']) {
+      try { const a = how === 'wasm' ? await VD.Transcode.aac({ mix, rate: 48000, bitrate: 128000, onProgress }) : await encodeWith(how, mix, onProgress); if (a) return a; }
+      catch (e) { if (how === 'raw') throw e; console.warn('Ton-Kodierer ' + how, e); }
+    }
+  }
+  async function encodeWith(how, mix, onProgress) {
     const rate = 48000, step = mix.sr * 2; let cfg = null;
-    if (window.AudioEncoder && window.AudioData) for (const [name, codec] of [['aac', 'mp4a.40.2'], ['opus', 'opus']]) {
+    if (how !== 'raw' && !(window.AudioEncoder && window.AudioData)) return null;
+    if (how !== 'raw') for (const [name, codec] of [['aac', 'mp4a.40.2'], ['opus', 'opus']]) {
+      if (name !== how) continue;
       const c = { codec, sampleRate: rate, numberOfChannels: 1, bitrate: 128000 };
       try { if ((await AudioEncoder.isConfigSupported(c)).supported) { cfg = { name, c }; break; } } catch { /* nächster */ }
     }
@@ -35,6 +45,7 @@
     const put = (u8, dur) => { list.push(u8); held += u8.length; sizes.push(u8.length); durs.push(dur); if (held > 4194304) cut(); };
     const out = (codec, sampleRate, description) => { cut(); return { codec, sampleRate, bitrate: 128000, description, size: Uint32Array.from(sizes), dur: Uint32Array.from(durs), n: sizes.length, data: new Blob(blobs) }; };
     if (!cfg) {
+      if (how !== 'raw') return null;
       for (let p = 0; p < mix.length; p += step) { const x = VD.f32ToI16(await mix.read(p, Math.min(step, mix.length - p))); blobs.push(new Blob([x])); onProgress(p / mix.length); }
       return { codec: 'sowt', sampleRate: mix.sr, fixed: 2, n: mix.length, data: new Blob(blobs) };   // jeder Tonwert ist ein eigenes Stück gleicher Größe
     }
@@ -46,7 +57,7 @@
     try {
       enc.configure(cfg.c);
       const rs = new VD.Media.Resampler(mix.sr, rate);
-      const feed = async (x) => { for (let i = 0; i < x.length; i += 4800) { const part = x.slice(i, i + 4800), d = new AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: part.length, numberOfChannels: 1, timestamp: Math.round((n / rate) * 1e6), data: part }); enc.encode(d); d.close(); n += part.length; } while (enc.encodeQueueSize > 100 && !err) await VD.sleep(4); if (err) throw err; };
+      const feed = async (x) => { for (let i = 0; i < x.length; i += 4800) { const part = x.slice(i, i + 4800), d = new AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: part.length, numberOfChannels: 1, timestamp: Math.round((n / rate) * 1e6), data: part }); enc.encode(d); d.close(); n += part.length; } await VD.Transcode.room(enc, 'encodeQueueSize', 100); if (err) throw err; };
       for (let p = 0; p < mix.length; p += step) { await feed(rs.push(await mix.read(p, Math.min(step, mix.length - p)))); onProgress(p / mix.length); }
       await feed(rs.flush()); await enc.flush(); if (err) throw err;
     } finally { try { if (enc.state !== 'closed') enc.close(); } catch { /* ignore */ } }
@@ -57,7 +68,7 @@
   const check = (blob, dur) => new Promise((res, rej) => {
     const v = document.createElement('video'), u = URL.createObjectURL(blob); let step = 0;
     const end = (e) => { clearTimeout(t); v.onerror = v.onloadedmetadata = v.onseeked = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); if (e) rej(e); else res(); };
-    const t = setTimeout(() => end(step ? null : new Error('timeout')), 30000);
+    const t = setTimeout(() => end(null), 45000);           // sehr langsame Festplatte ist kein Fehler
     v.muted = true; v.preload = 'metadata'; v.onerror = () => end(new Error((v.error && v.error.message) || 'video'));
     v.onloadedmetadata = () => { if (!(v.duration > dur * 0.9 - 2)) { end(new Error('duration ' + v.duration)); return; } step = 1; v.currentTime = Math.max(0, dur * 0.9 - 1); };
     v.onseeked = () => end(null); v.src = u;
@@ -74,24 +85,39 @@
     return { write: (b) => w.write(b), async finish() { await w.close(); setTimeout(() => X.sweep(30 * 60000), 40 * 60000); const f = await h.getFile(); return f.slice(0, f.size, 'video/mp4'); }, async drop() { try { await w.abort(); } catch { /* ignore */ } try { await dir.removeEntry(name); } catch { /* ignore */ } } };
   }
   async function blobSink() { const parts = []; return { write: async (b) => { parts.push(new Blob([b])); }, finish: async () => new Blob(parts, { type: 'video/mp4' }) }; }
-  X.videoRemux = async (o) => {
-    if (!o.src || !VD.Media) return false;
-    let info; try { info = await VD.Media.demux(o.src); } catch (e) { return false; }
-    const long = o.dur > (window.VD_CONFIG.game.longSec || 900);
-    // Kurze Szenen: nur H.264, das spielt jedes Gerät und jeder Messenger. Lange: alles, was sich übernehmen lässt.
-    if (!VD.Media.canRemux(info) || !(long || /^avc/.test(info.video.type))) return false;
-    const audio = await encodeAudio(mixOf(o), (f) => o.onProgress && o.onProgress(Math.min(80, Math.round(f * 80))));
+  /* Liefert true, wenn die Datei gespeichert ist, false, wenn dieser Weg hier nicht geht. */
+  X.videoFast = async (o) => {
+    if (!o.src || !VD.Media || !VD.Transcode) return false;
+    const long = o.dur > (window.VD_CONFIG.game.longSec || 900), prog = [0, 0], M = VD.Media;
+    let info = null; try { info = await M.demux(o.src); } catch { /* Ogg und Unbekanntes: Weg 2 */ }
+    // Kurze Szenen: nur H.264 direkt übernehmen, das spielt jedes Gerät und jeder Messenger. Lange: alles, was sich übernehmen lässt.
+    const copy = !!info && M.canRemux(info) && (long || /^avc/.test(info.video.type));
+    const show = () => o.onProgress && o.onProgress(Math.min(90, Math.floor(copy ? prog[1] * 80 : prog[0] * 72 + prog[1] * 18)));
+    let pic = copy ? { src: o.src, info } : null, audio = null;
+    if (!pic) {
+      // Bild zuerst anstoßen: Geht es hier nicht, war der Ton nicht umsonst (Weg 3 braucht seinen eigenen)
+      const v = VD.Transcode.video({ src: o.src, dur: o.dur, onProgress: (f) => { prog[0] = f; show(); } }), a = encodeAudio(mixOf(o), (f) => { prog[1] = f; show(); }); a.catch(() => {});
+      pic = await v;
+      if (!pic) { if (!info || !M.canRemux(info)) return false; pic = { src: o.src, info }; }                              // z. B. HEVC: lieber unverändert als in Echtzeit
+      audio = await a;
+    } else audio = await encodeAudio(mixOf(o), (f) => { prog[1] = f; show(); });
     if (audio.codec === 'sowt' && !long) return false;
-    let blob = null;
+    let blob = null, full = false;
     for (const open of [fileSink, blobSink]) {
       let sink = null;
       try {
         sink = await open(); if (!sink) continue;
-        const size = await VD.Media.remux({ src: o.src, info, audio, sink, onProgress: (f) => o.onProgress && o.onProgress(Math.min(99, 80 + Math.round(f * 19))) });
+        const size = await M.remux({ src: pic.src, info: pic.info, audio, sink, onProgress: (f) => o.onProgress && o.onProgress(Math.min(99, (copy ? 80 : 90) + Math.round(f * (copy ? 19 : 9)))) });
         blob = await sink.finish(); if (blob.size !== size) throw new Error('size');
         if (audio.codec !== 'sowt') await check(blob, o.dur);
         break;
-      } catch (e) { if (sink && sink.drop) await sink.drop(); blob = null; if (open === blobSink) throw e; console.warn('Zwischendatei geht nicht, nehme den Speicher', e); }
+      } catch (e) {
+        if (sink && sink.drop) await sink.drop(); blob = null; full = full || (e && e.name === 'QuotaExceededError');
+        if (open !== blobSink) { console.warn('Zwischendatei geht nicht, nehme den Speicher', e); continue; }
+        // Platte voll: Der langsame Weg würde Stunden dauern und am Ende genauso scheitern
+        if (full) throw Object.assign(new Error(VD.t('Zu wenig freier Speicherplatz auf diesem Gerät. Mach etwas Platz und versuche es noch einmal.')), { final: true });
+        throw e;
+      }
     }
     X.save(blob, o.name + '.mp4');
     return true;
@@ -257,9 +283,9 @@
   };
 
   X.video = async (o) => {
-    try { if (await X.videoRemux(o)) return; } catch (e) { console.warn('Bilder übernehmen fehlgeschlagen, kodiere neu', e); }
+    let why = ''; try { if (await X.videoFast(o)) return; } catch (e) { if (e && e.final) throw e; why = String((e && (e.message || e.name)) || e).slice(0, 80); console.warn('Schnelles Speichern fehlgeschlagen, kodiere in Echtzeit', e); }
     const long = o.dur > (window.VD_CONFIG.game.longSec || 900);
-    if (long) VD.toast(VD.t('Dieses Videoformat lässt sich nur in Echtzeit speichern. Lass die Seite so lange offen und sichtbar.'), 'warn');
+    if (long) VD.toast(VD.t('Dieses Videoformat lässt sich nur in Echtzeit speichern. Lass die Seite so lange offen und sichtbar.') + (why ? ' (' + why + ')' : ''), 'warn');
     // Eigene Adresse für das Video: Die der Ansicht verschwindet, wenn der Host inzwischen in die Lobby zurückgeht
     const own = o.src ? URL.createObjectURL(o.src) : ''; if (own) o = Object.assign({}, o, { videoUrl: own });
     try { return await reencode(o, long); } finally { if (own) URL.revokeObjectURL(own); }

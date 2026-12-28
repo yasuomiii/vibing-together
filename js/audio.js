@@ -7,9 +7,11 @@
     async ensure() {
       if (!audio.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        audio.ctx = new AC({ latencyHint: 'interactive' });
+        // 'balanced': etwas größerer Puffer. Mit dem kleinsten Puffer hatten langsamere Computer Aussetzer in der Aufnahme
+        audio.ctx = new AC({ latencyHint: 'balanced' });
       }
-      if (audio.ctx.state !== 'running') { try { await audio.ctx.resume(); } catch { /* ignore */ } }
+      // Ohne Lautsprecher oder Kopfhörer meldet sich resume() in Firefox nie zurück: nicht ewig warten
+      if (audio.ctx.state !== 'running') { try { await Promise.race([audio.ctx.resume(), new Promise((r) => setTimeout(r, 2000))]); } catch { /* ignore */ } }
       return audio.ctx;
     },
     fromFloat(f32, sr) {
@@ -132,12 +134,13 @@
   /* ------------------------------ Mikrofon ------------------------------ */
   const WORKLET_SRC = `
 class VdRec extends AudioWorkletProcessor {
-  constructor(){ super(); this.b = new Float32Array(1024); this.n = 0; }
+  constructor(){ super(); this.b = new Float32Array(1024); this.n = 0; this.on = false; }
   process(inputs){
     const ch = inputs[0] && inputs[0][0];
-    if (ch) {
-      for (let i = 0; i < ch.length; i++) {
-        this.b[this.n++] = ch[i];
+    if (ch) this.on = true;
+    if (this.on) {                                   // setzt das Mikro kurz aus, kommt Stille hinein: Die Zeit läuft weiter, nichts rückt zusammen
+      for (let i = 0; i < 128; i++) {
+        this.b[this.n++] = ch ? ch[i] : 0;
         if (this.n === 1024) { this.port.postMessage(this.b); this.b = new Float32Array(1024); this.n = 0; }
       }
     }
@@ -179,42 +182,8 @@ registerProcessor('vd-rec', VdRec);`;
       this.node.connect(this.sink);
       this.src.connect(this.node);
       this.running = true;
-      await this._initDenoise(ctx);
       if (VD.Denoise) VD.Denoise.attach(this);
     }
-    /* Rauschunterdrückung (RNNoise): Mikro -> dn -> Aufnahme. Ausschalten leitet das Mikro direkt zur Aufnahme.
-       Bei einem Fehler läuft alles ohne Unterdrückung weiter (dnReady bleibt false). */
-    async _initDenoise(ctx) {
-      this.dn = null; this.dnReady = false; this.denoise = false; this.dnLatMs = 0;
-      if (!ctx.audioWorklet || !window.WebAssembly || !this.node) return;
-      try {
-        if (!ctx._vdDn) {
-          ctx._vdDn = (async () => {
-            const r = await fetch('vendor/rnnoise/rnnoise.wasm'); if (!r.ok) throw new Error('wasm ' + r.status);
-            const module = await WebAssembly.compile(await r.arrayBuffer());
-            await ctx.audioWorklet.addModule('vendor/rnnoise/denoise-worklet.js');
-            return module;
-          })();
-        }
-        const module = await ctx._vdDn;
-        const dn = new AudioWorkletNode(ctx, 'vd-denoise', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit', processorOptions: { module } });
-        const info = await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('Zeitüberschreitung')), 4000); dn.port.onmessage = (e) => { clearTimeout(t); res(e.data); }; });
-        if (!info || !info.ready) throw new Error('RNNoise startet nicht');
-        dn.connect(this.node);
-        this.dn = dn; this.dnReady = true; this.dnLatMs = Math.round(info.latency * 1000);
-      } catch (err) { console.warn('Rauschunterdrückung nicht verfügbar', err); this.dn = null; this.dnReady = false; }
-    }
-    /* Ein- und ausschalten, auch während das Mikro läuft (zwischen den Aufnahmen) */
-    setDenoise(on) {
-      if (!this.dnReady || !this.src) return false;
-      on = !!on;
-      try { this.src.disconnect(); } catch { /* ignore */ }
-      try { this.src.connect(on ? this.dn : this.node); } catch { try { this.src.connect(this.node); } catch { /* ignore */ } on = false; }
-      this.denoise = on;
-      return on;
-    }
-    /* zusätzliche Verzögerung der Rauschunterdrückung in ms (0, wenn aus) */
-    get extraLatencyMs() { return this.denoise ? this.dnLatMs : 0; }
     _push(f) {
       this.chunks.push(f); this.len += f.length;
       let pk = 0;
@@ -246,7 +215,7 @@ registerProcessor('vd-rec', VdRec);`;
       this.running = false;
       if (VD.Denoise) VD.Denoise.detach(this);
       try { this.stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
-      [this.src, this.node, this.dn, this.sink].forEach((n) => { try { n && n.disconnect(); } catch { /* ignore */ } });
+      [this.src, this.node, this.sink].forEach((n) => { try { n && n.disconnect(); } catch { /* ignore */ } });
     }
   };
 })();

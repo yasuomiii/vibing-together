@@ -1,0 +1,6 @@
+aac.js: AAC-LC encoder (WebAssembly build of FFmpeg's encoder), taken from the npm package @mediabunny/aac-encoder 1.66.8
+(file dist/modules/build/aac.js; only the export line was changed so that it loads as an ES module).
+Copyright (c) 2026-present, Vanilagy and contributors. License: MPL-2.0 (LICENSE-MPL.txt).
+Contains FFmpeg code, LGPL 2.1 or later (COPYING.LGPLv2.1.txt).
+Source code and build instructions: https://github.com/Vanilagy/mediabunny (packages/aac-encoder), https://github.com/FFmpeg/FFmpeg
+aac-worker.js belongs to Vibing Together.

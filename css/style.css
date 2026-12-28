@@ -1270,3 +1270,20 @@ button.pack-a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3p
 }
 /* Schmales Handy im Spiel: vier Knöpfe in der Kopfzeile, der Schriftzug macht Platz (sonst ragt der letzte Knopf heraus) */
 @media (max-width: 480px) { body.playing .h-top .brand { display: none; } body.playing .h-top .room-chip { margin-right: auto; } }
+
+/* ===== Ergebnis: Rollen ausblenden, Tipp auf das Bild; Rollen von Fehlenden ===== */
+.premiere.nocast .pr-cast { display: none; }
+.premiere.nocast .dub-screen.big { max-height: none; }
+body:has(.premiere.nocast) .h-strip { display: none; }
+.pc-s { text-align: center; }
+.cast-eye { display: inline-flex; align-items: center; gap: .5rem; }
+.eye-i { display: inline-flex; }
+.premiere .sv { cursor: pointer; }
+.sv-hint { position: absolute; top: 50%; left: 50%; padding: .45rem 1rem; border-radius: 99px; background: rgba(0, 0, 0, .6); color: #fff; font-weight: 800; font-size: 1.2rem; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; }
+.sv-hint.on { animation: sv-hint .8s ease-out; }
+@keyframes sv-hint { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+.keep-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .6rem 0; }
+.keep-who { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
+.keep-who b { overflow-wrap: anywhere; }
+.keep-sel { min-height: 44px; max-width: 100%; padding: .4em .8em; border-radius: 14px; background: var(--surface); color: var(--tx); border: 2px solid var(--line); font-weight: 700; }
+.pv-kept { text-align: center; }

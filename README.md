@@ -13,7 +13,7 @@ A browser party game for dubbing movie scenes together, based on the principle o
    - **My take**: your take together with the muted scene.
    - **Next / ◀**: next or previous line.
 5. When everyone is done, the main screen plays the **complete scene with your voices**. Watch it as often as you like, then return to the lobby.
-6. The premiere starts for everyone at the same time. The host can replay it for everyone with "Watch again"; with the small orange button, the host can also watch it on their own screen only. Every player can save the result as a video (MP4) or just the audio (WAV).
+6. The premiere starts for everyone at the same time. The host can pause and jump (progress bar, arrow keys, or a tap on the left, middle or right part of the picture) for everyone at the same time, hide the list of voiced roles to make the picture bigger, and replay it with "Watch again"; with the small orange button, the host can also watch it on their own screen only. Every player can save the result as a video (MP4) or just the audio (WAV).
 
 More players than characters: the lines are split among all players. Fewer players: one player speaks several characters.
 
@@ -62,11 +62,11 @@ Phones need **HTTPS** for the microphone. The easiest way: upload this folder to
 
 Vibing Together itself is licensed under the **PolyForm Noncommercial License 1.0.0** (see `LICENSE`): using, modifying and sharing is allowed for noncommercial purposes, meaning private use, with friends, for learning, or for hobby projects. Commercial use (selling, advertising or payment models, integration into a commercial product) is not allowed without the author's permission. The license text and copyright notice must be retained in copies. The bundled libraries have their own licenses:
 
-Fonts Fredoka and Nunito (SIL Open Font License 1.1, license texts in `fonts/`), PeerJS (MIT), JSZip (MIT), qrcode-generator (MIT), ogv.js (MIT, licenses in `vendor/ogv`), mp4-muxer (MIT, `vendor/mp4-muxer.LICENSE`), RNNoise (BSD-3, see below), Transformers.js (Apache 2.0) and ONNX Runtime Web (MIT, `vendor/transformers`), Whisper models by OpenAI (MIT, downloaded from Hugging Face). Pack contents belong to their creators; only use material you have the rights to. Independent fan project.
+Fonts Fredoka and Nunito (SIL Open Font License 1.1, license texts in `fonts/`), PeerJS (MIT), JSZip (MIT), qrcode-generator (MIT), ogv.js (MIT, licenses in `vendor/ogv`), mp4-muxer (MIT, `vendor/mp4-muxer.LICENSE`), @mediabunny/aac-encoder (MPL-2.0, contains FFmpeg code under LGPL-2.1; see `vendor/aac/NOTICE.txt`), RNNoise (BSD-3, see below), Transformers.js (Apache 2.0) and ONNX Runtime Web (MIT, `vendor/transformers`), Whisper models by OpenAI (MIT, downloaded from Hugging Face). Pack contents belong to their creators; only use material you have the rights to. Independent fan project.
 
 ## Noise suppression
 
-Background noise filtering uses RNNoise (BSD-3, Xiph/Mozilla) as WebAssembly in `vendor/rnnoise/`. It is on by default; each player can turn it on or off themselves in the lobby and in the game (applies per device). Licenses: `vendor/rnnoise/NOTICE.txt`.
+Background noise filtering uses RNNoise (BSD-3, Xiph/Mozilla) as WebAssembly in `vendor/rnnoise/`. The microphone is always recorded untouched; the filter runs after the recording and leaves part of the original in, so quiet syllables are not cut off. It is on by default; each player can turn it on or off themselves in the lobby and in the game (applies per device). Licenses: `vendor/rnnoise/NOTICE.txt`.
 
 ## Glass buttons
 
@@ -122,7 +122,7 @@ Music plays on the start page, the join screen and in the lobby (host and player
 Vibing Together can be installed on phones and PCs and the page itself starts offline (`manifest.webmanifest`, `sw.js`, `icons/`). Playing together still needs internet (WebRTC).
 
 - **Chrome/Edge/Android:** an "App installieren" button appears on the home page. **iPhone/iPad (Safari):** Share → Add to Home Screen (a hint is shown). The button/hint is hidden when already installed.
-- **Caching:** app files are precached; big files (`vendor/ogv`, `vendor/transformers`, `vendor/rnnoise/rnnoise.wasm`, `audio/music/`) are cached on first use. Other origins (PeerJS server, STUN/TURN, translation, Hugging Face) are never cached.
+- **Caching:** app files are precached; big files (`vendor/ogv`, `vendor/transformers`, `vendor/aac`, `vendor/rnnoise/rnnoise.wasm`, `audio/music/`) are cached on first use. Other origins (PeerJS server, STUN/TURN, translation, Hugging Face) are never cached.
 - **Updates:** a new version shows "Neue Version verfügbar – Neu laden" at the bottom; it never reloads by itself.
 - **IMPORTANT:** raise `VERSION` at the top of `sw.js` on **every** file change, and add new files to `APP_FILES`. Otherwise users keep the old files.
 - **Storage:** Chrome/Edge installed apps share localStorage/IndexedDB with the browser profile. On iPhone the home-screen app has its own storage (packs and settings are not shared with Safari).
@@ -133,7 +133,8 @@ Vibing Together can be installed on phones and PCs and the page itself starts of
 - **Size:** one video may have up to 1300 MB (`limits.maxVideoBytes`), a pack ZIP up to 2600 MB. Use Chrome or Edge on a computer as host and keep about 6 GB of disk space free. Phones only get videos up to 100 MB; for larger ones they show the still image of each line while recording, and the result plays on the host's screen.
 - **Long scenes** (over 15 minutes, `game.longSec`) are streamed: `VD.Media` (demuxing, audio decoding, MP4 writing), `VD.Zip`, `VD.MixSource` and `VD.LongPlayer`. The movie's own sound must be readable by the browser (AAC, MP3, Opus, Vorbis; not AC-3/DTS). Otherwise load a separate voice track in the pack maker.
 - **Saved progress** (`js/saves.js`, IndexedDB `vibingtogether-saves`, only on the host's device): takes are stored as they arrive. "Save & quit" keeps the round; the lobby lists it under "Saved progress". Lines go back to the same device or the same name; roles of missing players go to whoever has the least left.
-- **Export** (`js/export.js`): 1. copy the pictures and replace the sound (`videoRemux`), 2. re-encode in real time (WebCodecs), 3. screen recording (MediaRecorder).
+- **Export** (`js/export.js`): 1. H.264 in MP4 or MKV, and any long movie whose pictures fit into an MP4: copy the pictures and replace the sound. 2. Everything else (Ogg packs, WebM …): convert as fast as the computer can with WebCodecs (`js/transcode.js`), also in a hidden tab. 3. Real-time re-encoding or screen recording, only for browsers too old for 1 and 2. Browsers without an AAC encoder (Firefox, Zen) use `vendor/aac` in several workers.
+- **Saved games:** roles of missing players are kept for them (or given to someone else) when the host continues; whoever joins later with the same name gets the role back, even in the middle of a round. "As a file" writes a ZIP (`stand.json` and `takes/`), which is loaded like a dub pack. The dub pack itself is not included.
 
 ## Reconnecting (phone drops out, reload)
 
@@ -185,7 +186,7 @@ Pure HTML/CSS/JavaScript with no build step: change files, reload the page. All 
 | `js/player.js` | View and flow on the phone (or on the host PC as a player): original, recording, take, submission |
 | `js/net.js` | Connection (PeerJS/WebRTC), chunked file transfer |
 | `js/audio.js`, `analysis.js`, `denoise.js` | Microphone, playback, volume leveling, noise suppression |
-| `js/video.js`, `export.js`, `vcache.js` | Video (including the ogv.js fallback), export as MP4/WebM/WAV, video cache on the phone |
+| `js/video.js`, `export.js`, `transcode.js`, `vcache.js` | Video (including the ogv.js fallback), export as MP4/WebM/WAV, fast conversion, video cache on the phone |
 | `js/packs.js` | Import and storage of dub packs |
 | `js/maker.js`, `js/subtitles.js`, `js/whisper-worker.js` | Dub pack creator, subtitle creator and the Whisper web worker |
 | `js/translate.js` | Subtitle translation (MyMemory) |

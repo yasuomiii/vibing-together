@@ -1,5 +1,6 @@
 /* Lange Szenen (ab config.js game.longSec, z. B. ein ganzer Film): Ton wird erst beim Abspielen Stück für Stück gerechnet.
    - VD.MixSource   Tonspur aus Hintergrund + einzelnen Stücken (Aufnahmen oder Originalzeilen); read(von, anzahl)
+   - VD.ScenePlayer dasselbe für kurze Szenen (fertiger Ton im Speicher, gemeinsamer Start auf allen Geräten)
    - VD.LongPlayer  Video und MixSource gemeinsam abspielen, anhalten und springen */
 (function () {
   const VD = (window.VD = window.VD || {});
@@ -93,6 +94,33 @@
     destroy() { this._halt(); this.playing = false; if (this.gain) { this.gain.disconnect(); this.gain = null; } this.o.onChange = this.o.onEnd = null; }
   };
 
+  /* Kurze Szene: gleiche Bedienung wie LongPlayer, der Ton liegt aber fertig im Speicher.
+     o: { video, buf (AudioBuffer), onChange(), onEnd() }. play(von, inMs): inMs = gemeinsamer Start auf allen Geräten in so vielen Millisekunden */
+  VD.ScenePlayer = class {
+    constructor(o) { this.o = o; this.dur = o.buf.duration; this.at = 0; this.base = 0; this.playing = false; this.token = 0; this.h = null; this.sync = null; }
+    get pos() { return this.playing && this.h ? Math.min(this.dur, this.base + this.h.elapsed()) : this.at; }
+    _change() { if (this.o.onChange) this.o.onChange(); }
+    _halt() { this.token++; if (this.sync) { this.sync.stop(); this.sync = null; } if (this.h) { this.h.stop(); this.h = null; } if (this.o.video) { try { this.o.video.pause(); } catch { /* ignore */ } } }
+    async play(from, inMs) {
+      let at = VD.clamp(from != null ? from : this.pos, 0, this.dur); if (at > this.dur - 0.1) at = 0;
+      this._halt(); const my = this.token, v = this.o.video, alive = () => my === this.token; this.at = at; this.playing = true; this._change();
+      const make = (off, delay) => { const o = Math.min(at + off, this.dur - 0.01); this.base = o; return (this.h = VD.audio.play(this.o.buf, { gain: 0.95, delay, offset: o })); };
+      if (v) {
+        try { const s = await VD.Video.syncPlay(v, at, make, inMs != null ? { inMs, alive } : { alive }); if (!alive()) { if (s) s.stop(); return; } this.sync = s; }
+        catch (e) { console.warn('Video startet nicht', e); if (!alive()) return; }
+      }
+      if (!this.h) make(0, inMs != null ? Math.max(0.02, inMs / 1000) : 0.02);
+      this.h.done.then(() => { if (!alive()) return; this._halt(); this.at = this.dur; this.playing = false; this._change(); if (this.o.onEnd) this.o.onEnd(); });
+    }
+    pause(at) { this.at = at != null ? VD.clamp(at, 0, this.dur) : this.pos; this._halt(); this.playing = false; this._change(); if (at != null && this.o.video) VD.Video.seek(this.o.video, this.at); }
+    toggle() { if (this.playing) this.pause(); else this.play(); }
+    seek(t) { if (this.playing) return this.play(t); this.pause(t); }
+    destroy() { this._halt(); this.playing = false; this.o.onChange = this.o.onEnd = null; }
+  };
+
+  /* So weit springen Pfeiltasten und Tipps auf das Bild */
+  VD.seekStep = (p) => (p.dur < 180 ? 5 : 10);
+
   /* Bedienleiste (gleiche Bausteine wie die Pack-Vorschau): Abspielen/Pause, Balken zum Springen, Zeit */
   const fmt = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, z = (n) => String(n).padStart(2, '0'); return (h ? h + ':' + z(m) : m) + ':' + z(s % 60); };
   VD.fmtTime = fmt;
@@ -113,7 +141,7 @@
     track.addEventListener('pointermove', (e) => { if (drag != null) { drag = at(e); draw(); } });
     const up = (e) => { if (drag == null) return; const t = e.type === 'pointercancel' ? null : at(e); drag = null; if (t != null && get()) get().seek(t); draw(); };
     track.addEventListener('pointerup', up); track.addEventListener('pointercancel', up);
-    track.addEventListener('keydown', (e) => { const s = { ArrowLeft: -10, ArrowRight: 10, PageDown: -300, PageUp: 300 }[e.key], p = get(); if (s && p) { e.preventDefault(); p.seek(p.pos + s); } });
+    track.addEventListener('keydown', (e) => { const p = get(), k = p ? VD.seekStep(p) : 10, s = { ArrowLeft: -k, ArrowRight: k, PageDown: -30 * k, PageUp: 30 * k }[e.key]; if (s && p) { e.preventDefault(); p.seek(p.pos + s); } });
     const el = h('div', { class: 'pv-ctl' }, btn, track, time);
     return { el, sync: loop };
   };

@@ -2,6 +2,27 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28
+
+### Added
+- **Premiere controls for every scene.** Pause, progress bar, arrow keys, and tapping the picture (left: back, middle: pause, right: forward). In short scenes all devices pause and jump together.
+- **Hide voiced roles** (eye button next to "Watch again"): the picture gets bigger. The frame now matches the shape of the video.
+- **Several preferred roles** per player.
+- **Roles of missing players are kept.** When continuing a saved game, the host chooses per missing player: keep the role (default) or hand it over. Whoever joins later with the same name continues there, even in the middle of a round.
+- **Saved game as a file** ("As a file" in the lobby); it is loaded like a dub pack.
+
+### Changed
+- **One character at a time.** Each player records all lines of one character before the next one starts.
+- **Voice effects** are available from the start; every round begins with "None".
+- **Saving as video is much faster** for formats that used to be converted in real time (Ogg packs, short WebM, MKV content): about 4 to 14 times real time in tests, and it goes on in a hidden tab. New: `js/transcode.js`.
+- **Firefox and browsers based on it** save MP4 with AAC sound (`vendor/aac`), which every player can open.
+
+### Fixed
+- **Choppy recordings.** The noise filter ran live while recording and swallowed quiet or whispered syllables. It now runs afterwards on the untouched recording and keeps part of the original. Larger audio buffer, no cut-off line endings on slow devices, and a hint if the device was overloaded.
+- Saving a movie fell back to real time when the final check of the file took longer than 30 seconds, or when temporary storage failed.
+- A long, steady scream was reported as "heard almost nothing".
+- Key P did nothing right after clicking a button. Hosts without speakers got stuck in Firefox while the room was created.
+
 ## 2026-12-27
 
 ### Added

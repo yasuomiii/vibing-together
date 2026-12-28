@@ -107,17 +107,21 @@
       // Gemeinsamer Start: Der Ton beginnt zum vereinbarten Zeitpunkt T (hörbar, also abzüglich der Geräte-Latenz),
       // das Video wird vorher bereitgestellt und kurz davor gestartet. Der Gleichlauf-Check holt den Rest nach.
       const T = performance.now() + opt.inMs;
-      await V.seek(v, from);
+      await V.seek(v, from); if (opt.alive && !opt.alive()) return null;      // inzwischen angehalten oder woanders hingesprungen
       const wait = T - performance.now() - 40;
       if (wait > 0) await sleep(wait);
+      if (opt.alive && !opt.alive()) return null;
       const p = v.play(); if (p && p.catch) p.catch(() => {});
       const delay = Math.max(0.005, (T - performance.now()) / 1000 - outLat);
-      handle = makeAudio ? makeAudio(0, delay) : null;
+      off = Math.max(0, (performance.now() - T) / 1000);                       // Springen dauerte länger als der Vorlauf: entsprechend später einsteigen
+      handle = makeAudio ? makeAudio(off, delay) : null;
       firstCheck = 0.3;
     } else {
-      await V.seek(v, from); await v.play();
+      await V.seek(v, from); if (opt.alive && !opt.alive()) return null;
+      await v.play();
       const t0 = performance.now();
       while (performance.now() - t0 < 900 && v.currentTime < from + 0.03) await sleep(8);
+      if (opt.alive && !opt.alive()) return null;
       vt0 = v.currentTime;
       const delay = 0.03;
       off = Math.max(0, vt0 - from) + delay + outLat;

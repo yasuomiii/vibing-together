@@ -59,20 +59,20 @@
           h('h2', { id: 'help-t', text: t('So funktioniert Vibing Together') }),
           sec(t('Worum geht es?'), p(t('Ihr seht eine kurze Filmszene ohne Originalton und sprecht die Rollen selbst. Am Ende hört ihr die Szene gemeinsam mit euren Stimmen.'))),
           sec(t('So kommt ihr ins Spiel'), p(t('Ein Gerät ist der Host: „Raum erstellen“ zeigt die Szene auf seinem Bildschirm. Alle anderen geben den 4-stelligen Raum-Code ein oder scannen den QR-Code und tippen auf „Beitreten“.'))),
-          sec(t('In der Lobby'), p(t('Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine Wunschrolle aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.'))),
+          sec(t('In der Lobby'), p(t('Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.'))),
           sec(t('Aufnehmen'),
             row(pill(t('Original')), t('Original'), t('Spielt die Originalzeile ab, damit du Ton und Tempo hörst.')),
             row(pill(t('Aufnahme')), t('Aufnahme'), t('Startet die Aufnahme. Tippe noch einmal, um sie zu beenden.')),
             row(pill(t('Mein Take')), t('Mein Take'), t('Spielt deine eigene Aufnahme ab. Nicht zufrieden? Nimm die Zeile einfach noch einmal auf.')),
             row(pill('◀ ▶'), t('Weiter / Fertig'), t('Geht zur nächsten Zeile, bei der letzten heißt der Knopf „Fertig“. Mit ◀ gehst du eine Zeile zurück.')),
-            row(pill('✦'), t('Stimmeffekt'), t('Optional: verändert deine Stimme, zum Beispiel tiefer. Du schaltest ihn in den Einstellungen ein. Jede neue Runde beginnt wieder ohne Effekt.'))),
+            row(pill('✦'), t('Stimmeffekt'), t('Optional: verändert deine Stimme, zum Beispiel tiefer. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.'))),
           sec(t('Die Symbole oben'),
             row(ico('', '☀'), t('Helles oder dunkles Design'), t('Wechselt zwischen hellem und dunklem Design.')),
             row(ico('', gear), t('Einstellungen'), t('Auto-Sync, Countdown, Untertitel, Stimmeffekte, Musik und – in der Lobby – die Sprache.')),
             row(ico('dn-icon', '≋'), t('Hintergrundgeräusche filtern'), t('Filtert Hintergrundgeräusche aus deinem Mikrofon, zum Beispiel Lüfter oder Straße. Ist der Knopf abgeblendet, ist der Filter aus. Während einer Aufnahme lässt er sich nicht umschalten.')),
             row(ico('', '⛶'), t('Vollbild'), t('Vollbild an und aus.')),
             row(ico('', VD.lang.toUpperCase()), t('Sprache'), t('Sprache. Auf der Startseite und in der Lobby jederzeit, während des Spiels nicht.'))),
-          sec(t('Das Ergebnis'), p(t('Danach läuft die Szene mit allen Stimmen. „Nochmal ansehen“ (Taste P) spielt sie noch einmal ab, „Als Video speichern“ lädt sie herunter.'))),
+          sec(t('Das Ergebnis'), p(t('Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.'))),
           h('div', { class: 'modal-btns' }, h('button', { class: 'btn primary', type: 'button', onclick: close }, t('Schließen')))));
       document.addEventListener('keydown', onKey);
       document.body.append(box);

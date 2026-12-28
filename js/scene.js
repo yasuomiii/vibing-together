@@ -89,12 +89,19 @@
   };
 
   /* Zeilen fair auf Spieler verteilen. mode: 'random' | 'order'
-     0. Wunschrollen (p.wish) bekommt der Spieler sicher. Wünschen sich mehrere denselben Charakter, teilen sie ihn.
+     0. Wunschrollen (p.wishes, beliebig viele) bekommt der Spieler sicher. Wünschen sich mehrere denselben Charakter, teilen sie ihn.
      1. Die übrigen Charaktere werden ganz verteilt (größte zuerst an den, der bisher am wenigsten hat).
         Ist das fair, bleibt jeder Charakter bei einer Stimme.
      2. Sonst werden Charaktere in zusammenhängende Stücke geteilt, bis alle gleich viele Zeilen haben (höchstens eine Zeile Unterschied).
      Wer schon durch seinen Wunsch mehr hat, bekommt nichts dazu. Bei 'order' bekommt der erste Spieler (der Host) die größte Rolle.
      Mehr Spieler als Zeilen: der Rest schaut zu. */
+  /* Reihenfolge beim Aufnehmen: erst alle Zeilen eines Charakters, dann der nächste. Die Charaktere kommen in der Reihenfolge ihres ersten Auftritts. */
+  Scene.byRole = (scene, idx) => {
+    const first = new Map(); idx.slice().sort((a, b) => a - b).forEach((i) => { const c = scene.lines[i].char; if (!first.has(c)) first.set(c, i); });
+    return idx.slice().sort((a, b) => first.get(scene.lines[a].char) - first.get(scene.lines[b].char) || a - b);
+  };
+  const ordered = (scene, p) => { p.assign.lineIdx = Scene.byRole(scene, p.assign.lineIdx); p.assign.chars = [...new Set(p.assign.lineIdx.map((i) => scene.lines[i].char))]; };
+
   Scene.assign = function (scene, recs, mode, useWishes) {
     const players = mode === 'order' ? recs.slice() : VD.shuffle(recs);
     if (!players.length) return players;
@@ -110,13 +117,16 @@
     //    zu wenig übrig bliebe, wird bei den größten Wunsch-Rollen etwas abgezogen (die Zeilen gehen an die anderen).
     const total = chars.reduce((s, c) => s + byChar.get(c).length, 0);
     const wished = new Map();
-    if (useWishes !== false && mode !== 'order') players.forEach((p) => { if (p.wish && chars.includes(p.wish)) { if (!wished.has(p.wish)) wished.set(p.wish, []); wished.get(p.wish).push(p); } });
+    if (useWishes !== false && mode !== 'order') players.forEach((p) => new Set(p.wishes || []).forEach((c) => { if (chars.includes(c)) { if (!wished.has(c)) wished.set(c, []); wished.get(c).push(p); } }));
     const want = [];                                          // [Spieler, Charakter, Zeilen laut Wunsch]
     wished.forEach((ps, c) => { const n = byChar.get(c).length; ps.forEach((p, j) => want.push([p, c, Math.floor(n / ps.length) + (j < n % ps.length ? 1 : 0)])); });
-    const served = want.filter((w) => w[2] > 0).length;      // Wunsch-Spieler, die wirklich Zeilen ihrer Rolle bekommen
+    const served = new Set(want.filter((w) => w[2] > 0).map((w) => w[0])).size;      // Wunsch-Spieler, die wirklich Zeilen ihrer Rolle bekommen
     const room = total - (players.length - served);   // mindestens eine Zeile bleibt für jeden ohne Wunsch übrig
     let cap = Math.max(0, ...want.map((w) => w[2]));
     while (cap > 1 && want.reduce((s, w) => s + Math.min(w[2], cap), 0) > room) cap--;
+    // Sehr viele Wünsche bei wenigen Zeilen: Wer mehrere hat, gibt den letzten ab, damit für jeden etwas übrig bleibt
+    const count = (p) => want.filter((w) => w[0] === p && w[2] > 0).length;
+    while (want.reduce((s, w) => s + Math.min(w[2], cap), 0) > room) { const w = want.filter((x) => x[2] > 0 && count(x[0]) > 1).sort((x, y) => count(y[0]) - count(x[0])).pop(); if (!w) break; w[2] = 0; }
     const avail = new Map();                                  // Zeilen, die noch zu verteilen sind, je Charakter
     const plan = [];                                          // [Spieler, Charakter, Zeilen]
     chars.forEach((c) => {
@@ -128,12 +138,12 @@
     });
     // Gleich viele Charaktere wie Spieler und mindestens ein Wunsch: jeder bekommt genau einen ganzen Charakter
     // (Wunsch-Charakter oder einen der übrigen), ohne Aufteilen. Bei doppelten Wünschen gilt die normale Verteilung.
-    if (wished.size && chars.length === players.length && [...wished.values()].every((ps) => ps.length === 1)) {
+    if (wished.size && chars.length === players.length && [...wished.values()].every((ps) => ps.length === 1) && wished.size === served) {
       players.forEach((p) => { p.assign = { chars: [], lineIdx: [] }; });
       wished.forEach((ps, c) => give(ps[0], c, byChar.get(c)));
       const free = players.filter((p) => !p.assign.chars.length);
       chars.filter((c) => !wished.has(c)).forEach((c, i) => give(free[i], c, byChar.get(c)));
-      players.forEach((p) => p.assign.lineIdx.sort((x, y) => x - y));
+      players.forEach((p) => ordered(scene, p));
       return players;
     }
     const start = () => {
@@ -176,31 +186,41 @@
         }
       }
     }
-    players.forEach((p) => p.assign.lineIdx.sort((x, y) => x - y));
+    players.forEach((p) => ordered(scene, p));
     return players;
   };
 
-  /* Gespeicherten Stand fortsetzen: Jeder bekommt wieder seine Zeilen (gleiches Gerät, sonst gleicher Name). Rollen von Leuten, die heute
-     fehlen, gehen an die, die am wenigsten offen haben; wer neu dabei ist, übernimmt offene Zeilen vom am stärksten Belasteten. */
-  Scene.assignSaved = function (scene, recs, groups, done) {
-    const total = scene.lines.length, used = new Set(), free = new Set(recs), get = new Map(recs.map((p) => [p, []]));
+  /* Wem gehört welche Rolle eines gespeicherten Stands? Gleiches Gerät, sonst gleicher Name. rest: Rollen von Leuten, die gerade fehlen */
+  const norm = (x) => String(x || '').trim().toLowerCase();
+  Scene.sameName = (g, p) => !g.local && !p.isLocal && norm(g.name) === norm(p.name);
+  Scene.matchGroups = function (recs, groups) {
+    const free = new Set(recs), who = new Map(); let rest = groups.slice();
+    for (const same of [(g, p) => g.pid === p.pid, (g, p) => !!g.local && !!p.isLocal, Scene.sameName])
+      rest = rest.filter((g) => { const p = [...free].find((x) => same(g, x)); if (p) { free.delete(p); who.set(g, p); } return !p; });
+    return { who, rest, free };
+  };
+
+  /* Gespeicherten Stand fortsetzen: Jeder bekommt wieder seine Zeilen. Rollen von Leuten, die heute fehlen, bleiben für sie aufgehoben,
+     außer der Host gibt sie jemandem (give: Map Gruppe -> pid). Fehlt niemand, übernimmt ein neuer Spieler offene Zeilen vom am stärksten Belasteten.
+     Liefert die aufgehobenen Rollen. */
+  Scene.assignSaved = function (scene, recs, groups, done, give) {
+    const total = scene.lines.length, used = new Set(), get = new Map(recs.map((p) => [p, []])), away = [];
     const open = (p) => get.get(p).filter((i) => !done.has(i)).length;
-    const least = (list) => list.reduce((m, p) => (open(p) < open(m) ? p : m));
-    let rest = groups.map((g) => ({ g, idx: (g.lineIdx || []).filter((i) => Number.isInteger(i) && i >= 0 && i < total && !used.has(i) && used.add(i)) }));
-    const give = (r, p) => { get.get(p).push(...r.idx); free.delete(p); };
-    const name = (x) => String(x || '').trim().toLowerCase();
-    for (const same of [(g, p) => g.pid === p.pid, (g, p) => !!g.local && !!p.isLocal, (g, p) => !g.local && !p.isLocal && name(g.name) === name(p.name)])
-      rest = rest.filter((r) => { const p = [...free].find((x) => same(r.g, x)); if (p) give(r, p); return !p; });
-    const lost = scene.lines.map((l) => l.idx).filter((i) => !used.has(i)); if (lost.length) rest.push({ g: {}, idx: lost });
-    rest.forEach((r) => give(r, least(free.size ? [...free] : recs)));
-    for (const p of free) {
+    const { who, free } = Scene.matchGroups(recs, groups);
+    for (const g of groups) {
+      const idx = (g.lineIdx || []).filter((i) => Number.isInteger(i) && i >= 0 && i < total && !used.has(i) && used.add(i)), to = give && give.get(g), p = who.get(g) || (to && recs.find((x) => x.pid === to));
+      if (p) { get.get(p).push(...idx); free.delete(p); } else if (idx.length) away.push(Object.assign({}, g, { lineIdx: idx }));
+    }
+    const lost = scene.lines.map((l) => l.idx).filter((i) => !used.has(i));
+    if (lost.length) { const p = recs.reduce((m, q) => (open(q) < open(m) ? q : m)); get.get(p).push(...lost); free.delete(p); }
+    if (!away.some((g) => g.lineIdx.some((i) => !done.has(i)))) for (const p of free) {
       const from = recs.reduce((m, q) => (open(q) > open(m) ? q : m)), mine = get.get(from), todo = mine.filter((i) => !done.has(i)).sort((a, b) => a - b); if (todo.length < 2) break;
       const by = new Map(); todo.forEach((i) => { const c = scene.lines[i].char; if (!by.has(c)) by.set(c, []); by.get(c).push(i); });
       const move = new Set(by.size > 1 ? [...by.values()].sort((a, b) => Math.abs(a.length - todo.length / 2) - Math.abs(b.length - todo.length / 2))[0] : todo.slice(Math.ceil(todo.length / 2)));
       get.set(from, mine.filter((i) => !move.has(i))); get.set(p, [...move]);
     }
-    recs.forEach((p) => { const idx = get.get(p).sort((a, b) => a - b); p.assign = { chars: [...new Set(idx.map((i) => scene.lines[i].char))], lineIdx: idx }; });
-    return recs;
+    recs.forEach((p) => { p.assign = { chars: [], lineIdx: get.get(p) }; ordered(scene, p); });
+    return away;
   };
 
   /* Hüllkurve der Originalstimme einer Zeile über die Zeitachse s0..s1 (0..100), für die Wellenform am Handy */

@@ -58,10 +58,10 @@
     if (db.length < 3) return { data: y, gainDb: 0, levelDb: -120, silent: true, noiseDb: -120 };
     const noise = A.percentile(db, 0.2);
     const maxDb = A.percentile(db, 0.98);
-    const thr = Math.max(noise + 8, maxDb - 35, -62);
+    const thr = Math.min(maxDb - 3, Math.max(noise + 8, maxDb - 35, -62));
     let pow = 0, cnt = 0;
     for (let i = 0; i < db.length; i++) if (db[i] > thr) { pow += Math.pow(10, db[i] / 10); cnt++; }
-    const silent = cnt < 3 || maxDb < -58 || maxDb - noise < 8;
+    const silent = cnt < 3 || maxDb < -58 || (maxDb - noise < 8 && maxDb < -38);   // laut und gleichmäßig ist kein Rauschen, sondern z. B. ein langer Schrei
     if (silent) return { data: y, gainDb: 0, levelDb: maxDb, silent: true, noiseDb: noise };
     const level = 10 * log10(pow / cnt);
     const gainDb = clamp(o.targetDb - level, o.minGainDb, o.maxGainDb);
