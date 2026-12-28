@@ -74,7 +74,7 @@
       const base = Math.floor(this.at * sr), head = this.src.read(base, 8 * sr);
       if (v) { try { await VD.Video.seek(v, this.at, 8000); if (my !== this.token) return; await v.play(); const w = performance.now(); while (performance.now() - w < 2500 && v.currentTime < this.at + 0.03 && !v.ended) await VD.sleep(15); } catch (e) { console.warn('Video startet nicht', e); } }
       const x = await head; if (my !== this.token) return;
-      const lat = ctx.outputLatency || 0, live = v && !v.ended && v.currentTime >= this.at && v.currentTime < this.at + 6;   // Ton dort einsetzen, wo das Bild gerade ist
+      const lat = VD.audio.latency(), live = v && !v.ended && v.currentTime >= this.at && v.currentTime < this.at + 6;   // Ton dort einsetzen, wo das Bild gerade ist
       const p = Math.min(this.dur - 0.05, live ? v.currentTime + 0.1 + lat : this.at), k = Math.max(0, Math.min(x.length, Math.round(p * sr) - base));
       this.s = stream(this.src, p, ctx.currentTime + 0.1, x.subarray(k), this.gain, () => { if (my !== this.token) return; this._halt(); this.at = this.dur; this.playing = false; this._change(); if (this.o.onEnd) this.o.onEnd(); });
       this.loading = false; this._change();

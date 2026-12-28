@@ -2,6 +2,23 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (12)
+
+### Added
+- Dub pack creator: separate voices and background directly in the browser (on computers, videos up to 15 minutes).
+- Voice effect window: a button that sets the pitch back to normal.
+
+### Changed
+- The video of the selected pack is sent to the players while they are still in the lobby, so a round starts faster.
+- Role assignment "Random": characters nobody asked for are shared out evenly by lines among the players who chose "Surprise me".
+- Clearer text for the role assignment "Fair".
+- Tutorial: new pictures of the lobby.
+
+### Fixed
+- Playback on devices that report a wrong sound delay or whose sound output is stuck.
+- Voice effect window: no more scrollbar at the bottom.
+- Dub pack creator: several texts were always shown in German.
+
 ## 2026-12-28 (11)
 
 ### Added

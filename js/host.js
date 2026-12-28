@@ -8,6 +8,7 @@
   const END = { end: true };
   const Scene = VD.Scene;
 
+  const videoKey = (pk) => pk.id + ':' + (pk.video ? pk.video.size : 0);   // daran erkennt ein Gerät ein Video wieder
   const thumbs = new WeakMap();   // Pack -> kleines Bild
   const DEFAULTS = { assign: 'random', wishes: true, effects: true };
   // Für Spieler ohne Zeilen in dieser Runde (mehr Spieler als Zeilen oder Szene nicht geladen).
@@ -118,6 +119,7 @@
           if (this.scene && p.assign && !p.assetsSent) { p.assetsSent = true; this.sendAssets(p, !!m.video, !!m.cached); }
           else if (this.scene && !p.assign && p.watchSent === this.scene.id && !p.assetsSent) { p.assetsSent = true; this.sendWatchAssets(p, !!m.video, !!m.cached); }
           break;
+        case 'pre_caps': this.onPreCaps(p, m); break;
         case 'loaded': if (this.scene && p.assign && (!m.id || m.id === this.scene.id) && !p.loaded) { p.loaded = true; this.lateLoaded(p); this.progress(); this.refreshStrip(); } break;
         case 'prog':
           if (p.assign) {
@@ -286,6 +288,7 @@
       this.refreshStrip();
       if (this.state === 'lobby') this.renderLobbyPlayers();
       this.prepareSubs();
+      this.preVideo();
     }
 
     /* Ein Spieler mit Zeilen ist erst nach dem Start der Aufnahme fertig geladen (langsames Handy, neu verbunden):
@@ -471,7 +474,7 @@
       p.loaded = false; p.loadFailed = false; p.assetsSent = false;
       p.link.send({
         t: 'scene', id: sc.id, title: sc.title, author: sc.author, chars: p.assign.chars, lazy: !!sc.long, tr: VD.Translate.ok(),
-        videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: sc.pack.id + ':' + sc.pack.video.size,
+        videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: videoKey(sc.pack),
         lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, os: l.os, have: !!(p.takes && p.takes.has(i)), pk: sc.long ? undefined : l._pk || (l._pk = Scene.peaks(l, 160)) }; })
       });
       this.setPlayerPhase(p, { t: 'phase', phase: 'load' });
@@ -491,7 +494,7 @@
         if (!ok()) return;
         // Das Gerät des Hosts liest das Video direkt aus dem Pack: keine Kopie, keine Größengrenze
         if (p.isLocal && this.local) { if (video) this.local.ctrl.useVideo(sc.pack.video, Scene.videoMime(sc.pack)); p.link.send({ t: 'assets_end', video: !!video }); return; }
-        if (video && !cached && sc.pack.video.size <= CFG.limits.maxBlobBytes) await link.sendBlob('video', { sc: sc.id, mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc));
+        if (video && sc.pack.video.size <= CFG.limits.maxBlobBytes && !(await this.preDone(p, sc.pack)) && !cached) await link.sendBlob('video', { sc: sc.id, mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc.pack));
         if (ok()) link.send({ t: 'assets_end', video: !!video && sc.pack.video.size <= CFG.limits.maxBlobBytes });
       } catch (e) {
         // Nicht 90 s auf das Gerät warten: Es schaut diese Runde zu
@@ -528,7 +531,7 @@
       if (!sc || p.assign || p.isLocal || !p.connected || p.watchSent === sc.id) return;
       p.watchSent = sc.id; p.assetsSent = false; p.watchLoaded = false; p.hasMix = false;
       p.link.send({ t: 'scene', watch: true, id: sc.id, title: sc.title, author: sc.author, chars: [], lines: [],
-        videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: sc.pack.id + ':' + sc.pack.video.size });
+        videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: videoKey(sc.pack) });
     }
     async sendWatchAssets(p, video, cached) {
       const sc = this.scene, link = p.link, ok = () => this.scene === sc && p.link === link && p.connected;
@@ -536,7 +539,7 @@
         const still = sc.lines.find((l) => l.imgBlob);
         if (still) await link.sendBlob('img', { i: still.idx, sc: sc.id, still: true, mime: still.imgBlob.type || 'image/png' }, still._img || (still._img = new Uint8Array(await still.imgBlob.arrayBuffer())));
         const withVideo = !!video && sc.pack.video.size <= CFG.limits.maxBlobBytes;
-        if (withVideo && !cached && ok()) await link.sendBlob('video', { sc: sc.id, mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc));
+        if (withVideo && !(await this.preDone(p, sc.pack)) && !cached && ok()) await link.sendBlob('video', { sc: sc.id, mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc.pack));
         if (!ok()) return;
         // Ist das Ergebnis schon fertig, kommt der Ton gleich mit; sonst schickt finalPhase ihn später
         if (this.finalCtx && this.finalCtx.scene === sc) await this.sendMix(p);
@@ -559,7 +562,7 @@
       const cur = VD.Packs.current();
       const pv = this.pv = { id: VD.uid(), pack, scene, bytes, vsize, members, ui, curId: cur ? cur.id : null, timer: 0 };
       members.forEach((mb) => mb.link.send({
-        t: 'pv_start', id: pv.id, title: pack.name, dur: scene.dur, videoMime: Scene.videoMime(pack), videoSize: vsize, videoKey: pack.id + ':' + (pack.video ? pack.video.size : 0),
+        t: 'pv_start', id: pv.id, title: pack.name, dur: scene.dur, videoMime: Scene.videoMime(pack), videoSize: vsize, videoKey: videoKey(pack),
         lines: scene.lines.map((l) => ({ i: l.idx, caption: l.caption, char: l.char, ts: l.ts, dur: l.dur, hasImg: !!l.imgBlob }))
       }));
       pv.timer = setTimeout(() => { if (this.pv === pv && ui && ui.timeout) ui.timeout(); }, CFG.game.previewWaitMs);
@@ -592,9 +595,9 @@
         }
         if (!alive()) return;
         await link.sendBlob('pvmix', { pv: pv.id, sr: 16000 }, pv.bytes);
-        if (video && !cached) {
+        if (video && !(await this.preDone(p, pv.pack)) && !cached) {
           if (!alive()) return;
-          await link.sendBlob('pvvideo', { pv: pv.id, mime: pv.pack.video.type || Scene.videoMime(pv.pack), key: pv.pack.id + ':' + pv.pack.video.size }, await this.videoBytes(sc));
+          await link.sendBlob('pvvideo', { pv: pv.id, mime: pv.pack.video.type || Scene.videoMime(pv.pack), key: videoKey(pv.pack) }, await this.videoBytes(pv.pack));
         }
         if (!alive()) return;
         link.send({ t: 'pv_end', id: pv.id });
@@ -620,8 +623,37 @@
     }
     pvAbort() { const pv = this.pv; if (!pv) return; if (pv.ui && pv.ui.abort) pv.ui.abort(); this.pvClose(); }
 
-    /* Das Video wird nur einmal eingelesen, auch wenn mehrere Handys es brauchen (spart bis zu 80 MB Speicher pro Handy) */
-    videoBytes(sc) { return sc._vbytes || (sc._vbytes = sc.pack.video.arrayBuffer().then((b) => new Uint8Array(b))); }
+    /* Das Video wird nur einmal eingelesen, auch wenn mehrere Handys es brauchen (spart bis zu 80 MB Speicher pro Handy); gemerkt wird nur das letzte */
+    videoBytes(pack) {
+      if (!this._video || this._video.pack !== pack) this._video = { pack, job: pack.video.arrayBuffer().then((b) => new Uint8Array(b)) };
+      return this._video.job;
+    }
+
+    /* ---------- Video schon in der Lobby verschicken ----------
+       Über eine normale Leitung dauert das Video am längsten. Kurz nachdem ein Pack gewählt ist, geht es deshalb im Hintergrund an alle,
+       die es noch nicht haben. p.pre = { link, pack, job }: job liefert true, wenn das Video ganz angekommen ist. */
+    preVideo() {
+      const pk = this.state === 'lobby' ? VD.Packs.current() : null;
+      if (this._prePack !== pk) { this._prePack = pk; clearTimeout(this._preT); this._preT = 0; if (pk) this._preT = setTimeout(() => { this._preT = 0; this.preVideo(); }, 2000); }   // beim Durchklicken nicht jedes Pack verschicken
+      if (!pk || this._preT || !pk.video || pk.video.size > CFG.limits.maxBlobBytes || Scene.isLong(pk)) return;
+      for (const p of this.connected()) {
+        if (p.isLocal || (p.pre && p.pre.link === p.link && p.pre.pack === pk)) continue;
+        p.pre = { link: p.link, pack: pk, job: null };
+        p.link.send({ t: 'pre', key: videoKey(pk), mime: Scene.videoMime(pk) });
+      }
+    }
+    onPreCaps(p, m) {
+      const pre = p.pre; if (!pre || pre.job || m.want !== true || m.key !== videoKey(pre.pack) || this.state !== 'lobby' || (this.pv && this.pv.pack === pre.pack)) return;
+      const alive = () => p.link === pre.link && p.pre === pre && (this.scene ? this.scene.pack : VD.Packs.current()) === pre.pack;
+      // Kleiner Puffer: Nachrichten der Lobby kommen trotzdem sofort durch
+      pre.job = this.videoBytes(pre.pack).then((b) => pre.link.sendBlob('prevideo', { key: m.key, mime: pre.pack.video.type || Scene.videoMime(pre.pack) }, b, { alive, buf: 262144 })).catch((e) => { console.warn('Video im Voraus', e); return false; });
+    }
+    /* Ist das Video schon in der Lobby an dieses Gerät gegangen (oder noch unterwegs)? Dann darauf warten statt es noch einmal zu schicken. */
+    async preDone(p, pack) {
+      const pre = p.pre; if (!pre || !pre.job || pre.link !== p.link || pre.pack !== pack) return false;
+      const ok = await pre.job; if (p.pre === pre) p.pre = null;   // gilt nur einmal: vor der nächsten Runde wird neu gefragt
+      return ok;
+    }
 
     sendProgress() {
       if (!this.scene || this.state !== 'playing') return;

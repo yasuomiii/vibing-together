@@ -1,0 +1,6 @@
+scnet.int8.onnx: SCNet (Tong u. a., "SCNet: Sparse Compression Network for Music Source Separation", ICASSP 2024), trennt Stimmen vom Rest.
+- Modell, Code und Gewichte: https://github.com/starrytong/SCNet, Lizenz MIT, siehe LICENSE.txt
+- Gewichte veröffentlicht über https://github.com/ZFTurbo/Music-Source-Separation-Training (MIT), trainiert mit MUSDB18-HQ
+- ONNX-Fassung mit 8 Bit: https://huggingface.co/audiojs/scnet (MIT)
+SHA-256: 98228931494151762a1c4ab1ec7899a894b1f81fd4a509921a9d2f9bacc50845
+Benutzt von js/separate.js und js/separate-worker.js, ausgeführt mit ONNX Runtime aus vendor/transformers.

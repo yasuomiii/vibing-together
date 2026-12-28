@@ -112,7 +112,9 @@
       const c = l.filter((x) => own.get(x).length === 1).pop() || l.pop();
       own.set(c, own.get(c).filter((x) => x !== p));
     }
-    free().forEach((c) => own.get(c).push(players.reduce((m, q) => (load(q) < load(m) ? q : m))));   // an den, der bisher am wenigsten hat
+    // Freie Rollen bekommen die Spieler mit „Überrasch mich“ (hat jeder eine Wunschrolle, dann alle), immer der, der bisher am wenigsten hat
+    const open = empty().length ? empty() : players;
+    free().forEach((c) => own.get(c).push(open.reduce((m, q) => (load(q) < load(m) ? q : m))));
     // Mehr Spieler als Rollen: die Rolle mit den meisten Zeilen je Sprecher teilen
     empty().forEach((p) => {
       const c = chars.filter((x) => own.get(x).length < size(x)).sort((a, b) => size(b) / own.get(b).length - size(a) / own.get(a).length)[0];

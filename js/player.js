@@ -122,6 +122,7 @@
         case 'phase': this.onPhase(m); break;
         case 'scene': this.onScene(m); break;
         case 'assets_end': this.onAssetsEnd(m); break;
+        case 'pre': this.onPre(m); break;
         case 'pv_start': case 'pv_end': case 'pv_play': case 'pv_pause': case 'pv_close': this.pvc.msg(m); break;
         case 'got': { const t = this.takes.get(m.i); if (t && t.v === m.v) { t.ack = true; this.trim(); } break; }
         case 'needfail': { const l = this.lines.find((x) => x.i === m.i); if (l) { l.failed = true; this.lineReady(l); } break; }
@@ -155,8 +156,9 @@
       if (this.scene !== m) return;
       // Video schon von einer früheren Runde auf diesem Gerät? Dann muss es nicht noch einmal übertragen werden
       let hit = null;
-      if (this.canVideo && !this.local && m.videoKey) hit = await VD.VideoCache.get(m.videoKey);
+      if (this.canVideo && !this.local && m.videoKey) hit = await this.haveVideo(m.videoKey);
       if (this.scene !== m) return;
+      this.pre = null;
       if (hit) { this.videoBlob = new Blob([hit.bytes], { type: hit.mime || 'video/ogg' }); this.videoUrl = URL.createObjectURL(this.videoBlob); const ar = VD.Video.aspect(new Uint8Array(hit.bytes)); if (ar > 0.3 && ar < 4) this.vAr = ar; }
       // Aufnahmen, die ein Neuladen überstanden haben (IndexedDB), wieder einsetzen
       if (this.room && !m.watch) {
@@ -176,6 +178,25 @@
       if (!m.watch) this.translateLines(this.lines.slice(this.cur).concat(this.lines.slice(0, this.cur)));   // ab der aktuellen Zeile
       this.send({ t: 'caps', video: this.canVideo, cached: !!hit });
     }
+    /* Das Video kommt schon in der Lobby (js/host.js, preVideo): Kann dieses Gerät es abspielen, und fehlt es noch? */
+    async onPre(m) {
+      const key = String(m.key || ''), con = navigator.connection; if (this.local || !key) return;
+      const want = !(con && con.saveData) && (await VD.Video.ready(String(m.mime || ''))) && !(await this.haveVideo(key));
+      this.send({ t: 'pre_caps', key, want });
+    }
+    async haveVideo(key) { return this.pre && this.pre.key === key ? this.pre : VD.VideoCache.get(key); }
+    onPreVideo(key, mime, bytes) {
+      if (!key || !bytes.length) return;
+      if (this.scene && this.scene.videoKey === key) { this.setVideo(key, mime, bytes); return; }   // die Runde hat inzwischen begonnen
+      this.pre = { key, mime, bytes }; VD.VideoCache.put(key, mime, bytes); this.pvc.useVideo(key, mime, bytes);
+    }
+    setVideo(key, mime, bytes) {
+      if (this.videoUrl) URL.revokeObjectURL(this.videoUrl);
+      this.videoBlob = new Blob([bytes], { type: mime || 'video/ogg' }); this.videoUrl = URL.createObjectURL(this.videoBlob);
+      const ar = VD.Video.aspect(bytes); if (ar > 0.3 && ar < 4) this.vAr = ar;
+      if (!this.local && key) VD.VideoCache.put(key, mime, bytes);
+    }
+
     /* Merken, was schon da ist (überlebt ein Neuladen) */
     saveTake(i, t) { if (t.data && this.room && this.sceneId && !this.local) VD.TakeStore.put(this.room, this.sceneId, i, t); }
     saveState() { if (this.room && this.sceneId && !this.local && !(this.scene && this.scene.watch)) VD.TakeStore.setState(this.room, this.sceneId, this.cur, this.finished); }
@@ -218,6 +239,7 @@
 
     onBlob(kind, meta, bytes) {
       if (typeof kind === 'string' && kind.startsWith('pv')) { this.pvc.blob(kind, meta, bytes); return; }
+      if (kind === 'prevideo') { this.onPreVideo(String(meta.key || ''), String(meta.mime || ''), bytes); return; }
       if (!this.scene || (meta.sc && meta.sc !== this.sceneId)) return;   // Nachzügler aus der vorigen Runde
       if (kind === 'img' && this.scene.watch) {
         if (meta.still && !this.stillUrl) { this.stillUrl = URL.createObjectURL(new Blob([bytes], { type: meta.mime || 'image/png' })); this.imgUrls.push(this.stillUrl); }
@@ -241,10 +263,7 @@
         // Zuschauer: Ergebnis kam erst nach dem Start an -> Ansicht neu aufbauen, beim nächsten „Nochmal ansehen“ läuft es mit
         if (this.viewKey === 'final' && !this.fin) { this.setView('final', () => this.vFinal(), true); if (this.fin) this.fin.status.textContent = VD.t('Bereit! Beim nächsten „Nochmal ansehen“ bist du dabei.'); }
       } else if (kind === 'video') {
-        if (this.videoUrl) URL.revokeObjectURL(this.videoUrl);
-        this.videoBlob = new Blob([bytes], { type: meta.mime || 'video/ogg' }); this.videoUrl = URL.createObjectURL(this.videoBlob);
-        const ar = VD.Video.aspect(bytes); if (ar > 0.3 && ar < 4) this.vAr = ar;
-        if (!this.local && this.scene.videoKey) VD.VideoCache.put(this.scene.videoKey, meta.mime, bytes);
+        this.setVideo(this.scene.videoKey, meta.mime, bytes);
       }
     }
 
@@ -535,6 +554,7 @@
     async playSeg(line, opt) {
       const u = this.ui;
       const dur = line.s1 - line.s0;
+      if (opt.audio) VD.audio.ensure();   // hat das Handy den Ton angehalten, läuft er mit diesem Tippen wieder an
       const token = (this.playToken = (this.playToken || 0) + 1);
       u.sub.classList.toggle('on', !!opt.subtitle);
       u.subLine = opt.subtitle ? line : null;
@@ -738,12 +758,14 @@
       const rng = h('input', { type: 'range', class: 'set-range', min: String(-PITCH_MAX), max: String(PITCH_MAX), step: '1', value: String(this.fxPitch()), 'aria-label': VD.t('Tonhöhe') });
       const val = h('b'), sync = () => { const p = Number(rng.value); val.textContent = p ? (p > 0 ? '+' : '−') + Math.abs(p) : VD.t('Normal'); rng.setAttribute('aria-valuetext', val.textContent); };
       rng.addEventListener('input', sync); rng.addEventListener('change', () => this.setFx(this.fxName(), Number(rng.value))); sync();
+      const reset = h('button', { type: 'button', class: 'fx-reset', title: VD.t('Tonhöhe zurücksetzen'), 'aria-label': VD.t('Tonhöhe zurücksetzen'), onclick: () => { if (Number(rng.value)) { rng.value = '0'; sync(); this.fx('tap'); this.setFx(this.fxName(), 0); } } });
+      reset.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.5 2.5v5h-5"/></svg>';
       const chips = h('div', { class: 'fx-chips', role: 'radiogroup', 'aria-label': VD.t('Stimmeffekt') }, ...FX_ORDER.map((n) => h('button', { type: 'button', role: 'radio', class: 'fx-chip' + (n === this.fxName() ? ' on' : ''), 'aria-checked': String(n === this.fxName()), onclick: (e) => {
         for (const c of chips.children) { c.classList.toggle('on', c === e.currentTarget); c.setAttribute('aria-checked', String(c === e.currentTarget)); }
         this.fx('tap'); this.setFx(n, Number(rng.value));
       } }, FXL[n]())));
       VD.ui.popup(anchor, h('div', { class: 'lang-menu fx-menu fx-panel', role: 'dialog', 'aria-label': VD.t('Stimmeffekt') },
-        h('div', { class: 'fx-pitch' }, h('span', { text: VD.t('Tonhöhe') }), val), rng, h('div', { class: 'fx-pitch-l', 'aria-hidden': 'true' }, h('span', { text: VD.t('Tiefer') }), h('span', { text: VD.t('Höher') })), chips));
+        h('div', { class: 'fx-pitch' }, h('span', { text: VD.t('Tonhöhe') }), val), rng, h('div', { class: 'fx-pitch-l' }, h('span', { text: VD.t('Tiefer') }), reset, h('span', { text: VD.t('Höher') })), chips));
     }
 
     /* ---------- Countdown vor der Aufnahme: Einstellung auf der Startseite (pro Gerät, Standard: aus) ---------- */
@@ -781,7 +803,7 @@
             n--; timer = setTimeout(step, 1000);
           } else {
             this.showCount(u, null); this.fx('go'); VD.vibrate(30);
-            const outMs = Math.min(600, Math.round(((VD.audio.ctx && VD.audio.ctx.outputLatency) || 0) * 1000));
+            const outMs = Math.min(600, Math.round(VD.audio.latency() * 1000));
             timer = setTimeout(() => { if (this.busy === 'cd') { this.setBusy(null); end(true); } else end(false); }, 420 + outMs);   // Ton + Ausgabeverzögerung abwarten
           }
         };

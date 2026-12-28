@@ -95,22 +95,26 @@
           if (r.got === r.n) this.emit('blob', r.kind, r.meta, r.bytes);
           return;
         }
+        case 'bx': this.rx.delete(m.id); return;   // abgebrochen
         default: this.emit('msg', m);
       }
     }
     send(msg) { try { if (this.open && this.conn.open) this.conn.send(msg); } catch (e) { console.warn('send', e); } }
-    async sendBlob(kind, meta, bytes) {
-      const id = VD.uid();
+    /* o: { alive() = false bricht ab, buf = so viele Bytes dürfen höchstens in der Leitung warten }. Liefert true, wenn alles verschickt ist. */
+    async sendBlob(kind, meta, bytes, o = {}) {
+      const id = VD.uid(), buf = o.buf || 1.5e6;
       const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
       this.send({ t: 'bs', id, kind, meta, n, size: bytes.length, cs: CHUNK });
       for (let i = 0; i < n; i++) {
         const dc = this.conn.dataChannel;
-        while (dc && dc.bufferedAmount > 1.5e6 && this.open) await VD.sleep(15);
-        if (!this.open) return;
+        while (dc && dc.bufferedAmount > buf && this.open) await VD.sleep(15);
+        if (!this.open) return false;
+        if (o.alive && !o.alive()) { this.send({ t: 'bx', id }); return false; }
         this.send({ t: 'bc', id, i, d: bytes.slice(i * CHUNK, (i + 1) * CHUNK).buffer });
         if (i % 24 === 23) await VD.sleep(0);
       }
       this.send({ t: 'be', id });
+      return true;
     }
     close() { const was = this.open; this.open = false; try { this.conn.close(); } catch { /* ignore */ } if (was) this.emit('close'); }
   }

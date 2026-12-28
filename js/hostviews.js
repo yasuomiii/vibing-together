@@ -295,7 +295,7 @@
       const rules = h('section', { class: 'panel rules' }, h('h2', { text: VD.t('Charaktere verteilen') }),
         this.assignSeg(),
         h('p', { class: 'rules-d' }, h('b', { text: VD.t('Zufällig') + ': ' }), VD.t('Jeder bekommt ganze Rollen, bei jedem Spiel neu gemischt. Manche haben dann mehr Zeilen als andere.'), h('br'),
-          h('b', { text: VD.t('Fair') + ': ' }), VD.t('Jeder bekommt etwa gleich viele Zeilen. Dafür spricht man manchmal zwei Charaktere, oder zwei Spieler teilen sich einen.')),
+          h('b', { text: VD.t('Fair') + ': ' }), VD.t('Jeder bekommt etwa gleich viele Zeilen. Dafür teilen sich manchmal 2 Spieler einen Charakter.')),
         h('div', { class: 'rules-sw' }, this.wishSwitch(), this.fxSwitch()), (this.lobbyRefs.hostRoles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Deine Wunschrollen (mehrere möglich)') }), h('div', { class: 'role-list' }))));
 
       const file = h('input', { type: 'file', multiple: true, accept: '.zip,.ini,.txt,.ogg,.ogv,.png,.jpg,.jpeg,.mp4,.webm,audio/*,video/*,image/*', hidden: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });

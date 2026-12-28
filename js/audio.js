@@ -14,6 +14,8 @@
       if (audio.ctx.state !== 'running') { try { await Promise.race([audio.ctx.resume(), new Promise((r) => setTimeout(r, 2000))]); } catch { /* ignore */ } }
       return audio.ctx;
     },
+    /* Ausgabe-Verzögerung in Sekunden. Manche Handys melden unsinnige Werte: Dann würde der Ton erst hinter seinem Ende einsetzen und man hörte nichts. */
+    latency() { const l = audio.ctx ? audio.ctx.outputLatency : 0; return l > 0 && l < 1 ? l : 0; },
     fromFloat(f32, sr) {
       const b = audio.ctx.createBuffer(1, Math.max(1, f32.length), sr);
       b.copyToChannel(f32, 0);
@@ -54,9 +56,11 @@
       const g = ctx.createGain();
       g.gain.value = o.gain == null ? 1 : o.gain;
       src.connect(g); g.connect(o.dest || ctx.destination);
-      const t0 = ctx.currentTime + (o.delay || 0.02);
-      src.start(t0, o.offset || 0);
       let stopped = false;
+      const now = ctx.currentTime, t0 = now + (o.delay || 0.02);
+      // Die Ton-Ausgabe steht (kommt auf Handys vor, etwa nach einem Wechsel des Kopfhörers): einmal neu anstoßen
+      setTimeout(() => { if (!stopped && ctx.state === 'running' && ctx.currentTime === now) ctx.suspend().then(() => ctx.resume()).catch(() => {}); }, 500);
+      src.start(t0, o.offset || 0);
       const done = new Promise((r) => { src.onended = () => { stopped = true; r(); }; });
       return {
         t0, dur: buffer.duration - (o.offset || 0), done,

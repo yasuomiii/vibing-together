@@ -101,7 +101,7 @@
      makeAudio(offset, delay) startet den Ton und liefert { stop, elapsed } (oder null ohne Ton). */
   V.syncPlay = async (v, from, makeAudio, opt = {}) => {
     if (v.isOgv && v.hidden) V.clear(v);   // nur wenn unsichtbar: ein sichtbares Video würde sonst schwarz
-    const ctx = VD.audio && VD.audio.ctx, outLat = (ctx && ctx.outputLatency) || 0;
+    const outLat = VD.audio.latency();
     let off = 0, vt0 = from, handle = null, firstCheck = 0.6;
     if (opt.inMs != null) {
       // Gemeinsamer Start: Der Ton beginnt zum vereinbarten Zeitpunkt T (hörbar, also abzüglich der Geräte-Latenz),

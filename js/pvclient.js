@@ -68,13 +68,17 @@
       try {
         can = pv.vsize > 0 && (await VD.Video.ready(pv.mime));
         if (this.pv !== pv) return;
-        if (can && pv.vkey) hit = await VD.VideoCache.get(pv.vkey);
+        if (can && pv.vkey) hit = await this.ctl.haveVideo(pv.vkey);
       } catch { /* ohne Video weiter */ }
       if (this.pv !== pv) return;
       if (hit) pv.videoUrl = URL.createObjectURL(new Blob([hit.bytes], { type: hit.mime || 'video/ogg' }));
       this.ctl.send({ t: 'pv_caps', id: pv.id, video: can, cached: !!hit });
     }
 
+    useVideo(key, mime, bytes) {
+      const pv = this.pv;
+      if (pv && pv.vkey === key && !pv.videoUrl && pv.mode !== 'simple') pv.videoUrl = URL.createObjectURL(new Blob([bytes], { type: mime || 'video/ogg' }));
+    }
     blob(kind, meta, bytes) {
       meta = meta && typeof meta === 'object' ? meta : {};
       const pv = this.pv, mine = !!pv && meta.pv === pv.id;
@@ -82,7 +86,7 @@
         // Auch nach dem Ende der Vorschau für den Zwischenspeicher behalten: In der echten Runde wird es dann nicht noch einmal geschickt
         const key = str(meta.key, 200), mime = str(meta.mime, 100) || 'video/ogg';
         if (key && bytes.length) VD.VideoCache.put(key, mime, bytes);
-        if (mine && !pv.videoUrl && pv.mode !== 'simple') pv.videoUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        if (mine) this.useVideo(key, mime, bytes);
         return;
       }
       if (!mine) return;

@@ -1061,9 +1061,14 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .fx-menu .lang-opt { width: 100%; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; }
 .fx-menu .lang-opt:hover, .fx-menu .lang-opt:focus-visible { background: var(--fill-2); outline: none; }
 .fx-panel { width: 21rem; padding: .9rem; }
-.fx-pitch, .fx-pitch-l { display: flex; justify-content: space-between; }
+.fx-panel .set-range { margin: 0; }
+.fx-pitch, .fx-pitch-l { display: flex; justify-content: space-between; align-items: center; }
 .fx-pitch { font-weight: 700; }
 .fx-pitch-l { color: var(--tx-2); font-size: .85rem; margin-bottom: .8rem; }
+.fx-pitch-l span { flex: 1; }
+.fx-pitch-l span:last-child { text-align: right; }
+.fx-reset { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--tx); cursor: pointer; }
+.fx-reset:active { transform: scale(.92); }
 .fx-panel .fx-chip { min-height: 40px; }
 .dp-btns + .fx-pill { display: flex; }
 .fx-pill[hidden] { display: none; }
