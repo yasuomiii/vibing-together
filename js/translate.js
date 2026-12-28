@@ -54,7 +54,7 @@
   const clean = (t) => String(t || '').replace(/^\s*\[[^\]]*\]\s*/, '').replace(/<[^>]{1,20}>|[♪♫]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s"“”„«»']+|[\s"“”„«»']+$/g, '').trim();
   const same = (a, b) => a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   // Durchgehend GROSS geschriebenes übersetzt das Modell schlecht: klein schreiben, Satzanfänge groß
-  const calm = (t) => (/\p{L}{2}/u.test(t) && t === t.toUpperCase() && t !== t.toLowerCase() && /\s/.test(t) ? t.toLowerCase().replace(/(^|[.!?…]\s+|-\s*)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I') : t);
+  const calm = (t) => (/\p{L}{2}/u.test(t) && t === t.toUpperCase() && t !== t.toLowerCase() && /\s/.test(t) ? t.toLowerCase().replace(/(^|[.!?…]\s+|-\s*)(\p{L})/gu, (_m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I') : t);
   const steps = (from, to) => (from === 'en' || to === 'en' ? [[from, to]] : [[from, 'en'], ['en', to]]);
   /* Was ist zu tun? null = nichts zu übersetzen */
   const plan = (caption, lang, main) => {

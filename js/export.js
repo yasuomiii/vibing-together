@@ -66,11 +66,11 @@
   }
   /* Fertige Datei prüfen, bevor sie gespeichert wird: Lässt sie sich öffnen und bis fast ans Ende springen? */
   const check = (blob, dur) => new Promise((res, rej) => {
-    const v = document.createElement('video'), u = URL.createObjectURL(blob); let step = 0;
+    const v = document.createElement('video'), u = URL.createObjectURL(blob);
     const end = (e) => { clearTimeout(t); v.onerror = v.onloadedmetadata = v.onseeked = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); if (e) rej(e); else res(); };
     const t = setTimeout(() => end(null), 45000);           // sehr langsame Festplatte ist kein Fehler
     v.muted = true; v.preload = 'metadata'; v.onerror = () => end(new Error((v.error && v.error.message) || 'video'));
-    v.onloadedmetadata = () => { if (!(v.duration > dur * 0.9 - 2)) { end(new Error('duration ' + v.duration)); return; } step = 1; v.currentTime = Math.max(0, dur * 0.9 - 1); };
+    v.onloadedmetadata = () => { if (!(v.duration > dur * 0.9 - 2)) { end(new Error('duration ' + v.duration)); return; } v.currentTime = Math.max(0, dur * 0.9 - 1); };
     v.onseeked = () => end(null); v.src = u;
   });
   /* Wohin mit der fertigen Datei, bevor der Browser sie herunterlädt? Am besten in den privaten Dateibereich der Seite (liegt auf der
@@ -89,7 +89,7 @@
   X.videoFast = async (o) => {
     if (!o.src || !VD.Media || !VD.Transcode) return false;
     const long = o.dur > (window.VD_CONFIG.game.longSec || 900), prog = [0, 0], M = VD.Media;
-    let info = null; try { info = await M.demux(o.src); } catch { /* Ogg und Unbekanntes: Weg 2 */ }
+    let info; try { info = await M.demux(o.src); } catch { info = null; /* Ogg und Unbekanntes: Weg 2 */ }
     // Kurze Szenen: nur H.264 direkt übernehmen, das spielt jedes Gerät und jeder Messenger. Lange: alles, was sich übernehmen lässt.
     const copy = !!info && M.canRemux(info) && (long || /^avc/.test(info.video.type));
     const show = () => o.onProgress && o.onProgress(Math.min(90, Math.floor(copy ? prog[1] * 80 : prog[0] * 72 + prog[1] * 18)));

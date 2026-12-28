@@ -8,9 +8,9 @@
     try {
       const r = indexedDB.open('vibingtogether-takes', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'k' });
-      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      r.onsuccess = () => { r.result.onclose = () => { dbp = null; }; res(r.result); }; r.onerror = () => rej(r.error);
     } catch (e) { rej(e); }
-  }));
+  }).catch((e) => { dbp = null; throw e; }));   // beim nächsten Mal neu versuchen
   const run = async (mode, fn) => {
     const db = await open();
     return new Promise((res, rej) => { const t = db.transaction('takes', mode); const r = fn(t.objectStore('takes')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });

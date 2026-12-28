@@ -40,10 +40,8 @@
         this.code = null;
         VD.toast(VD.t('Kein Online-Raum möglich: {e} Du kannst trotzdem allein auf diesem Gerät spielen.', { e: VD.friendlyNetError(e) }), 'warn');
       }
-      if (this.net) {
-        this.net.on('hello', (link, m) => this.onHello(link, m));
-        this.net.on('error', (e) => console.warn('peer', e));
-      }
+      this.net.on('hello', (link, m) => this.onHello(link, m));
+      this.net.on('error', (e) => console.warn('peer', e));
       VD.Packs.on('change', () => this.onPacksChanged());
       this.updateRoomChip();
       document.addEventListener('keydown', (e) => this.onKey(e));
@@ -94,10 +92,10 @@
       if (this.state === 'lobby') link.send({ t: 'phase', phase: 'lobby' });
       this.onRosterChanged();
       if (this.updatePlay) this.updatePlay();
-      p.helloMix = !!m.hasMix;
+      if (m.hasMix && this.scene && p.helloScene === this.scene.id) p.mixLink = link;   // hat den fertigen Ton schon
       if (this.state === 'playing' && this.phase === 'final' && this.finalCtx && this.finalCtx.scene === this.scene && this.finalCtx.bytes && p.helloScene === this.scene.id && !m.hasMix && !p.isLocal && (p.assign ? p.loaded : p.watchLoaded)) {
         // Verbindung riss beim Laden des Ergebnisses ab: den fertigen Ton noch einmal schicken
-        p.link.sendBlob('mix', { sr: SR }, this.finalCtx.bytes).then(() => { if (this.phase === 'final' && p.connected) p.link.send(this.lastPhase); }).catch(() => {});
+        this.sendMix(p).then(() => { if (this.phase === 'final' && p.connected) p.link.send(this.lastPhase); }).catch(() => {});
       }
       if (this.state === 'playing' && this.scene && p.active && p.assign && p.helloScene !== this.scene.id) this.sendScene(p);   // auch während des Ladens: die alte Übertragung ist mit der Verbindung abgebrochen
       else if (this.state === 'playing' && this.scene && p.active && p.assign && p.helloScene === this.scene.id) this.sendProgress();
@@ -158,7 +156,7 @@
     onPlayerBlob(p, kind, meta, bytes) {
       if (kind !== 'take' || !p.active || !p.assign || (this.phase !== 'play' && this.phase !== 'load')) return;
       const i = Number(meta.i);
-      if (!Number.isInteger(i) || !p.assign.lineIdx.includes(i)) return;
+      if (!Number.isInteger(i) || !p.assign.lineIdx.includes(i) || (meta.sc && this.scene && meta.sc !== this.scene.id)) return;   // auch nichts Verspätetes aus der vorigen Runde
       if (bytes.byteLength % 2 || bytes.byteLength > CFG.limits.maxTakeBytes) return;
       if (!bytes.byteLength) return;
       const i16 = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
@@ -212,11 +210,13 @@
       if (ban && this.save) this.saveMeta();
       // Wer mitten in der Runde geht, dessen Rolle bleibt aufgehoben: Kommt er zurück, macht er dort weiter
       if (!ban && this.state === 'playing' && this.phase === 'play' && p.assign && !p.isLocal && this.reserved) this.reserved.push((this.save && this.save.groups.find((g) => g.pid === p.pid)) || { pid: p.pid, name: p.name, emoji: p.emoji, local: false, lineIdx: p.assign.lineIdx.slice() });
-      if (ban) { this.banned.add(p.pid); try { p.link.send({ t: 'kicked' }); } catch { /* ignore */ } }
+      if (p.isLocal) this._optOut = true;   // das eigene Gerät lässt sich jederzeit wieder dazunehmen, wird aber nicht von selbst wieder Mitspieler
+      else if (ban) { this.banned.add(p.pid); try { p.link.send({ t: 'kicked' }); } catch { /* ignore */ } }
       try { p.link && p.link.close(); } catch { /* ignore */ }
       if (p.isLocal) this.removeLocalPlayer(true);
       this.players.delete(p.pid);
       this.onRosterChanged(); this.progress();
+      if (this.phase === 'play' && this.playCards && this.playCards.has(p.pid)) this.viewPlay(this.scene);   // seine Karte (und „ist kurz weg“) verschwindet
     }
 
     /* Aufgehobene Rolle (js/scene.js assignSaved): Wer mit gleichem Gerät oder Namen in die laufende Runde kommt, bekommt sie zurück */
@@ -258,8 +258,13 @@
       if (this.phase === 'play') { p.link.send({ t: 'phase', phase: 'play' }); this.sendProgress(); if (this.playCards && !this.playCards.has(p.pid)) this.viewPlay(this.scene); else if (this.updatePlay) this.updatePlay(); }
       else if (this.phase === 'final' && this.finalCtx && this.finalCtx.scene === this.scene) {
         if (!this.finalCtx.bytes) { p.link.send(this.lastPhase); return; }
-        p.link.sendBlob('mix', { sr: SR }, this.finalCtx.bytes).then(() => { if (this.phase === 'final' && p.connected) p.link.send(this.lastPhase); }).catch(() => {});
+        this.sendMix(p).then(() => { if (this.phase === 'final' && p.connected) p.link.send(this.lastPhase); }).catch(() => {});
       }
+    }
+    /* Den fertigen Ton an ein Gerät schicken, je Verbindung nur einmal */
+    async sendMix(p) {
+      const fc = this.finalCtx, link = p.link; if (!fc || !fc.bytes || p.mixLink === link) return;
+      p.mixLink = link; await link.sendBlob('mix', { sr: SR, sc: fc.scene.id }, fc.bytes); p.hasMix = true;
     }
 
     /* Wer während einer Runde beitritt, sieht den Fortschritt der anderen und spielt ab der nächsten Runde mit */
@@ -297,7 +302,6 @@
       document.body.classList.add('has-dock');
       const pair = VD.localPair();
       const ctrl = new VD.Controller(inner, { mic, profile, local: true, onKicked: () => this.removeLocalPlayer(true), onAttention: () => dock.classList.remove('min'), onBig: (on, key) => { dock.classList.toggle('big', on); if (on) dock.classList.remove('min'); else if (key === 'final') dock.classList.add('min'); if (!on && this.strip) this.stripLoop(); } });
-      
       this.local = { mic, ctrl, dock, pair, profile };
       this._localBusy = false;
       ctrl.attach(pair.client);
@@ -356,12 +360,6 @@
       return r;
     }
 
-    /* wartet, bis ein Gate geöffnet wird (z. B. Audio zu Ende) – Host kann mit "Weiter" abbrechen */
-    async waitUntil(gate) {
-      const r = await this.waitPhase({ deadline: () => (gate.done ? 0 : Infinity), check: () => {} });
-      return r;
-    }
-
     /* ---------- Spiel ---------- */
     /* saved: gespeicherter Stand, der fortgesetzt wird (Knopf „Weitermachen“ in der Lobby) */
     async startGame(saved) {
@@ -387,7 +385,7 @@
       if (this.state !== 'lobby') return;
       this.pvAbort();   // eine laufende Vorschau endet überall, bevor die Runde beginnt
       this.state = 'playing'; this.pending = null;
-      this.list().forEach((p) => { p.active = p.connected; p.skipped = false; p.ready = false; p.assign = null; p.takes = new Map(); p.done = false; p.wantDone = false; p.loaded = false; p.loadFailed = false; p.assetsSent = false; p.prog = null; p.watchSent = null; p.watchLoaded = false; p.hasMix = false; });
+      this.list().forEach((p) => { p.active = p.connected; p.skipped = false; p.ready = false; p.assign = null; p.takes = new Map(); p.done = false; p.wantDone = false; p.loaded = false; p.loadFailed = false; p.assetsSent = false; p.prog = null; p.watchSent = null; p.watchLoaded = false; p.hasMix = false; p.mixLink = null; });
       this.onRosterChanged();
       this.save = null; this.saveJob = Promise.resolve(); this.saveWarned = false; this.roundTakes = new Map(); this.reserved = []; this.give = give; let broke = false;
       try {
@@ -412,16 +410,16 @@
     /* Knopf „Speichern & beenden“: letzte Aufnahmen einsammeln, Stand sichern, zurück in die Lobby */
     async hostSave() {
       if (this.state !== 'playing' || !this.save || this._saving) return;
-      this._saving = true; this.save.keep = true;
+      const save = this.save, pack = this.scene.pack, takes = this.roundTakes; this._saving = true; save.keep = true;
       try {
         const ps = this.list().filter((p) => p.assign && p.connected && p.loaded); ps.forEach((p) => { p.flushed = false; p.link.send({ t: 'flush' }); });
         const t0 = Date.now(); while (Date.now() - t0 < 10000 && ps.some((p) => p.connected && !p.flushed)) await VD.sleep(60);
         await this.saveMeta();
-        const there = await VD.Saves.get(this.save.id); if (!there) throw new Error('save');
-        const lines = await VD.Saves.takeLines(this.save.id); if (this.saveWarned && lines.length < this.roundTakes.size) throw new Error('save');
+        const there = await VD.Saves.get(save.id); if (!there) throw new Error('save');
+        const lines = await VD.Saves.takeLines(save.id); if (this.saveWarned && lines.length < takes.size) throw new Error('save');
         VD.toast(VD.t('Stand gespeichert. In der Lobby geht es mit „Weitermachen“ genau hier weiter.'), 'ok');
-        if (!this.scene.pack.stored) VD.toast(VD.t('Dieses Pack ist nicht dauerhaft gespeichert. Zum Weitermachen nach dem Schließen musst du es noch einmal laden.'), 'warn');
-        this._saving = false; if (this.phase === 'play') this.hostEnd();
+        if (!pack.stored) VD.toast(VD.t('Dieses Pack ist nicht dauerhaft gespeichert. Zum Weitermachen nach dem Schließen musst du es noch einmal laden.'), 'warn');
+        this._saving = false; if (this.save === save && this.phase === 'play') this.hostEnd();
       } catch (e) { console.warn('Speichern', e); this._saving = false; VD.toast(VD.t('Der Spielstand kann nicht gesichert werden (Speicher voll oder gesperrt?).'), 'warn'); }
     }
 
@@ -437,36 +435,37 @@
       p.link.send({
         t: 'scene', id: sc.id, title: sc.title, author: sc.author, chars: p.assign.chars, lazy: !!sc.long, tr: VD.Translate.ok(),
         videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: sc.pack.id + ':' + sc.pack.video.size,
-        lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, hasImg: !!l.imgBlob, have: !!(p.takes && p.takes.has(i)), pk: sc.long ? undefined : l._pk || (l._pk = Scene.peaks(l, 160)) }; })
+        lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, os: l.os, have: !!(p.takes && p.takes.has(i)), pk: sc.long ? undefined : l._pk || (l._pk = Scene.peaks(l, 160)) }; })
       });
       this.setPlayerPhase(p, { t: 'phase', phase: 'load' });
     }
     setPlayerPhase(p, msg) { if (p.connected) p.link.send(msg); }
 
     async sendAssets(p, video, cached) {
-      const sc = this.scene;
+      const sc = this.scene, link = p.link, ok = () => this.scene === sc && p.link === link && p.connected;   // Runde beendet oder neu verbunden: aufhören
       try {
         // Lange Szene: Zeilen holt sich das Gerät einzeln, wenn es sie braucht (onNeed)
         if (!sc.long) for (const i of p.assign.lineIdx) {
-          const l = sc.lines[i];
-          if (l.imgBlob) await p.link.sendBlob('img', { i, mime: l.imgBlob.type || 'image/png' }, l._img || (l._img = new Uint8Array(await l.imgBlob.arrayBuffer())));
-          await p.link.sendBlob('orig', { i, sr: 16000 }, l._orig || (l._orig = Scene.origBytes(sc, l)));
-          if (p.takes.has(i)) await this.sendTake(p, i);
+          const l = sc.lines[i]; if (!ok()) return;
+          if (l.imgBlob) await link.sendBlob('img', { i, sc: sc.id, mime: l.imgBlob.type || 'image/png' }, l._img || (l._img = new Uint8Array(await l.imgBlob.arrayBuffer())));
+          await link.sendBlob('orig', { i, sc: sc.id, sr: 16000 }, l._orig || (l._orig = Scene.origBytes(sc, l)));
+          if (ok() && p.takes.has(i)) await this.sendTake(p, i);
         }
+        if (!ok()) return;
         // Das Gerät des Hosts liest das Video direkt aus dem Pack: keine Kopie, keine Größengrenze
         if (p.isLocal && this.local) { if (video) this.local.ctrl.useVideo(sc.pack.video, Scene.videoMime(sc.pack)); p.link.send({ t: 'assets_end', video: !!video }); return; }
-        if (video && !cached && sc.pack.video.size <= CFG.limits.maxBlobBytes) await p.link.sendBlob('video', { mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc));
-        p.link.send({ t: 'assets_end', video: !!video && sc.pack.video.size <= CFG.limits.maxBlobBytes });
+        if (video && !cached && sc.pack.video.size <= CFG.limits.maxBlobBytes) await link.sendBlob('video', { sc: sc.id, mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc));
+        if (ok()) link.send({ t: 'assets_end', video: !!video && sc.pack.video.size <= CFG.limits.maxBlobBytes });
       } catch (e) {
         // Nicht 90 s auf das Gerät warten: Es schaut diese Runde zu
-        console.warn('Medien senden', e);
+        console.warn('Medien senden', e); if (!ok()) return;
         p.loadFailed = true;
         VD.toast(VD.t('Die Szene konnte nicht an {name} geschickt werden. {name} schaut diese Runde zu.', { name: p.name }), 'warn');
         this.progress(); if (this.updateLoad) this.updateLoad();
       }
     }
 
-    async sendTake(p, i) { const x = await p.takes.get(i).load(); if (x) await p.link.sendBlob('mytake', { i, sr: SR }, new Uint8Array(VD.f32ToI16(x).buffer)); }
+    async sendTake(p, i) { const link = p.link, sc = this.scene.id, x = await p.takes.get(i).load(); if (x) await link.sendBlob('mytake', { i, sc, sr: SR }, new Uint8Array(VD.f32ToI16(x).buffer)); }
     /* Lange Szene: Standbild, Originalton und (beim Fortsetzen) die eigene Aufnahme einer Zeile nachliefern */
     onNeed(p, m) {
       const sc = this.scene, i = m.i;
@@ -478,8 +477,8 @@
         try {
           if (!ok()) return;
           const l = sc.lines[i];
-          if (l.imgBlob) await link.sendBlob('img', { i, mime: l.imgBlob.type || 'image/png' }, new Uint8Array(await l.imgBlob.arrayBuffer()));
-          if (ok()) await link.sendBlob('orig', { i, sr: SR, pk: l._pk }, await Scene.origBytesLong(sc, l));
+          if (l.imgBlob) await link.sendBlob('img', { i, sc: sc.id, mime: l.imgBlob.type || 'image/png' }, new Uint8Array(await l.imgBlob.arrayBuffer()));
+          if (ok()) await link.sendBlob('orig', { i, sc: sc.id, sr: SR, pk: l._pk }, await Scene.origBytesLong(sc, l));
           if (ok() && m.take && p.takes.has(i)) await this.sendTake(p, i);
         } catch (e) { console.warn('Zeile nachliefern', e); if (ok()) link.send({ t: 'needfail', i }); } finally { q.delete(i); }
       });
@@ -495,18 +494,17 @@
         videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: sc.pack.id + ':' + sc.pack.video.size });
     }
     async sendWatchAssets(p, video, cached) {
-      const sc = this.scene;
+      const sc = this.scene, link = p.link, ok = () => this.scene === sc && p.link === link && p.connected;
       try {
         const still = sc.lines.find((l) => l.imgBlob);
-        if (still) await p.link.sendBlob('img', { i: still.idx, still: true, mime: still.imgBlob.type || 'image/png' }, still._img || (still._img = new Uint8Array(await still.imgBlob.arrayBuffer())));
+        if (still) await link.sendBlob('img', { i: still.idx, sc: sc.id, still: true, mime: still.imgBlob.type || 'image/png' }, still._img || (still._img = new Uint8Array(await still.imgBlob.arrayBuffer())));
         const withVideo = !!video && sc.pack.video.size <= CFG.limits.maxBlobBytes;
-        if (withVideo && !cached) await p.link.sendBlob('video', { mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc));
-        if (this.scene !== sc) return;
+        if (withVideo && !cached && ok()) await link.sendBlob('video', { sc: sc.id, mime: sc.pack.video.type || Scene.videoMime(sc.pack) }, await this.videoBytes(sc));
+        if (!ok()) return;
         // Ist das Ergebnis schon fertig, kommt der Ton gleich mit; sonst schickt finalPhase ihn später
-        const fc = this.finalCtx && this.finalCtx.scene === sc ? this.finalCtx : null;
-        if (!fc || !fc.bytes) p.watchLoaded = true;
-        else { await p.link.sendBlob('mix', { sr: SR }, fc.bytes); p.hasMix = true; p.watchLoaded = true; }
-        p.link.send({ t: 'assets_end', video: withVideo });
+        if (this.finalCtx && this.finalCtx.scene === sc) await this.sendMix(p);
+        p.watchLoaded = true;
+        link.send({ t: 'assets_end', video: withVideo });
       } catch (e) { console.warn('Medien für Zuschauer', e); }
     }
 
@@ -607,7 +605,6 @@
       await this.setupRound(scene, recs, saved);
       recs.forEach((p) => { if (p.assign && !p.assign.lineIdx.length) p.assign = null; });   // mehr Spieler als Zeilen: Rest schaut zu
       const actives = this.list().filter((p) => p.active);
-      actives.filter((p) => !p.assign).forEach((p) => { p.assign = null; });
 
       // 2) Medien verteilen
       this.setPhase('load', {}, (p) => (p.assign ? {} : WATCH));
@@ -687,11 +684,11 @@
       const bytes = new Uint8Array(VD.f32ToI16(mix).buffer);
       this.finalCtx = { scene, recs, mix, bytes };
       // Jeder Spieler (auch Zuschauer, deren Video schon da ist) bekommt den fertigen Ton und schaut die Szene selbst an
-      try {
-        const to = this.list().filter((p) => p.connected && !p.isLocal && p.link && (p.assign ? p.loaded : p.watchLoaded && !p.hasMix));
-        to.forEach((p) => { if (!p.assign) p.hasMix = true; });
-        await Promise.all(to.map((p) => p.link.sendBlob('mix', { sr: SR }, bytes).catch(() => {})));
-      } catch (e) { console.warn('Mix senden', e); }
+      for (let k = 0; k < 3; k++) {   // mehrmals: Wer währenddessen neu verbunden oder erst fertig geladen hat, bekommt ihn auch noch
+        const to = this.list().filter((p) => p.connected && !p.isLocal && p.link && p.mixLink !== p.link && (p.assign ? p.loaded : p.watchLoaded));
+        if (!to.length) break;
+        await Promise.all(to.map((p) => this.sendMix(p).catch((e) => console.warn('Mix senden', e))));
+      }
       this.setPhase('final', { title: scene.title });
       this.viewFinal(scene); this.finalInfo(recs.concat(this.absentCast()));
       // Abspielen, Pause und Springen gelten für alle Geräte gemeinsam, außer bei „Nur für mich ansehen“

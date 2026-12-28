@@ -120,7 +120,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     const spk = el('div', 'tt-big', sc, '🔊'); place(spk, 45, 15.4); spk.style.borderColor = '#4fdcc9';
     const cols = ['#ff9f1c', '#ff6f8a', '#4fdcc9'];
     const av = ['🦊', '🐙', '🤖'].map((e, i) => { const a = el('div', 'tt-av', sc, e); place(a, 25 + i * 20.5, 43); a.style.borderColor = cols[i]; return a; });
-    const bub = av.map((a, i) => { const b = el('div', 'tt-bub', sc); place(b, 23.5 + i * 20.5, 33.8); b.style.transformOrigin = '50% 100%'; const bars = [0, 1, 2, 3, 4].map(() => { const x = el('i', '', b); x.style.background = cols[i]; return x; }); return { b, bars }; });
+    const bub = av.map((_a, i) => { const b = el('div', 'tt-bub', sc); place(b, 23.5 + i * 20.5, 33.8); b.style.transformOrigin = '50% 100%'; const bars = [0, 1, 2, 3, 4].map(() => { const x = el('i', '', b); x.style.background = cols[i]; return x; }); return { b, bars }; });
     return (t) => {
       const k = back(seg(t, 0, .6)); tv.style.transform = 'scale(' + Math.max(k, 0) + ')'; setO(tv, clamp(k * 3));
       const un = seg(t, 6.6, 7.2);
@@ -151,7 +151,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
 
   function s3(sc) {
     const C = co(), f = frame(sc, 'pc', 'start', 12, 9, 76), packs = f.swap('packs');
-    const mk = C.start[2], mc = mid(mk), rm = ring(f.ov, mk), rmk = ring(f.ov, C.start[1]);
+    const mk = C.start[2], rm = ring(f.ov, mk), rmk = ring(f.ov, C.start[1]);
     const pk = C.packs[0], pc = mid(pk), rp = ring(f.ov, pk), cur = cursor(f.ov);
     return (t) => {
       f.b.style.opacity = out(seg(t, 0, .6));
@@ -167,7 +167,6 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
 
   function s4(sc) {
     const C = co(), pc = frame(sc, 'pc', 'host', 4, 17, 52), ph = frame(sc, 'ph', 'code', 66, 6, 44.5), join = ph.swap('join');
-    const qrR = ring(pc.ov, C.host[1] || C.host[0]), codeR = ring(pc.ov, C.host[0]);
     const inR = ring(ph.ov, C.code[0]), goR = ring(ph.ov, C.code[1]);
     const nmR = ring(ph.ov, C.join[0]), avR = ring(ph.ov, C.join[1]), jbR = ring(ph.ov, C.join[2]);
     const cur = cursor(ph.ov), mic = el('div', 'tt-big', sc, '🎤'); place(mic, 44, 22);
@@ -267,7 +266,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     { d: 10, title: 'Gut zu wissen', build: s8, caps: [['Läuft komplett im Browser', 0, 1.7], ['Kostenlos', 1.7, 3.4], ['Ohne Konto', 3.4, 5], ['Über den Browser als Web-App installierbar, kein App-Store nötig.', 5, 6.6], ['Sprache umschaltbar', 6.6, 8.2], ['Viel Spaß beim Synchronisieren!', 8.2, 10]] }
   ];
   const TOTAL = SCN.reduce((a, s) => a + s.d, 0);
-  const STARTS = SCN.map((s, i) => SCN.slice(0, i).reduce((a, x) => a + x.d, 0));
+  const STARTS = SCN.map((_s, i) => SCN.slice(0, i).reduce((a, x) => a + x.d, 0));
 
   /* ---------- Fenster ---------- */
   let dlg = null, st = null;
@@ -294,7 +293,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
       scs[i].upd(lt);
       scs[i].chip.style.transform = 'scale(' + Math.max(back(seg(lt, 0, .5)), 0) + ')';
       const caps = SCN[i].caps; let ci = caps.findIndex((c) => lt >= c[1] && lt < c[2]); if (ci < 0) ci = lt >= SCN[i].d ? caps.length - 1 : 0;
-      if (ci !== st.capI) { st.capI = ci; capw.replaceChildren(); const p = el('p', 'tt-cap', capw, T(caps[ci][0])); }
+      if (ci !== st.capI) { st.capI = ci; capw.replaceChildren(); el('p', 'tt-cap', capw, T(caps[ci][0])); }
       return i;
     };
     st.render = render;
@@ -328,7 +327,6 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
       st.play = () => { if (st.t >= TOTAL - .01) st.t = 0; st.playing = true; st.last = performance.now(); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(tick); sync(); };
       st.pause = () => { st.playing = false; cancelAnimationFrame(st.raf); sync(); };
       st.seek = (v) => { st.t = clamp(v, 0, TOTAL); sync(); };
-      st.sync = sync;
       pb.onclick = () => (st.playing ? st.pause() : st.play());
       seek.oninput = () => st.seek(+seek.value);
       seek.onkeydown = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); st.seek(st.t + (e.key === 'ArrowRight' ? 5 : -5)); } };

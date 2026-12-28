@@ -15,6 +15,8 @@
   /* Lange Szene (z. B. ein ganzer Film)? Dann bleibt der Ton in Dateien und wird nur stückweise gelesen (js/longplay.js) */
   Scene.isLong = (pack) => Math.max(pack.videoDur || 0, ...pack.lines.slice(-1).map((l) => l.ts)) > (G.longSec || 900);
   const clip16 = async (l) => { const buf = await VD.Packs.getBuffer(l); if (!(buf.duration <= 600)) throw new Error(VD.t('Eine Zeile im Pack ist zu lang.')); return { dur: buf.duration, v16: VD.Media.resample(VD.audio.toMono(buf), buf.sampleRate, 16000) }; };
+  /* Stille am Anfang einer Originalzeile in Sekunden (0, wenn sie gleich losgeht): Auto-Sync richtet sich nach dem ersten Wort */
+  const leadIn = (v16) => { const sp = A.speechSpan(v16, 16000); return sp && sp.start < 0.4 ? sp.start : 0; };
   const longCache = new WeakMap();
   Scene.buildLong = async function (pack, onStatus) {
     let c = longCache.get(pack);
@@ -24,7 +26,7 @@
       for (const l of pack.lines) {
         if (n % 5 === 0 && onStatus) onStatus(VD.t('Bereite Zeile {n}/{total} vor …', { n: n + 1, total: pack.lines.length }));
         const { dur, v16 } = await clip16(l), o = { idx: n++, id: l.id, caption: l.caption, char: l.char, ts: l.ts, dur, blob: l.blob, imgBlob: l.imgBlob, s0: Math.max(0, l.ts - LEAD), s1: l.ts + dur + TRAIL, v16 };
-        o._pk = Scene.peaks(o, 160); delete o.v16; lines.push(o);
+        o._pk = Scene.peaks(o, 160); o.os = leadIn(v16); delete o.v16; lines.push(o);
       }
       c = { dur: Math.max(pack.videoDur || 0, ...lines.slice(-50).map((l) => l.s1)), lines, back: null };
       for (const l of lines) if (l.s1 > c.dur) c.dur = l.s1;
@@ -73,7 +75,7 @@
       if (!(buf.duration <= 600)) throw new Error(VD.t('Eine Zeile im Pack ist zu lang.'));   // Schutz vor riesigen Ton-Dateien im Pack
       const mono = VD.audio.toMono(buf);
       const v16 = await VD.audio.resample(mono, buf.sampleRate, 16000);
-      lines.push({ idx: lines.length, id: l.id, caption: l.caption, char: l.char, ts: l.ts, dur: buf.duration, v16, imgBlob: l.imgBlob });
+      lines.push({ idx: lines.length, id: l.id, caption: l.caption, char: l.char, ts: l.ts, dur: buf.duration, v16, os: leadIn(v16), imgBlob: l.imgBlob });
     }
     const dur = Math.max(pack.videoDur || 0, ...lines.map((l) => l.ts + l.dur + TRAIL));
     lines.forEach((l) => { l.s0 = Math.max(0, l.ts - LEAD); l.s1 = Math.min(dur, l.ts + l.dur + TRAIL); });
@@ -88,13 +90,6 @@
     return { id: VD.uid(), pack, title: pack.name, author: pack.author, dur, lines: lines.map((l) => Object.assign({}, l)), chars: pack.chars.slice(), back24, back16 };
   };
 
-  /* Zeilen fair auf Spieler verteilen. mode: 'random' | 'order'
-     0. Wunschrollen (p.wishes, beliebig viele) bekommt der Spieler sicher. Wünschen sich mehrere denselben Charakter, teilen sie ihn.
-     1. Die übrigen Charaktere werden ganz verteilt (größte zuerst an den, der bisher am wenigsten hat).
-        Ist das fair, bleibt jeder Charakter bei einer Stimme.
-     2. Sonst werden Charaktere in zusammenhängende Stücke geteilt, bis alle gleich viele Zeilen haben (höchstens eine Zeile Unterschied).
-     Wer schon durch seinen Wunsch mehr hat, bekommt nichts dazu. Bei 'order' bekommt der erste Spieler (der Host) die größte Rolle.
-     Mehr Spieler als Zeilen: der Rest schaut zu. */
   /* Reihenfolge beim Aufnehmen: erst alle Zeilen eines Charakters, dann der nächste. Die Charaktere kommen in der Reihenfolge ihres ersten Auftritts. */
   Scene.byRole = (scene, idx) => {
     const first = new Map(); idx.slice().sort((a, b) => a - b).forEach((i) => { const c = scene.lines[i].char; if (!first.has(c)) first.set(c, i); });
@@ -102,6 +97,13 @@
   };
   const ordered = (scene, p) => { p.assign.lineIdx = Scene.byRole(scene, p.assign.lineIdx); p.assign.chars = [...new Set(p.assign.lineIdx.map((i) => scene.lines[i].char))]; };
 
+  /* Zeilen fair auf Spieler verteilen. mode: 'random' | 'order'
+     0. Wunschrollen (p.wishes, beliebig viele) bekommt der Spieler sicher. Wünschen sich mehrere denselben Charakter, teilen sie ihn.
+     1. Die übrigen Charaktere werden ganz verteilt (größte zuerst an den, der bisher am wenigsten hat).
+        Ist das fair, bleibt jeder Charakter bei einer Stimme.
+     2. Sonst werden Charaktere in zusammenhängende Stücke geteilt, bis alle gleich viele Zeilen haben (höchstens eine Zeile Unterschied).
+     Wer schon durch seinen Wunsch mehr hat, bekommt nichts dazu. Bei 'order' bekommt der erste Spieler (der Host) die größte Rolle.
+     Mehr Spieler als Zeilen: der Rest schaut zu. */
   Scene.assign = function (scene, recs, mode, useWishes) {
     const players = mode === 'order' ? recs.slice() : VD.shuffle(recs);
     if (!players.length) return players;

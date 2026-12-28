@@ -134,7 +134,7 @@
   /* ------------------------------ Mikrofon ------------------------------ */
   const WORKLET_SRC = `
 class VdRec extends AudioWorkletProcessor {
-  constructor(){ super(); this.b = new Float32Array(1024); this.n = 0; this.on = false; }
+  constructor(){ super(); this.b = new Float32Array(1024); this.n = 0; this.on = false; this.end = false; this.port.onmessage = () => { this.end = true; }; }
   process(inputs){
     const ch = inputs[0] && inputs[0][0];
     if (ch) this.on = true;
@@ -144,7 +144,7 @@ class VdRec extends AudioWorkletProcessor {
         if (this.n === 1024) { this.port.postMessage(this.b); this.b = new Float32Array(1024); this.n = 0; }
       }
     }
-    return true;
+    return !this.end;
   }
 }
 registerProcessor('vd-rec', VdRec);`;
@@ -215,6 +215,8 @@ registerProcessor('vd-rec', VdRec);`;
       this.running = false;
       if (VD.Denoise) VD.Denoise.detach(this);
       try { this.stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+      if (this.node && this.node.port) { this.node.port.onmessage = null; this.node.port.postMessage('stop'); }   // sonst rechnet der alte Knoten im Hintergrund weiter
+      else if (this.node) this.node.onaudioprocess = null;
       [this.src, this.node, this.sink].forEach((n) => { try { n && n.disconnect(); } catch { /* ignore */ } });
     }
   };

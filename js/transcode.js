@@ -54,7 +54,7 @@
   const hex = (v) => v.toString(16).padStart(2, '0');
   async function webcodecs(blob) {
     const info = await VD.Media.demux(blob), V = info.video; if (!V || V.packed || !window.VideoDecoder) return null;
-    const S = V.samples, rd = new VD.Media.Reader(blob, 4194304), type = V.type; let conf = null, dw = 0, dh = 0;
+    const S = V.samples, rd = new VD.Media.Reader(blob, 4194304), type = V.type; let conf, dw, dh;
     if (info.format === 'mp4') {
       const e = VD.Media.videoEntry(V); if (!e || e.rotated) return null; dw = e.dw; dh = e.dh;
       conf = { codedWidth: e.w, codedHeight: e.h, description: e.conf }; conf.codec = VD.Media.codecString(type, e.conf);

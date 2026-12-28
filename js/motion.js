@@ -96,7 +96,6 @@
       all.forEach((x) => { const cs = getComputedStyle(x); if (cs.animationName !== 'none' && cs.animationIterationCount.indexOf('infinite') < 0) x.style.animation = 'none'; });
     } catch { /* ignore */ }
   };
-  M.quiet = quiet;
   /* Ansicht ohne Animation ersetzen (gleiche Ansicht wird neu gezeichnet) */
   M.replace = (container, el) => { container.replaceChildren(el); quiet(el); };
   /* Einblendung einer neuen Ansicht: Enthält sie schon Elemente mit eigener, gestaffelter Einblendung, bewegt sich die Ansicht nur leicht
@@ -253,7 +252,7 @@
     const f = proto[name];
     if (typeof f !== 'function' || f._moLay) return;
     const w = function (...args) {
-      let out, els = null;
+      let out, els;
       try { els = elsOf.call(this); } catch { els = null; }
       M.flipEls(els ? Array.from(els) : null, () => { out = f.apply(this, args); });
       return out;
@@ -266,7 +265,7 @@
     const f = proto[name];
     if (typeof f !== 'function' || f._moFlip) return;
     const w = function (...args) {
-      let out, box = null;
+      let out, box;
       try { box = boxOf.call(this); } catch { box = null; }
       M.flip(box, () => { out = f.apply(this, args); }, opts);
       return out;
@@ -285,7 +284,7 @@
     c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
     c.removeAttribute('id'); c.removeAttribute('hidden');
     c.querySelectorAll('button, a, input, select, textarea').forEach((x) => { x.tabIndex = -1; });
-    ['view-in'].forEach((k) => c.classList.remove(k));
+    c.classList.remove('view-in');
     c.style.animation = 'none';
     c.querySelectorAll('.view-in, .modal-card').forEach((x) => { x.style.animation = 'none'; });
     c.style.cssText += ';position:absolute;margin:0;left:' + (rect.left - clip.left) + 'px;top:' + (rect.top - clip.top) + 'px;width:' + rect.width + 'px;';
@@ -462,7 +461,6 @@
     if (n.matches(ALL)) attach(n);
     n.querySelectorAll(ALL).forEach(attach);
   };
-  M.scan = scan;
   const start = () => {
     scan(document.body);
     new MutationObserver((recs) => {

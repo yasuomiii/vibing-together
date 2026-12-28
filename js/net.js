@@ -84,7 +84,7 @@
           const d = m.d instanceof ArrayBuffer ? new Uint8Array(m.d) : m.d;
           const off = m.i * r.cs;
           if (!(d instanceof Uint8Array) || off + d.length > r.bytes.length || d.length > r.cs) return;
-          r.bytes.set(d, off);
+          r.bytes.set(d, off); r.t = Date.now();   // läuft noch: nicht als abgebrochen wegräumen
           r.seen[m.i] = 1; r.got++;
           return;
         }
@@ -100,7 +100,6 @@
     }
     send(msg) { try { if (this.open && this.conn.open) this.conn.send(msg); } catch (e) { console.warn('send', e); } }
     async sendBlob(kind, meta, bytes) {
-      if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes.buffer || bytes);
       const id = VD.uid();
       const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
       this.send({ t: 'bs', id, kind, meta, n, size: bytes.length, cs: CHUNK });

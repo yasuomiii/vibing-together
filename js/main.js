@@ -59,7 +59,7 @@
     document.body.classList.add('is-host');
     const host = new VD.Host($('#v-host'));
     window.__host = host;   // für den Hinweis beim Schließen und die Fehlersuche in der Browser-Konsole
-    try { await host.start(); } catch (e) { console.error(e); VD.toast(VD.t('Start fehlgeschlagen: {e}', { e: e.message }), 'warn'); }
+    try { await host.start(); } catch (e) { console.error(e); show('home'); document.body.classList.remove('is-host'); VD.toast(VD.t('Start fehlgeschlagen: {e}', { e: e.message }), 'warn'); }
   });
 
   $('#join-form').addEventListener('submit', (e) => {
@@ -91,7 +91,7 @@
 
   function showJoin(code) {
     joinCode = code;
-    show('join');
+    show('join'); joinError('');   // die Meldung vom vorigen Raum gilt hier nicht mehr
     $('#join-code').textContent = code;
     $('#name-in').maxLength = (window.VD_CONFIG.limits && window.VD_CONFIG.limits.maxNameLength) || 14;
     $('#name-in').value = VD.store.get('name', '');
@@ -127,7 +127,7 @@
   function joinError(msg) { const el = $('#join-err'); el.textContent = msg; el.hidden = !msg; }
 
   async function doJoin(resuming) {
-    const name = $('#name-in').value.trim();
+    const code = joinCode, name = $('#name-in').value.trim();
     if (!name) { $('#name-in').focus(); return; }
     joinError('');
     const btn = $('#btn-join');
@@ -145,21 +145,22 @@
           : none ? VD.t('Es wurde kein Mikrofon gefunden.') : VD.t('Das Mikrofon lässt sich nicht starten: {e}', { e: err.message || err.name }));
         throw err;
       }
-      const profile = { pid: getPid(), name, emoji: avatar, color: VD.store.get('color', VD.COLORS[Math.floor(Math.random() * VD.COLORS.length)]) };
+      const profile = { pid: getPid(), name, emoji: avatar, color: VD.COLORS[Math.floor(Math.random() * VD.COLORS.length)] };
       const net = new VD.ClientNet();
       let link;
-      try { link = await net.connect(joinCode); }
+      try { link = await net.connect(code); }
       catch (err) { joinError(VD.friendlyNetError(err)); mic.stop(); throw err; }
+      if (joinCode !== code || $('#v-join').hidden) { net.close(); mic.stop(); return; }   // inzwischen „Zurück“ getippt
 
       show('player');
       document.body.classList.add('is-player');
-      sess.set({ code: joinCode, pid: profile.pid, name: profile.name, emoji: profile.emoji, color: profile.color });
-      if (!resuming) VD.TakeStore.clear(joinCode);   // neuer Einstieg: alte Aufnahmen dieses Raums gelten nicht mehr
+      sess.set({ code, pid: profile.pid, name: profile.name, emoji: profile.emoji });
+      if (!resuming) VD.TakeStore.clear(code);   // neuer Einstieg: alte Aufnahmen dieses Raums gelten nicht mehr
       let kicked = false;
-      const st = { net, link };
-      const leaveAll = () => { sess.clear(); VD.TakeStore.clear(joinCode); };
+      const st = { net, link, code };
+      const leaveAll = () => { sess.clear(); VD.TakeStore.clear(code); };
       const ctrl = new VD.Controller($('#v-player'), {
-        mic, profile, room: joinCode,
+        mic, profile, room: code,
         onKicked: (msg) => { kicked = true; leaveAll(); ctrl.destroy(); try { st.net.close(); } catch { /* ignore */ } mic.stop(); showEnded(msg); },
         onLeave: () => { kicked = true; leaveAll(); ctrl.destroy(); mic.stop(); setTimeout(() => { try { st.net.close(); } catch { /* ignore */ } location.href = location.pathname; }, 250); }
       });
@@ -184,7 +185,7 @@
     async function loop() {
       if (busy || isKicked()) return;
       busy = true; since = Date.now();
-      let n = 0, hostGone = false;
+      let n = 0;
       ctrl.setOffline('retry', loop);
       while (!isKicked()) {
         if (Date.now() - since > RC.giveUpMs) { ctrl.setOffline('failed', loop); busy = false; return; }
@@ -193,14 +194,14 @@
         try {
           try { st.net.close(); } catch { /* ignore */ }
           const n2 = new VD.ClientNet();
-          const l2 = await n2.connect(joinCode);   // räumt bei einem Fehler selbst auf
+          const l2 = await n2.connect(st.code);   // räumt bei einem Fehler selbst auf
           if (isKicked()) { n2.close(); break; }
           st.net = n2; st.link = l2;
           l2.on('close', onClose);
           ctrl.attach(l2);
           busy = false; return;
         } catch (e) {
-          hostGone = !!(e && (e.type === 'peer-unavailable' || e.hostSilent));   // Raum gibt es (noch) nicht oder niemand antwortet
+          const hostGone = !!(e && (e.type === 'peer-unavailable' || e.hostSilent));   // Raum gibt es (noch) nicht oder niemand antwortet
           ctrl.setOffline(hostGone ? 'host' : 'retry', loop);
         }
       }

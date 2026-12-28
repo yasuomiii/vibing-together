@@ -646,7 +646,7 @@
       R.vWarn = h('p', { class: 'warn', role: 'alert', hidden: true });
       R.vInfo = h('p', { class: 'status' });
       R.video = h('video', { class: 'mk-video', controls: true, playsinline: true, hidden: true });
-      R.vFile = h('input', { type: 'file', accept: 'video/*,.mp4,.m4v,.webm,.ogv', hidden: true, onchange: (e) => e.target.files[0] && loadVideo(e.target.files[0]) });
+      R.vFile = h('input', { type: 'file', accept: 'video/*,.mp4,.m4v,.webm,.ogv', hidden: true, onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadVideo(f); } });   // geleert, damit dieselbe Datei noch einmal gewählt werden kann
       R.vBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => R.vFile.click() }, t('Videodatei wählen'));
       R.title = h('input', { class: 'inp', maxlength: 60, placeholder: t('z. B. Meine erste Szene'), oninput: (e) => { S.title = e.target.value; } });
       R.author = h('input', { class: 'inp', maxlength: 40, placeholder: t('z. B. dein Spitzname'), value: S.author, oninput: (e) => { S.author = e.target.value; VD.store.set('makerAuthor', S.author); } });
@@ -675,7 +675,7 @@
 
       /* --- 4 Ton --- */
       R.audWarn = h('p', { class: 'warn', role: 'alert', hidden: true });
-      const seg = (name, opts, get, set) => {
+      const seg = (opts, get, set) => {
         const box = h('div', { class: 'seg', role: 'group' });
         const draw = () => box.replaceChildren(...opts.map(([v, l]) => h('button', { type: 'button', class: 'seg-b' + (get() === v ? ' on' : ''), 'aria-pressed': String(get() === v), onclick: () => { set(v); draw(); renderAudioHints(); } }, t(l))));
         draw(); return box;
@@ -687,8 +687,8 @@
       R.voiceHint = h('p', { class: 'muted mk-note' }); R.backHint = h('p', { class: 'muted mk-note' });
       R.voiceRow = h('div', { class: 'row', hidden: true }, R.voiceBtn, R.voiceFile); R.backRow = h('div', { class: 'row', hidden: true }, R.backBtn, R.backFile);
       const p4 = panel(t('4  Ton'),
-        h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Stimmen der Zeilen') }), seg('voice', [['video', 'Aus dem Video'], ['file', 'Eigene Stimmenspur']], () => S.voiceMode, (v) => { S.voiceMode = v; }), R.voiceHint, R.voiceRow),
-        h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Hintergrund (Musik und Geräusche)') }), seg('back', [['mute', 'Original ohne Sprechstellen'], ['file', 'Eigene Hintergrundspur'], ['none', 'Keiner']], () => S.backMode, (v) => { S.backMode = v; }), R.backHint, R.backRow),
+        h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Stimmen der Zeilen') }), seg([['video', 'Aus dem Video'], ['file', 'Eigene Stimmenspur']], () => S.voiceMode, (v) => { S.voiceMode = v; }), R.voiceHint, R.voiceRow),
+        h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Hintergrund (Musik und Geräusche)') }), seg([['mute', 'Original ohne Sprechstellen'], ['file', 'Eigene Hintergrundspur'], ['none', 'Keiner']], () => S.backMode, (v) => { S.backMode = v; }), R.backHint, R.backRow),
         R.audWarn);
 
       /* --- 5 Pack --- */
@@ -764,7 +764,7 @@
         const isVideo = file && (/^video\//.test(file.type) || /\.(mp4|m4v|webm|ogv)$/i.test(file.name));
         if (!S.file && isVideo) await loadVideo(file);
         if (!S.file || !S.dur) return t('Zum Übernehmen zuerst im Reiter „Dub-Pack bauen“ ein Video laden.');
-        S.lines = lines.filter((l) => l.start < S.dur + 0.5).map((l) => newLine(Math.round(l.start * 100) / 100, Math.round(Math.min(S.dur, l.end) * 100) / 100, l.text, S.chars[0]));
+        S.lines = lines.filter((l) => l.start < S.dur - 0.1).map((l) => newLine(Math.round(l.start * 100) / 100, Math.round(Math.min(S.dur, l.end) * 100) / 100, l.text, S.chars[0]));
         renderLines(); R.status2.textContent = t('{n} Zeilen importiert.', { n: S.lines.length });
         setMode('build'); window.scrollTo(0, 0);
         return t('{n} Zeilen in den Ersteller übernommen.', { n: S.lines.length });
@@ -790,6 +790,7 @@
         S.file = file; S.url = URL.createObjectURL(file); S.buf = null; S.lines = [];
         R.video.hidden = false; R.video.src = S.url;
         const ok = await new Promise((res) => { R.video.onloadedmetadata = () => res(true); R.video.onerror = () => res(false); setTimeout(() => res(false), 15000); });
+        if (S.file !== file) return;                        // inzwischen wurde ein anderes Video gewählt
         if (!ok || !isFinite(R.video.duration)) { R.video.hidden = true; return warn(R.vWarn, t('Dieses Video kann der Browser nicht abspielen. Nimm mp4 (H.264) oder webm.')); }
         S.dur = R.video.duration;
         S.title = S.title || file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
@@ -855,7 +856,7 @@
       async function importSubs(file) {
         warn(R.warn2, '');
         try {
-          const ls = parseSubs(await readText(file)).filter((l) => l.start < S.dur + 0.5);
+          const ls = parseSubs(await readText(file)).filter((l) => l.start < S.dur - 0.1);
           if (!ls.length) return warn(R.warn2, t('In der Datei wurden keine Zeilen gefunden.'));
           S.lines = ls.map((l) => newLine(Math.round(l.start * 100) / 100, Math.round(Math.min(S.dur, l.end) * 100) / 100, l.text, S.chars[0]));
           renderLines(); R.status2.textContent = t('{n} Zeilen importiert.', { n: S.lines.length });
@@ -951,20 +952,31 @@
         return { blob, name: dir + '.zip' };
       }
 
+      /* Wurde nach dem Bauen noch etwas geändert? Dann vor dem Verwenden oder Speichern neu bauen. */
+      const trackIds = new WeakMap(); let trackN = 0;
+      const trackId = (b) => { if (!b) return 0; if (!trackIds.has(b)) trackIds.set(b, ++trackN); return trackIds.get(b); };
+      const signature = () => JSON.stringify([S.title, S.author, R.title.value, R.author.value, S.lines.map((l) => [l.start, l.end, l.text, l.char]), S.chars, S.voiceMode, S.backMode, trackId(S.buf), trackId(S.voiceBuf), trackId(S.backBuf)]);
+      async function fresh() {
+        if (S.busy) return false;
+        if (!S.zip || S.zipSig !== signature()) await onBuild();
+        return !!S.zip && S.zipSig === signature();
+      }
+
       async function onBuild() {
         warn(R.warn5, ''); R.status5.textContent = '';
         const bad = S.busy ? '' : validate(); if (S.busy) return;
         if (bad) return warn(R.warn5, bad);
         S.busy = true; R.build.disabled = true; R.build.classList.add('busy'); R.use.hidden = true; R.save.hidden = true;
         try {
-          let last = 0; S.zip = await buildZip((s) => { const now = performance.now(); if (now - last > 200) { last = now; R.status5.textContent = s; } });
+          let last = 0; const sig = signature(); S.zip = null;
+          S.zip = await buildZip((s) => { const now = performance.now(); if (now - last > 200) { last = now; R.status5.textContent = s; } }); S.zipSig = sig;
           R.status5.textContent = t('Der Pack ist fertig. Du kannst ihn gleich im Spiel verwenden oder als ZIP speichern.');
           R.use.hidden = false; R.save.hidden = false;
         } catch (e) { console.error(e); R.status5.textContent = ''; warn(R.warn5, t('Bau fehlgeschlagen: {e}', { e: e.message || e })); }
         finally { S.busy = false; R.build.disabled = false; R.build.classList.remove('busy'); }
       }
       async function onUse() {
-        if (!S.zip) return;
+        if (!(await fresh())) return;
         R.use.disabled = true;
         try {
           await VD.Packs.importFiles([new File([S.zip.blob], S.zip.name, { type: 'application/zip' })], (s) => { R.status5.textContent = s; });
@@ -973,7 +985,7 @@
         } catch (e) { console.error(e); warn(R.warn5, t('Bau fehlgeschlagen: {e}', { e: e.message || e })); }
         R.use.disabled = false;
       }
-      function onSave() { if (S.zip) VD.Export.save(S.zip.blob, S.zip.name); }
+      async function onSave() { if (await fresh()) VD.Export.save(S.zip.blob, S.zip.name); }
 
       VD.Maker._state = S;   // für Tests und die Fehlersuche in der Konsole
     }

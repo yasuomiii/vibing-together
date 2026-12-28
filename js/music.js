@@ -44,10 +44,12 @@
   };
   function genEngine() {
     const ctx = VD.audio.ctx, sd = 60 / 75 / 4;
-    let i = 0, next = ctx.currentTime + 0.15, timer = setInterval(() => {
+    let i = 0, next = ctx.currentTime + 0.15;
+    const timer = setInterval(() => {
+      if (next < ctx.currentTime) { const k = Math.ceil((ctx.currentTime - next) / sd); i += k; next += k * sd; }   // Seite hing kurz: verpasste Töne auslassen statt alle auf einmal zu spielen
       while (next < ctx.currentTime + 0.2) { step(i % 16, next - ctx.currentTime, sd); i++; next += sd; }
     }, 25);
-    return { kind: 'gen', stop() { clearInterval(timer); timer = 0; } };
+    return { kind: 'gen', stop() { clearInterval(timer); } };
   }
 
   /* ---------- Dateien ---------- */

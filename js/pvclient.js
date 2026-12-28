@@ -7,7 +7,7 @@
   const VD = (window.VD = window.VD || {});
   const h = VD.h;
   const LIM = window.VD_CONFIG.limits;
-  const fmt = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const fmt = VD.fmtTime;
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
   const num = (v, a, b) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : null);
   const rate = (sr, d) => (Number.isInteger(sr) && sr >= 8000 && sr <= 96000 ? sr : d);
@@ -138,7 +138,7 @@
         if (!pick) pick = pv.lines.find((x) => pv.stills.has(x.i)) || null;
         const u = pick ? pv.stills.get(pick.i) : '';
         if (u && this.still.getAttribute('src') !== u) this.still.src = u;
-        this.still.hidden = !u || (!!pv.video && !pv.video.hidden);
+        this.still.hidden = !u;
       }
     }
 

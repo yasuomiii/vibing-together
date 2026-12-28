@@ -548,7 +548,6 @@ html[data-theme="light"] .wordmark { background: linear-gradient(180deg, #8c68ff
 
 .rules { gap: 1rem; }
 .field { display: grid; gap: .45rem; }
-.field-h { color: var(--tx-3); }
 /* Auswahl in einer Reihe: der gewählte Knopf "rastet ein" */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 18px; justify-self: start; }
 .seg-b { border: 0; background: transparent; color: var(--tx-2); padding: .45em 1.1em; border-radius: 14px; font-weight: 500; font-size: .98rem; transition: background .25s var(--ease), color .2s, box-shadow .25s, transform .15s; }
@@ -881,7 +880,6 @@ html[data-theme="light"] .lang-opt-ck { color: var(--teal-deep); }
 .modal-card { width: min(30rem, 100%); display: grid; gap: .8rem; padding: 1.7rem; border-radius: var(--r-xl); text-align: left; background: var(--card-bg); border: 2px solid var(--line); box-shadow: var(--shine), 0 6px 0 var(--ledge), var(--shadow); animation: modalFade var(--dur-fast) ease-out backwards, modalIn var(--dur-slow) var(--spring-soft) backwards; }
 .modal-card h2 { font-size: 1.7rem; line-height: 1.12; }
 .modal-card p { margin: 0; color: var(--tx-2); }
-.modal-card .modal-site { color: var(--tx); font-weight: 800; font-size: 1.05rem; }
 .modal-btns { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
 .modal-card > .btn.link { justify-self: start; }
 
@@ -1241,7 +1239,6 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 @media (prefers-reduced-motion: reduce) { .dp-btns .btn:not(.dp-rec):not(.primary):hover, .dp-btns .btn:not(.dp-rec):not(.primary):active { transform: none; } }
 
 /* ===== Startseite: Hinweis auf Packs, besser lesbare Fußzeile, ruhigerer Pack-Ersteller-Knopf ===== */
-.pack-hint { margin: .2rem 0 0; font-size: .9rem; color: var(--tx-2); text-align: center; }
 .pack-a { color: var(--accent-2); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .pack-a:hover { color: var(--tx); }
 .home-foot { color: var(--tx-2); }

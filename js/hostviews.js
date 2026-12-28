@@ -71,7 +71,8 @@
       window.addEventListener('drop', async (e) => {
         e.preventDefault();
         document.body.classList.remove('dragging');
-        if (this.state === 'lobby') this.importFiles(await filesFromDrop(e.dataTransfer));
+        if (this.state !== 'lobby') return;
+        try { this.importFiles(await filesFromDrop(e.dataTransfer)); } catch (x) { console.warn('Ablegen', x); this.setStatus(VD.t('Import fehlgeschlagen'), 'err'); }
       });
     },
 
@@ -218,26 +219,22 @@
       }));
     },
 
-    seg(label, key, opts, help) {
-      const wrap = h('div', { class: 'seg', role: 'group', 'aria-label': label || VD.t('Charaktere verteilen') });
-      opts.forEach((o) => {
-        const b = h('button', { class: 'seg-b' + (this.settings[key] === o.v ? ' on' : ''), onclick: () => {
-          this.setSetting(key, o.v);
+    /* Umschalter „Charaktere verteilen“ */
+    assignSeg() {
+      const wrap = h('div', { class: 'seg', role: 'group', 'aria-label': VD.t('Charaktere verteilen') });
+      [{ v: 'random', t: VD.t('Zufällig') }, { v: 'order', t: VD.t('Nach Reihenfolge') }].forEach((o) => {
+        const b = h('button', { class: 'seg-b' + (this.settings.assign === o.v ? ' on' : ''), onclick: () => {
+          this.setSetting('assign', o.v);
           VD.$$('.seg-b', wrap).forEach((x) => x.classList.remove('on')); b.classList.add('on');
           VD.sfx.play('tap'); this.updateLobbySummary(); this.onSettingsChanged();
         } }, o.t);
         wrap.append(b);
       });
-      return h('div', { class: 'field' }, label ? h('span', { class: 'field-l', text: label }) : null, wrap, help ? h('small', { class: 'field-h', text: help }) : null);
+      return h('div', { class: 'field' }, wrap);
     },
 
     /* Dub-Packs herunterladen: erst erklären, wohin es geht (lässt sich mit "Nicht mehr anzeigen" abschalten) */
-    openPackSite() {
-      let skip = false;
-      try { skip = localStorage.getItem('vt-skipPackInfo') === '1'; } catch { /* ignore */ }
-      if (skip) { window.open(window.VD_CONFIG.packSiteUrl, '_blank', 'noopener,noreferrer'); return; }
-      VD.ui.openPackInfo(null, { skip: true });
-    },
+    openPackSite() { VD.ui.openPackInfo(null, { skip: true }); },
 
     /* Schalter "Wunschrolle" (nur bei Zufällig sichtbar), gleiche Optik wie der Geräusch-Filter */
     wishSwitch() {
@@ -291,12 +288,13 @@
       }
 
       this.lobbyRefs = { players: h('div', { class: 'players' }), packs: h('div', { class: 'pack-list' }), status: h('p', { class: 'status', 'aria-live': 'polite' }), summary: h('span', { class: 'sum' }), warn: h('p', { class: 'warn', hidden: true }), start: null };
-      const localBtn = h('button', { class: 'btn sm', onclick: async (e) => { const b = e.currentTarget; if (this.local) { this._optOut = true; this.removeLocalPlayer(false); b.textContent = VD.t('Mit diesem Gerät mitspielen'); this.updateLobbySummary(); } else { this._optOut = false; await this.addLocalPlayer(); if (this.local) b.textContent = VD.t('Dieses Gerät entfernen'); this.updateLobbySummary(); } } }, this.local ? VD.t('Dieses Gerät entfernen') : VD.t('Mit diesem Gerät mitspielen'));
-      if (!this._autoLocal) { this._autoLocal = true; setTimeout(async () => { await this.addLocalPlayer(); if (this.local) localBtn.textContent = VD.t('Dieses Gerät entfernen'); }, 400); }
+      const localBtn = h('button', { class: 'btn sm', onclick: async () => { if (this.local) { this._optOut = true; this.removeLocalPlayer(false); } else { this._optOut = false; await this.addLocalPlayer(); } } });
+      this.lobbyRefs.localBtn = localBtn;   // Beschriftung: updateLobbySummary
+      if (!this._autoLocal) { this._autoLocal = true; setTimeout(() => this.addLocalPlayer(), 400); }
       const players = h('section', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h2', { text: VD.t('Mitspieler') }), this.lobbyRefs.summary), this.lobbyRefs.warn, this.lobbyRefs.players, h('div', { class: 'dn-row' }, VD.Denoise.switchEl(), localBtn));
 
       const rules = h('section', { class: 'panel rules' }, h('h2', { text: VD.t('Charaktere verteilen') }),
-        this.seg('', 'assign', [{ v: 'random', t: VD.t('Zufällig') }, { v: 'order', t: VD.t('Nach Reihenfolge') }]),
+        this.assignSeg(),
         h('p', { class: 'rules-d' }, h('b', { text: VD.t('Zufällig') + ': ' }), VD.t('Die Rollen werden bei jedem Spiel neu gemischt.'), h('br'),
           h('b', { text: VD.t('Nach Reihenfolge') + ': ' }), VD.t('Der Host spricht die größte Rolle, danach folgen die Spieler nach ihrem Beitritt.')),
         h('div', { class: 'rules-sw' }, this.wishSwitch(), this.fxSwitch()), (this.lobbyRefs.hostRoles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Deine Wunschrollen (mehrere möglich)') }), h('div', { class: 'role-list' }))));
@@ -332,6 +330,7 @@
       const n = this.list().filter((p) => p.connected).length;
       const pack = VD.Packs.current();
       this.lobbyRefs.summary.textContent = VD.t('{n} Spieler · {pack}', { n, pack: pack ? pack.name : VD.t('noch kein Pack') });
+      this.lobbyRefs.localBtn.textContent = this.local ? VD.t('Dieses Gerät entfernen') : VD.t('Mit diesem Gerät mitspielen');
       const can = this.list().some((p) => p.connected && p.canRecord) && !!pack;
       const rec = this.list().filter((p) => p.connected && p.canRecord);
       const sum = this.lobbyRefs.warn;
@@ -505,7 +504,6 @@
         const e = el.getBoundingClientRect(), b = box.getBoundingClientRect(), up = e.top - b.top, down = e.bottom - b.bottom;
         if (up < 0) box.scrollTop += up; else if (down > 0) box.scrollTop += down;
       }
-      if (el) { this._packSeen = box; const d = el.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom; if (d > 0) box.scrollTop += d; }   // das ausgewählte Pack ist beim Öffnen sichtbar
     },
 
     setStatus(t, kind) { if (this.lobbyRefs) { this.lobbyRefs.status.textContent = t || ''; this.lobbyRefs.status.className = 'status ' + (kind || ''); } },
@@ -641,11 +639,7 @@
       syncEye();
     },
     finalInfo(recs) {
-      const r = this.finalRefs; if (!r) return;
-      const sig = recs.map((p) => p.pid + '|' + p.name + '|' + p.color + '|' + p.assign.chars.join(',')).join(';');
-      if (r.sig === sig && r.chips.firstChild) return;   // gleiche Namen wie eben ("Nochmal ansehen"): nicht neu bauen und nicht noch einmal einblenden
-      r.sig = sig;
-      r.chips.replaceChildren(...recs.map((p) => h('span', { class: 'pr-chip', 'data-id': p.pid, style: { '--c': p.color } }, VD.ui.avatar(p, 'xs'), h('b', { text: p.name }), h('small', { class: 'muted', text: ' ' + VD.t('als {chars}', { chars: p.assign.chars.join(' + ') }) }))));
+      this.finalRefs.chips.replaceChildren(...recs.map((p) => h('span', { class: 'pr-chip', 'data-id': p.pid, style: { '--c': p.color } }, VD.ui.avatar(p, 'xs'), h('b', { text: p.name }), h('small', { class: 'muted', text: ' ' + VD.t('als {chars}', { chars: p.assign.chars.join(' + ') }) }))));
     },
 
     /* Beim Weitermachen fehlt jemand, der noch Zeilen offen hat: aufheben (Standard) oder jemandem geben.

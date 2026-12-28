@@ -47,7 +47,6 @@
   };
   const typed = (blob, name) => (blob.type && !/octet-stream/.test(blob.type) ? blob : blob.slice(0, blob.size, guessMime(name)));   // slice kopiert nichts
 
-  const probeVideo = (blob) => VD.Video.probe(blob);
 
   /* Entpackt einen ZIP-Eintrag und bricht ab, sobald mehr als cap Bytes herauskommen. Die Größe im ZIP-Kopf kann gelogen sein
      (ZIP-Bombe), deshalb zählt nur, was wirklich entpackt wird. */
@@ -135,10 +134,10 @@
       try { pack.video = typed(await rd(ve, LIM.maxVideoBytes), ve.path); }
       catch (err) { if (err && err.message === 'too large') throw new Error(VD.t('Das Video ist größer als {mb} MB.', { mb: Math.round(LIM.maxVideoBytes / 1048576) })); throw err; }
       pack.videoName = baseOf(ve.path);
-      pack.videoDur = await probeVideo(pack.video);
+      pack.videoDur = await VD.Video.probe(pack.video);
       if (!pack.videoDur) throw new Error(VD.t('Dein Browser kann dieses Video nicht abspielen (Format nicht unterstützt).'));
       // Zeilen weit hinter dem Ende des Videos sind ungültig (sonst würde die Szene riesig)
-      pack.lines = pack.lines.filter((l) => l.ts <= pack.videoDur * 1.5 + 30);
+      if (pack.videoDur > 1) pack.lines = pack.lines.filter((l) => l.ts <= pack.videoDur * 1.5 + 30);   // 1 = Länge unbekannt (siehe VD.Video.probe)
       if (!pack.lines.length) throw new Error(VD.t('Im Pack gibt es keine Zeilen mit Zeitstempel (.ini oder .txt mit dub_timestamps).'));
       pack.chars = Array.from(new Set(pack.lines.map((l) => l.char)));
       const be = mine.find((e) => BACK_RE.test(baseOf(e.path)));

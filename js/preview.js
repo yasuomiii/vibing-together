@@ -6,7 +6,7 @@
   const h = VD.h;
   const bufCache = new WeakMap();    // pro Pack: fertige AudioBuffer (Zeilen mit 16 kHz wie im Spiel, Hintergrund 24 kHz)
 
-  const fmt = (s) => VD.fmtTime(s);
+  const fmt = VD.fmtTime;
 
   /* ctl: der Host (VD.Host) in der Lobby. Mit ihm läuft die Vorschau gleichzeitig auf allen verbundenen Handys (siehe Host.pvBegin);
      ohne ctl oder ohne verbundene Handys nur auf diesem Bildschirm. */
@@ -77,7 +77,7 @@
       if (!video || video.hidden) {
         const u = stillFor(pos);
         if (u && still.getAttribute('src') !== u) still.src = u;
-        still.hidden = !u || (!!video && !video.hidden);
+        still.hidden = !u;
       }
     }
     const tick = () => {
@@ -195,7 +195,7 @@
       ctl.pvClose(); pvs = null; shared = false; soloBtn.hidden = true;
       clearTimeout(hintT);
       status.hidden = loaded; if (!loaded) status.textContent = VD.t('Lade Vorschau …');
-      playBtn.textContent = playing ? playBtn.textContent : playLabel();
+      playBtn.textContent = playLabel();
     }
 
     function close() {
@@ -256,7 +256,7 @@
         } });
         track.setAttribute('aria-valuemax', String(Math.round(total)));
         loaded = true;
-        status.hidden = shared && !pvStarted ? false : true;
+        status.hidden = !shared || pvStarted;
         playBtn.disabled = false;
         playBtn.textContent = playLabel();
         render();

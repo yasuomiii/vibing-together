@@ -69,7 +69,6 @@
     for (; i < b.length; i++) c = t0[(c ^ b[i]) & 255] ^ (c >>> 8);
     return ~c >>> 0;
   };
-  Z._crc = (b) => crc(0, b);
 
   Z.write = async (files, onProgress) => {
     const enc = new TextEncoder(), parts = [], dir = []; let pos = 0, seen = 0;

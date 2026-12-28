@@ -482,7 +482,7 @@
     }
     if (!cfg || !cfg.codec) throw Object.assign(err('codec'), { name2: (cfg && cfg.name) || '' });
     const conf = { codec: cfg.codec, sampleRate: cfg.sampleRate, numberOfChannels: cfg.numberOfChannels }; if (cfg.description) conf.description = cfg.description;
-    let ok = false; try { ok = (await AudioDecoder.isConfigSupported(conf)).supported; } catch { ok = false; }
+    let ok; try { ok = (await AudioDecoder.isConfigSupported(conf)).supported; } catch { ok = false; }
     if (!ok) throw Object.assign(err('codec'), { name2: cfg.codec });
     const queue = []; let failed = null, pos = null, out = 0, wake = null, lead = 0;
     const dec = new AudioDecoder({ output: (d) => { queue.push(d); if (wake) wake(); }, error: (e) => { failed = e; if (wake) wake(); } });

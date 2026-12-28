@@ -66,7 +66,6 @@
     }
     /* state: false = online | 'retry' = verbinde neu | 'host' = Host nicht erreichbar, es wird weiter versucht | 'failed' = aufgegeben (Knopf) */
     setOffline(state, retry) {
-      if (state === true) state = 'retry';
       const was = this.offlineState;
       this.offlineState = state || false;
       this.offline.hidden = !state;
@@ -217,7 +216,7 @@
 
     onBlob(kind, meta, bytes) {
       if (typeof kind === 'string' && kind.startsWith('pv')) { this.pvc.blob(kind, meta, bytes); return; }
-      if (!this.scene) return;
+      if (!this.scene || (meta.sc && meta.sc !== this.sceneId)) return;   // Nachzügler aus der vorigen Runde
       if (kind === 'img' && this.scene.watch) {
         if (meta.still && !this.stillUrl) { this.stillUrl = URL.createObjectURL(new Blob([bytes], { type: meta.mime || 'image/png' })); this.imgUrls.push(this.stillUrl); }
       } else if (kind === 'img') {
@@ -566,7 +565,7 @@
       this.stopPlayback();
       if (this.ui) this.recRing(this.ui, false);
       clearInterval(this._lvl);
-      if (this.mic) this.mic.hold = null;
+      if (this.mic) { this.mic.hold = null; this.mic.busy = false; }
       this.busy = null; this.stopping = false;
     }
 
@@ -589,7 +588,7 @@
       const secs = Number(VD.store.get('countdown', 0)) || 0;
       if (secs > 0 && !(await this.countdown(u, secs))) return;
       if (this.ui !== u || this.busy != null || !this.mic || !this.mic.running) return;
-      this.setBusy('rec');
+      this.setBusy('rec'); this.recMark = null;   // erst gesetzt, wenn die Aufnahme wirklich läuft
       u.status.textContent = '';
       const started = await this.playSeg(line, { subtitle: false, extraMs: TAIL_MS, onEnd: () => this.finishRecord(false) });
       if (!started) return;
@@ -606,12 +605,10 @@
     autoSyncOn() { return VD.store.get('autosync', true) !== false; }
 
     /* Sprachanfang der Originalzeile auf der Zeitachse des Takes (Sekunden ab line.s0): line.ts - line.s0, plus eine
-       eventuelle Stille am Anfang der Originaldatei. */
+       eventuelle Stille am Anfang der Originaldatei (os, vom Host gemessen). */
     origStart(line) {
       if (line._os == null) {
-        let extra = 0;
-        try { const sp = line.v16 && A.speechSpan(line.v16, 16000); if (sp && sp.start < 0.4) extra = sp.start; } catch { /* ignore */ }
-        line._os = Math.max(0, line.ts - line.s0) + extra;
+        line._os = Math.max(0, line.ts - line.s0) + VD.clamp(Number(line.os) || 0, 0, 0.4);
       }
       return line._os;
     }
@@ -763,7 +760,11 @@
       this.stopping = true;
       clearInterval(this._lvl);
       this.stopPlayback();
-      const u = this.ui, line = u.line;
+      const u = this.ui, line = u.line, scId = this.sceneId;
+      if (this.recMark == null) {   // gestoppt, bevor die Aufnahme lief: nichts zu verarbeiten
+        this.stopping = false; this.setBusy(null); this.sendProg('idle');
+        u.status.textContent = VD.t('Ich habe fast nichts gehört. Sprich näher ans Mikro und nimm nochmal auf.'); return;
+      }
       const sr = this.mic.sr;
       const latMs = this.micLatencyMs();
       const lat = Math.round((latMs / 1000) * sr);
@@ -784,6 +785,7 @@
         const pad = Math.round((this.recShift || 0) * SR);
         if (pad > 0) { const d = new Float32Array(pad + n.data.length); d.set(n.data, pad); n.data = d; }
         const take = await this.buildTake(line, n.data, this.recShift || 0, n.gainDb, n.silent, this.fxName());
+        if (this.sceneId !== scId) return;              // die Runde wurde inzwischen beendet
         this.takes.set(line.i, take); this.saveTake(line.i, take);
         this.uploadTake(line.i, take);                  // sofort zum Host: So ist sie auch nach einem Absturz nicht verloren
         if (this.wv && this.ui === u) { this.wv.mine = this.peaksOf(take.data, line); this.waveRender(); }
@@ -938,9 +940,13 @@
     uploadTake(i, t, force) {
       if (!this.link || !t.data || (t.sent && !force)) return;
       t.sent = true; t.v = this._upv = (this._upv || 0) + 1;
-      const ups = this._ups || (this._ups = new Set());
-      const p = Promise.resolve(this.link.sendBlob('take', { i, sr: SR, v: t.v }, new Uint8Array(VD.f32ToI16(t.data).buffer))).catch(() => {}).then(() => ups.delete(p));
-      ups.add(p);
+      // Schön der Reihe nach: Der Host nimmt nur wenige Übertragungen gleichzeitig an und trennt Geräte, die ihn überschütten
+      const link = this.link, sc = this.sceneId;
+      this._ups = (this._ups || Promise.resolve()).then(async () => {
+        if (this.link !== link || this.takes.get(i) !== t || !t.data) return;
+        await link.sendBlob('take', { i, sr: SR, v: t.v, sc }, new Uint8Array(VD.f32ToI16(t.data).buffer));
+        if (!this.local) await VD.sleep(40);
+      }).catch(() => {});
     }
     /* Der Host speichert den Stand: alles Fertige abliefern und Bescheid geben. Eine laufende Aufnahme wird verworfen. */
     async flush() {
@@ -948,7 +954,7 @@
       if (u && (this.busy === 'rec' || this.busy === 'cd') && !this.stopping) { this.stopAll(); this.setBusy(null); }
       for (let k = 0; k < 60 && (this.stopping || this._fxWork); k++) await VD.sleep(50);   // gerade beendete Aufnahme wird noch verarbeitet
       for (const [i, t] of this.takes) this.uploadTake(i, t);
-      if (this._ups) await Promise.all([...this._ups]);
+      await this._ups;
       if (link) link.send({ t: 'flushed' });
     }
 

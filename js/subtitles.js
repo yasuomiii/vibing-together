@@ -451,7 +451,7 @@
         R.msg.textContent = (await hooks.use(S.file, segs)) || '';
       }
 
-      root._cleanup = () => { killWorker(); try { S.media && S.media.pause(); } catch { /* ignore */ } if (S.url) URL.revokeObjectURL(S.url); };
+      root._cleanup = () => { stop(); S.cancelled = true; killWorker(); try { S.media && S.media.pause(); } catch { /* ignore */ } if (S.url) URL.revokeObjectURL(S.url); };
       return root;
     }
   };

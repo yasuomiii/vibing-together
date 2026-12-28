@@ -2,6 +2,24 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (5)
+
+Full review of the whole code: bugs fixed, dead code removed.
+
+### Fixed
+- **Rounds.** Sounds, pictures and recordings still on their way from the previous round no longer end up in the next one. Big transfers are no longer dropped after a minute on slow connections.
+- **Reconnecting.** Many recordings are sent one after another, so none get lost after reloading. Whoever reconnects right at the premiere now gets the result, too.
+- **Recording.** Stopping a second recording immediately no longer uses parts of the previous one. Auto-sync takes silence at the start of the original line into account again.
+- **Host.** Removing your own device with the ✕ no longer locks it out of the room. The card of a removed player disappears. No false warning when a round ends while saving. If a room cannot be started, you return to the start page.
+- **Lobby.** The pack list no longer jumps when you star a pack.
+- **Joining.** Tapping "Back" while connecting really cancels; old error messages disappear.
+- **Pack maker.** Changes made after building are included when you use or save the pack. Choosing another video while one is loading no longer shows a false error. Subtitle lines after the end of the video are skipped.
+- **Subtitles tool.** Leaving the page stops the recognition for good.
+- The microphone processing stops completely after leaving, generated music no longer plays missed notes at once, and local storage recovers after an error.
+
+### Removed
+- Unused functions, texts and styles.
+
 ## 2026-12-28 (4)
 
 ### Changed
