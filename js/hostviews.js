@@ -303,12 +303,12 @@
       const folder = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });
       const packs = h('section', { class: 'panel packs' },
         h('h2', { text: VD.t('Dub-Packs') }),
-        // Erst auswählen, darunter neue laden
-        (this.lobbyRefs.favBar = h('div', { class: 'fav-bar', hidden: true })), (this.lobbyRefs.live = h('span', { class: 'sr-only', 'aria-live': 'polite' })), this.lobbyRefs.packs,
+        // Oben neue laden, darunter die geladenen Packs
         h('div', { class: 'drop', tabindex: 0, role: 'button', onclick: () => file.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } },
           h('strong', { text: VD.t('Dub-Pack (ZIP oder Ordner) hierher ziehen') }), h('span', { class: 'muted', text: VD.t('oder klicken zum Auswählen. Gesicherte Spielstände gehen auch.') })),
         h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => file.click() }, VD.t('Dateien wählen')), h('button', { class: 'btn sm', onclick: () => folder.click() }, VD.t('Ordner wählen')), h('button', { class: 'btn sm', onclick: () => this.openPackSite() }, VD.t('Dub-Packs herunterladen'))),
-        this.lobbyRefs.status, file, folder);
+        this.lobbyRefs.status,
+        (this.lobbyRefs.favBar = h('div', { class: 'fav-bar', hidden: true })), (this.lobbyRefs.live = h('span', { class: 'sr-only', 'aria-live': 'polite' })), this.lobbyRefs.packs, file, folder);
 
       const saves = (this.lobbyRefs.saves = h('section', { class: 'panel saves', hidden: true }, h('h2', { text: VD.t('Gespeicherte Stände') }), h('div', { class: 'pack-list' })));
 

@@ -1303,7 +1303,7 @@ body:has(.premiere) .h-strip { display: none; }   /* die Namen stehen schon unte
 
 /* ===== Anordnung: Lobby, Startseite und Ersteller ===== */
 .dn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
-@media (min-width: 1000px) { .packs .pack-list { max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; padding: 12px; margin: -12px; scroll-padding: 12px; } }   /* 12px Rand: Das Aufleuchten bei „Überrasch mich“ wird sonst abgeschnitten */
+@media (min-width: 1000px) { .packs .pack-list { max-height: 25rem; overflow-y: auto; padding: 12px; margin: -12px; scroll-padding: 12px; } }   /* 12px Rand: Das Aufleuchten bei „Überrasch mich“ wird sonst abgeschnitten */
 @media (hover: hover) { .pk-act .kick { order: -1; } }   /* unsichtbares Löschkreuz nicht rechts, sonst steht der Stern eingerückt */
 .pc-view > .lead { max-width: none; }
 .pc-view > .meter + .dn-switch { align-self: start; justify-self: start; margin-top: 0; }

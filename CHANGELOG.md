@@ -2,6 +2,14 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (10)
+
+### Changed
+- Lobby: the area for adding dub packs is above the loaded packs again.
+
+### Fixed
+- Lobby: the page scrolls normally again while the mouse is over the dub packs.
+
 ## 2026-12-28 (9)
 
 ### Fixed
