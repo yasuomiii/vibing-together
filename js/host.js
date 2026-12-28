@@ -8,6 +8,7 @@
   const END = { end: true };
   const Scene = VD.Scene;
 
+  const thumbs = new WeakMap();   // Pack -> kleines Bild
   const DEFAULTS = { assign: 'random', wishes: true, effects: true };
   // Für Spieler ohne Zeilen in dieser Runde (mehr Spieler als Zeilen oder Szene nicht geladen).
   // Texte, die an Handys gehen, bleiben deutsch: Jedes Gerät übersetzt sie selbst in seine Sprache (VD.t).
@@ -20,6 +21,7 @@
       this.players = new Map();
       this.banned = new Set();
       this.settings = Object.assign({}, DEFAULTS, VD.store.get('settings', {}));
+      if (this.settings.assign !== 'fair') this.settings.assign = 'random';
       this.state = 'lobby';      // lobby | playing | final
       this.phase = 'lobby';
       this.lastPhase = { t: 'phase', phase: 'lobby' };
@@ -255,16 +257,31 @@
       return (this.reserved || []).filter((g) => g.lineIdx.some((i) => this.roundTakes.has(i))).map((g, k) => ({ pid: g.pid || 'x' + k, name: g.name, emoji: g.emoji, color: VD.COLORS[(k + 7) % VD.COLORS.length], assign: { chars: [...new Set(g.lineIdx.map((i) => this.scene.lines[i].char))] } }));
     }
 
-    /* Wunschrollen gelten nur bei "Zufällig" und nur wenn der Schalter an ist */
-    wishOn() { return this.settings.assign === 'random' && this.settings.wishes !== false; }
+    /* Wunschrollen erlauben (Schalter in der Lobby) */
+    wishOn() { return this.settings.wishes !== false; }
 
     /* Stimmeffekte erlauben (Schalter in der Lobby); aus = Spieler sehen keine Auswahl und es wird nichts angewendet */
     fxOn() { return this.settings.effects !== false; }
 
+    /* Kleines Bild des Packs für die Lobby der Mitspieler (Data-URL). Beim ersten Mal wird es gerechnet und dann nachgereicht. */
+    packThumb(pk) {
+      if (!pk.iconBlob) return '';
+      if (!thumbs.has(pk)) {
+        thumbs.set(pk, '');
+        createImageBitmap(pk.iconBlob).then((b) => {
+          const c = document.createElement('canvas'), s = Math.min(b.width, b.height); c.width = c.height = 96;
+          c.getContext('2d').drawImage(b, (b.width - s) / 2, (b.height - s) / 2, s, s, 0, 0, 96, 96); b.close();
+          thumbs.set(pk, c.toDataURL('image/png')); this.onRosterChanged();
+        }).catch(() => { /* Bild unlesbar: dann ohne */ });
+      }
+      return thumbs.get(pk);
+    }
+
     onRosterChanged() {
       const pk = VD.Packs.current();
       const chars = pk ? pk.chars.map((c) => ({ n: c, k: pk.lines.filter((l) => l.char === c).length })) : [];
-      const msg = { t: 'lobby', chars, src: pk ? VD.Translate.packLang(this.capsOf(pk)) : '', wishOn: this.wishOn(), fxOn: this.fxOn(), players: this.list().map((p) => ({ pid: p.pub, name: p.name, emoji: p.emoji, color: p.color, ready: !!p.ready, connected: p.connected, wishes: p.wishes || [] })) };
+      const pack = pk ? { name: pk.name, author: pk.author || '', n: pk.lines.length, img: this.packThumb(pk) } : null;
+      const msg = { t: 'lobby', chars, pack, src: pk ? VD.Translate.packLang(this.capsOf(pk)) : '', wishOn: this.wishOn(), fxOn: this.fxOn(), players: this.list().map((p) => ({ pid: p.pub, name: p.name, emoji: p.emoji, color: p.color, ready: !!p.ready, connected: p.connected, wishes: p.wishes || [] })) };
       this.list().forEach((p) => p.connected && p.link.send(msg));
       this.refreshStrip();
       if (this.state === 'lobby') this.renderLobbyPlayers();

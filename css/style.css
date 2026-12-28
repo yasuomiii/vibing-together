@@ -814,6 +814,7 @@ body:has(.local-dock.big) .h-stage, body:has(.local-dock.big) .h-strip { visibil
 
 /* ----- Wunschrolle (Lobby) ----- */
 .roles { display: grid; gap: .6rem; }
+.roles .pk-m b { white-space: normal; }   /* gewähltes Pack bei den Mitspielern: ganzer Name */
 .role-list { display: flex; flex-wrap: wrap; gap: .55rem; }
 .role {
   display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border-radius: 99px;
@@ -1059,6 +1060,11 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .fx-menu { min-width: 10rem; transform-origin: bottom center; background: var(--surface-3); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .fx-menu .lang-opt { width: 100%; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; }
 .fx-menu .lang-opt:hover, .fx-menu .lang-opt:focus-visible { background: var(--fill-2); outline: none; }
+.fx-panel { width: 21rem; padding: .9rem; }
+.fx-pitch, .fx-pitch-l { display: flex; justify-content: space-between; }
+.fx-pitch { font-weight: 700; }
+.fx-pitch-l { color: var(--tx-2); font-size: .85rem; margin-bottom: .8rem; }
+.fx-panel .fx-chip { min-height: 40px; }
 .dp-btns + .fx-pill { display: flex; }
 .fx-pill[hidden] { display: none; }
 .fx-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .35rem; }

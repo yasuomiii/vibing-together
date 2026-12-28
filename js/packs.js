@@ -284,7 +284,7 @@
     /* Dekodierter Ton einer Zeile bzw. der Hintergrundspur. Nichts wird hier aufbewahrt: Scene.build merkt sich das
        fertig umgerechnete Ergebnis pro Pack, die großen Roh-Puffer (oft zig MB) werden danach sofort wieder frei. */
     async getBuffer(line) {
-      await VD.audio.ensure();
+      if (!VD.audio.ctx) await VD.audio.ensure();   // nicht bei jeder Zeile: ohne Tonausgabe wartet ensure() in Firefox 2 Sekunden
       return VD.audio.decode(await line.blob.arrayBuffer());
     },
 

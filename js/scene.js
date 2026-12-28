@@ -97,29 +97,56 @@
   };
   const ordered = (scene, p) => { p.assign.lineIdx = Scene.byRole(scene, p.assign.lineIdx); p.assign.chars = [...new Set(p.assign.lineIdx.map((i) => scene.lines[i].char))]; };
 
-  /* Zeilen fair auf Spieler verteilen. mode: 'random' | 'order'
+  /* Ganze Rollen: Jeder Charakter bleibt bei einer Stimme. Geteilt wird nur, wenn sich mehrere denselben Charakter wünschen
+     oder wenn es mehr Spieler als Charaktere gibt. chars: größte zuerst. */
+  function wholeRoles(players, chars, byChar, useWishes) {
+    const own = new Map(chars.map((c) => [c, []])), size = (c) => byChar.get(c).length;   // Charakter -> seine Sprecher
+    const has = (p) => chars.filter((c) => own.get(c).includes(p));
+    const load = (p) => has(p).reduce((s, c) => s + size(c) / own.get(c).length, 0);
+    const empty = () => players.filter((p) => !has(p).length), free = () => chars.filter((c) => !own.get(c).length);
+    if (useWishes !== false) players.forEach((p) => new Set(p.wishes || []).forEach((c) => { if (own.has(c) && own.get(c).length < size(c)) own.get(c).push(p); }));
+    // Zu wenige freie Rollen für die anderen: Wer mehrere Wunschrollen hat, gibt welche ab (die kleinste zuerst, lieber eine, die sonst niemand spricht)
+    while (empty().length > free().length) {
+      const p = players.reduce((m, q) => (has(q).length > has(m).length ? q : m)), l = has(p);
+      if (l.length < 2) break;
+      const c = l.filter((x) => own.get(x).length === 1).pop() || l.pop();
+      own.set(c, own.get(c).filter((x) => x !== p));
+    }
+    free().forEach((c) => own.get(c).push(players.reduce((m, q) => (load(q) < load(m) ? q : m))));   // an den, der bisher am wenigsten hat
+    // Mehr Spieler als Rollen: die Rolle mit den meisten Zeilen je Sprecher teilen
+    empty().forEach((p) => {
+      const c = chars.filter((x) => own.get(x).length < size(x)).sort((a, b) => size(b) / own.get(b).length - size(a) / own.get(a).length)[0];
+      if (c) own.get(c).push(p);
+    });
+    players.forEach((p) => { p.assign = { chars: [], lineIdx: [] }; });
+    own.forEach((ps, c) => { const l = byChar.get(c), n = ps.length; ps.forEach((p, i) => p.assign.lineIdx.push(...l.slice(Math.round((i * l.length) / n), Math.round(((i + 1) * l.length) / n)))); });
+  }
+
+  /* Zeilen auf Spieler verteilen. mode: 'random' (ganze Rollen, siehe wholeRoles) | 'fair' (jeder etwa gleich viele Zeilen)
+     Fair:
      0. Wunschrollen (p.wishes, beliebig viele) bekommt der Spieler sicher. Wünschen sich mehrere denselben Charakter, teilen sie ihn.
      1. Die übrigen Charaktere werden ganz verteilt (größte zuerst an den, der bisher am wenigsten hat).
         Ist das fair, bleibt jeder Charakter bei einer Stimme.
      2. Sonst werden Charaktere in zusammenhängende Stücke geteilt, bis alle gleich viele Zeilen haben (höchstens eine Zeile Unterschied).
-     Wer schon durch seinen Wunsch mehr hat, bekommt nichts dazu. Bei 'order' bekommt der erste Spieler (der Host) die größte Rolle.
+     Wer schon durch seinen Wunsch mehr hat, bekommt nichts dazu.
      Mehr Spieler als Zeilen: der Rest schaut zu. */
   Scene.assign = function (scene, recs, mode, useWishes) {
-    const players = mode === 'order' ? recs.slice() : VD.shuffle(recs);
+    const players = VD.shuffle(recs);
     if (!players.length) return players;
     const byChar = new Map();
     scene.chars.forEach((c) => byChar.set(c, scene.lines.filter((l) => l.char === c).map((l) => l.idx)));
-    let chars = scene.chars.filter((c) => byChar.get(c).length);
-    if (mode !== 'order') chars = VD.shuffle(chars);              // gleich große Charaktere zufällig
+    const chars = VD.shuffle(scene.chars.filter((c) => byChar.get(c).length));   // gleich große Charaktere zufällig
     chars.sort((x, y) => byChar.get(y).length - byChar.get(x).length);
     const give = (p, c, idxs) => { if (!idxs.length) return; if (!p.assign.chars.includes(c)) p.assign.chars.push(c); p.assign.lineIdx.push(...idxs); };
     const load = (p) => p.assign.lineIdx.length;
+
+    if (mode !== 'fair') { wholeRoles(players, chars, byChar, useWishes); players.forEach((p) => ordered(scene, p)); return players; }
 
     // 0) Wunschrollen: jeder bekommt seinen Wunsch-Charakter komplett. Nur wenn sonst für Spieler ohne Wunsch
     //    zu wenig übrig bliebe, wird bei den größten Wunsch-Rollen etwas abgezogen (die Zeilen gehen an die anderen).
     const total = chars.reduce((s, c) => s + byChar.get(c).length, 0);
     const wished = new Map();
-    if (useWishes !== false && mode !== 'order') players.forEach((p) => new Set(p.wishes || []).forEach((c) => { if (chars.includes(c)) { if (!wished.has(c)) wished.set(c, []); wished.get(c).push(p); } }));
+    if (useWishes !== false) players.forEach((p) => new Set(p.wishes || []).forEach((c) => { if (chars.includes(c)) { if (!wished.has(c)) wished.set(c, []); wished.get(c).push(p); } }));
     const want = [];                                          // [Spieler, Charakter, Zeilen laut Wunsch]
     wished.forEach((ps, c) => { const n = byChar.get(c).length; ps.forEach((p, j) => want.push([p, c, Math.floor(n / ps.length) + (j < n % ps.length ? 1 : 0)])); });
     const served = new Set(want.filter((w) => w[2] > 0).map((w) => w[0])).size;      // Wunsch-Spieler, die wirklich Zeilen ihrer Rolle bekommen
@@ -138,16 +165,6 @@
       want.filter((w) => w[1] === c).forEach(([p, , k0]) => { const k = Math.min(k0, cap); plan.push([p, c, idxs.slice(at, at + k)]); at += k; });
       if (at < idxs.length) avail.set(c, idxs.slice(at));
     });
-    // Gleich viele Charaktere wie Spieler und mindestens ein Wunsch: jeder bekommt genau einen ganzen Charakter
-    // (Wunsch-Charakter oder einen der übrigen), ohne Aufteilen. Bei doppelten Wünschen gilt die normale Verteilung.
-    if (wished.size && chars.length === players.length && [...wished.values()].every((ps) => ps.length === 1) && wished.size === served) {
-      players.forEach((p) => { p.assign = { chars: [], lineIdx: [] }; });
-      wished.forEach((ps, c) => give(ps[0], c, byChar.get(c)));
-      const free = players.filter((p) => !p.assign.chars.length);
-      chars.filter((c) => !wished.has(c)).forEach((c, i) => give(free[i], c, byChar.get(c)));
-      players.forEach((p) => ordered(scene, p));
-      return players;
-    }
     const start = () => {
       players.forEach((p) => { p.assign = { chars: [], lineIdx: [] }; });
       plan.forEach(([p, c, idxs]) => give(p, c, idxs));

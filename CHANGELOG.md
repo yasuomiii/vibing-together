@@ -2,6 +2,22 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-28 (11)
+
+### Added
+- Voice: a pitch slider for your own voice and eight new effects (Monster, Alien, Ghost, Whisper, Choir, Underwater, Walkie-talkie, Megaphone). Slider and effect can be combined.
+- Lobby: players see which dub pack the host has selected, with picture and name.
+- Role assignment "Fair": everyone gets about the same number of lines.
+
+### Changed
+- Role assignment "Random" gives everyone whole roles; a character is no longer split between two players unless there are more players than characters or several players want it.
+
+### Fixed
+- Firefox without speakers or headphones: preparing a round no longer waits two seconds for every line.
+
+### Removed
+- Role assignment "In order".
+
 ## 2026-12-28 (10)
 
 ### Changed

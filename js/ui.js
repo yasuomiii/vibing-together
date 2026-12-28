@@ -33,17 +33,21 @@
   VD.ui = {
     /* Kleines Auswahlmenü über (oder unter) einem Knopf. items: [{ text, on, run }]; radio: Auswahl mit Haken */
     menu(anchor, items, radio) {
+      const menu = VD.h('div', { class: 'lang-menu fx-menu', role: 'menu' }, ...items.map((o) => VD.h('button', Object.assign({ type: 'button', role: radio ? 'menuitemradio' : 'menuitem', class: 'lang-opt' + (o.on ? ' on' : ''), onclick: () => { menu._close(); o.run(); } }, radio ? { 'aria-checked': String(!!o.on) } : {}),
+        VD.h('span', { text: o.text }), radio ? VD.h('span', { class: 'lang-opt-ck', text: o.on ? '✓' : '' }) : null)));
+      this.popup(anchor, menu);
+    },
+    /* Kleines Fenster (Element mit der Klasse fx-menu) an einem Knopf zeigen; noch ein Tipp auf den Knopf, ein Tipp daneben oder Esc schließt es */
+    popup(anchor, menu) {
       const old = document.querySelector('.fx-menu');
       if (old) { old._close(); if (old._for === anchor) return; }
       const close = () => { menu.remove(); anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', close); };
       const away = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
       const key = (e) => {
         if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); return; }
-        const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
+        const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d || menu.getAttribute('role') !== 'menu') return;
         e.preventDefault(); e.stopPropagation(); const l = [...menu.children]; l[(l.indexOf(document.activeElement) + d + l.length) % l.length].focus();
       };
-      const menu = VD.h('div', { class: 'lang-menu fx-menu', role: 'menu' }, ...items.map((o) => VD.h('button', Object.assign({ type: 'button', role: radio ? 'menuitemradio' : 'menuitem', class: 'lang-opt' + (o.on ? ' on' : ''), onclick: () => { close(); o.run(); } }, radio ? { 'aria-checked': String(!!o.on) } : {}),
-        VD.h('span', { text: o.text }), radio ? VD.h('span', { class: 'lang-opt-ck', text: o.on ? '✓' : '' }) : null)));
       menu._for = anchor; menu._close = close;
       document.body.append(menu);
       anchor.setAttribute('aria-expanded', 'true');
@@ -88,7 +92,7 @@
             row(pill(t('Aufnahme')), t('Aufnahme'), t('Startet die Aufnahme. Tippe noch einmal, um sie zu beenden.')),
             row(pill(t('Mein Take')), t('Mein Take'), t('Spielt deine eigene Aufnahme ab. Nicht zufrieden? Nimm die Zeile einfach noch einmal auf.')),
             row(pill('◀ ▶'), t('Weiter / Fertig'), t('Geht zur nächsten Zeile, bei der letzten heißt der Knopf „Fertig“. Mit ◀ gehst du eine Zeile zurück.')),
-            row(pill('✦'), t('Stimmeffekt'), t('Optional: verändert deine Stimme, zum Beispiel tiefer. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.'))),
+            row(pill('✦'), t('Stimmeffekt'), t('Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Monster oder Flüstern. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.'))),
           sec(t('Die Symbole oben'),
             row(ico('', '☀'), t('Helles oder dunkles Design'), t('Wechselt zwischen hellem und dunklem Design.')),
             row(ico('', gear), t('Einstellungen'), t('Auto-Sync, Countdown, Untertitel, Stimmeffekte, Musik und – in der Lobby – die Sprache.')),

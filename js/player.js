@@ -9,8 +9,9 @@
   const G = window.VD_CONFIG.game;
   const TAIL_MS = G.recTailMs;  // Nachlauf nach dem Ende der Zeile (config.js)
   const DEFAULT_LAT_MS = 60;   // typische Mikrofon-Verzögerung, falls der Browser keine nennt
-  const FXL = { none: () => VD.t('Keiner'), low: () => VD.t('Tief'), high: () => VD.t('Hoch'), robot: () => VD.t('Roboter'), echo: () => VD.t('Echo'), phone: () => VD.t('Telefon'), reverb: () => VD.t('Hall') };
-  const FX_ORDER = ['none', 'low', 'high', 'robot', 'echo', 'phone', 'reverb'];
+  const FXL = { none: () => VD.t('Keiner'), low: () => VD.t('Tief'), high: () => VD.t('Hoch'), robot: () => VD.t('Roboter'), echo: () => VD.t('Echo'), phone: () => VD.t('Telefon'), reverb: () => VD.t('Hall'),
+    monster: () => VD.t('Monster'), alien: () => VD.t('Alien'), ghost: () => VD.t('Geist'), whisper: () => VD.t('Flüstern'), choir: () => VD.t('Chor'), water: () => VD.t('Unter Wasser'), radio: () => VD.t('Funkgerät'), mega: () => VD.t('Megafon') };
+  const FX_ORDER = Object.keys(FXL), PITCH_MAX = 12;   // Regler: Halbtöne nach oben und unten
   const rate = (sr, d) => (Number.isInteger(sr) && sr >= 8000 && sr <= 96000 ? sr : d);   // Abtastrate vom Host prüfen
 
   VD.Controller = class {
@@ -117,7 +118,7 @@
         case 'reject': this.onKicked(VD.t(m.reason || 'Beitritt nicht möglich.')); break;
         case 'kicked': this.onKicked(VD.t('Der Host hat dich aus dem Raum entfernt.')); break;
         case 'closed': this.onKicked(VD.t('Der Host hat den Raum geschlossen.')); break;
-        case 'lobby': this.players = m.players || []; this.lobbyChars = Array.isArray(m.chars) ? m.chars : []; this.wishOn = m.wishOn !== false; this.setFxOn(m.fxOn !== false); if (!this.local && m.src) VD.Translate.prepare(m.src); if (this.phase === 'lobby') { this.updateLobbyList(); this.updateRoles(); } break;
+        case 'lobby': this.players = m.players || []; this.lobbyChars = Array.isArray(m.chars) ? m.chars : []; this.lobbyPack = m.pack && typeof m.pack === 'object' ? m.pack : null; this.wishOn = m.wishOn !== false; this.setFxOn(m.fxOn !== false); if (!this.local && m.src) VD.Translate.prepare(m.src); if (this.phase === 'lobby') { this.updateLobbyList(); this.updatePack(); this.updateRoles(); } break;
         case 'phase': this.onPhase(m); break;
         case 'scene': this.onScene(m); break;
         case 'assets_end': this.onAssetsEnd(m); break;
@@ -142,7 +143,7 @@
       this.resetScene();
       this.scene = m; this.sceneId = m.id;
       // Jede neue Runde beginnt mit „Keiner“ (sonst bleibt ein Effekt aus Versehen an); eine erneute Übertragung derselben Szene ändert nichts
-      if (fresh && !m.watch && VD.store.get('voicefx', 'none') !== 'none') { VD.store.set('voicefx', 'none'); this.fxPillSync(); }
+      if (fresh && !m.watch) { VD.store.set('voicefx', 'none'); VD.store.set('voicepitch', 0); this.fxPillSync(); }
       // Zeilen vom Host: nur erwartete Felder, Texte als Text, Anzahl begrenzt
       this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: typeof l.caption === 'string' ? l.caption.slice(0, 500) : '', char: typeof l.char === 'string' ? l.char.slice(0, 60) : '' }));
       this.videoMime = m.videoMime || '';
@@ -321,13 +322,15 @@
       const meter = h('div', { class: 'meter' }, h('i'));
       const list = h('ul', { class: 'mini-players' });
       const roles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Wunschrollen (mehrere möglich)') }), h('div', { class: 'role-list' }));
+      const pack = h('div', { class: 'roles' }, h('span', { class: 'sub-h', text: VD.t('Ausgewähltes Dub-Pack') }), h('div', { 'aria-live': 'polite' }));
       const readyBtn = h('button', { class: 'btn big ready-btn ' + (this.ready ? 'ghost' : 'primary'), onclick: () => { this.ready = !this.ready; this.send({ t: 'ready', on: this.ready }); this.fx('click'); readyBtn.classList.toggle('ghost', this.ready); readyBtn.classList.toggle('primary', !this.ready); readyBtn.textContent = this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'); } }, this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'));
       const el = h('section', { class: 'pc-view' },
         h('h2', { text: VD.t('Du bist dabei') }),
         h('p', { class: 'lead', text: this.canRecord ? VD.t('Sprich kurz ins Mikro: Der Balken muss ausschlagen.') : VD.t('Ohne Mikrofon beigetreten – du kannst zuschauen, aber nicht aufnehmen.') }),
-        // Reihenfolge wie beim Mitmachen: Mikro prüfen, Rollen wünschen, dann bereit
+        // Reihenfolge wie beim Mitmachen: Mikro prüfen, Pack ansehen, Rollen wünschen, dann bereit
         this.canRecord ? meter : null,
         this.canRecord ? VD.Denoise.switchEl() : null,
+        pack,
         this.canRecord ? roles : null,
         readyBtn,
         h('div', { class: 'sub' }, h('span', { class: 'sub-h', text: VD.t('Im Raum') }), list),
@@ -336,7 +339,9 @@
       this._meterEl = meter;
       this._list = list;
       this._roles = roles;
+      this._pack = pack;
       this.updateLobbyList();
+      this.updatePack();
       this.updateRoles();
       this.startMeter();
       return el;
@@ -344,6 +349,17 @@
     updateLobbyList() {
       if (!this._list) return;
       this._list.replaceChildren(...this.players.map((p) => h('li', { 'data-id': p.pid, class: p.connected ? '' : 'off' }, VD.ui.avatar(p, 'xs'), h('span', { text: p.name }), p.ready ? h('em', { text: '✓' }) : null)));
+    }
+    /* Welches Pack der Host gerade ausgewählt hat */
+    updatePack() {
+      if (!this._pack) return;
+      const p = this.lobbyPack, key = JSON.stringify(p), box = this._pack.lastChild, str = (v) => (typeof v === 'string' ? v.slice(0, 200) : '');
+      if (box.dataset.key === key) return;
+      box.dataset.key = key;
+      const img = p && typeof p.img === 'string' && p.img.startsWith('data:image/png') ? p.img : '';
+      box.replaceChildren(!p ? h('p', { class: 'muted', text: VD.t('Der Host hat noch kein Dub-Pack ausgewählt.') })
+        : h('div', { class: 'pk' }, h('span', { class: 'pk-thumb' }, img ? h('img', { src: img, alt: '' }) : '🎬'),
+          h('div', { class: 'pk-m' }, h('b', { text: str(p.name) }), h('small', { text: VD.lines(Number(p.n) || 0) + (p.author ? ' · ' + str(p.author) : '') }))));
     }
     /* Wunschrollen: antippen wählt (auch mehrere), nochmal antippen hebt auf. Wer welchen Charakter will, sieht man an den kleinen Symbolen. */
     updateRoles() {
@@ -644,14 +660,19 @@
       const n = VD.store.get('voicefx', 'none');
       return FX_ORDER.includes(n) ? n : 'none';
     }
+    /* Tonhöhe vom Regler in Halbtönen, 0 = unverändert */
+    fxPitch() { return this.fxEnabled() ? VD.clamp(Math.round(Number(VD.store.get('voicepitch', 0))) || 0, -PITCH_MAX, PITCH_MAX) : 0; }
+    /* Effekt und Tonhöhe zusammen, z. B. "robot@3": daran erkennt man, ob ein Take neu gerechnet werden muss */
+    fxKey() { const p = this.fxPitch(); return this.fxName() + (p ? '@' + p : ''); }
     /* Take-Objekt mit Effekt. base bleibt die effektfreie Fassung. Der Effekt braucht unter einer Sekunde, der Aufrufer
        zeigt solange „Verarbeite …“ bzw. den Lade-Kringel. */
-    async buildTake(line, base, lead, gainDb, silent, name) {
+    async buildTake(line, base, lead, gainDb, silent, key) {
       const t = this.makeTake(line, base, lead, gainDb, silent);
       t.fx = 'none';
-      if (!silent && name && name !== 'none' && window.VDFX) {
+      if (!silent && key !== 'none' && window.VDFX) {
         await VD.sleep(20);                       // erst malen lassen, dann rechnen
-        try { t.data = window.VDFX.apply(name, t.data, SR, { targetDb: G.voiceTargetDb }); t.fx = name; } catch (e) { console.warn('Effekt', e); }
+        const [name, pitch] = key.split('@');
+        try { t.data = window.VDFX.apply(name, t.data, SR, { targetDb: G.voiceTargetDb, pitch: Number(pitch) || 0 }); t.fx = key; } catch (e) { console.warn('Effekt', e); }
       }
       return t;
     }
@@ -661,26 +682,25 @@
       this.fxPillSync();
       return this.applyFx();
     }
-    /* Effekt wählen (Knopf auf dem Aufnahme-Bildschirm): speichert die Wahl und rechnet das Take der Zeile neu */
-    setFx(name) {
-      if (!FX_ORDER.includes(name)) return;
-      VD.store.set('voicefx', name);
+    /* Effekt und Tonhöhe wählen (Knopf auf dem Aufnahme-Bildschirm): speichert die Wahl und rechnet das Take der Zeile neu */
+    setFx(name, pitch) {
+      VD.store.set('voicefx', name); VD.store.set('voicepitch', pitch);
       this.fxPillSync();
       return this.applyFx();
     }
     /* Ein vorhandenes Take der aktuellen Zeile wird aus der effektfreien Fassung (take.base) neu gerechnet: neues Objekt,
        sent: false -> geht neu zum Host, falls das alte schon dort war. */
     async applyFx() {
-      const name = this.fxName();
+      const key = this.fxKey();
       const u = this.ui, line = u && u.line, old = line && this.takes.get(line.i);
-      if (this._fxWork || !old || old.silent || !old.base || old.fx === name || this.busy) return;
+      if (this._fxWork || !old || old.silent || !old.base || old.fx === key || this.busy) return;
       this._fxWork = true;
       if (u.fxp) { u.fxp.disabled = true; u.fxp.classList.add('busy'); }
       u.bTake.classList.add('busy'); u.bNext.disabled = true;
       const prevStatus = u.status.textContent;
       u.status.textContent = VD.t('Verarbeite …');
       try {
-        const nt = await this.buildTake(line, old.base, old.lead, old.gainDb, old.silent, name);
+        const nt = await this.buildTake(line, old.base, old.lead, old.gainDb, old.silent, key);
         if (this.takes.get(line.i) === old) {
           this.takes.set(line.i, nt); this.saveTake(line.i, nt);
           this.uploadTake(line.i, nt);
@@ -694,10 +714,11 @@
       u.bNext.disabled = !!this.busy || !this.takes.get(line.i);
       const t = this.takes.get(line.i);
       u.status.textContent = t && !t.silent ? this.syncInfo(t) : prevStatus;
+      if (this.fxKey() !== key) return this.applyFx();   // inzwischen etwas anderes gewählt
     }
     /* Kleiner Knopf auf dem Aufnahme-Bildschirm (nur sichtbar, wenn Stimmeffekte in den Einstellungen an sind) */
     fxPill() {
-      const b = h('button', { class: 'fx-pill glass', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => this.fxMenu(b) });
+      const b = h('button', { class: 'fx-pill glass', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => this.fxPanel(b) });
       this._fxPill = b;
       this.fxPillSync();
       return b;
@@ -705,12 +726,24 @@
     fxPillSync() {
       const b = this._fxPill; if (!b) return;
       b.hidden = !this.fxEnabled();
-      b.replaceChildren(h('span', { class: 'fx-pill-l', text: VD.t('Stimmeffekt') }), h('b', { text: FXL[this.fxName()]() }), h('i', { 'aria-hidden': 'true', text: '▾' }));
+      b.replaceChildren(h('span', { class: 'fx-pill-l', text: VD.t('Stimmeffekt') }), h('b', { text: this.fxLabel() }), h('i', { 'aria-hidden': 'true', text: '▾' }));
       if (b.hidden) { const m = document.querySelector('.fx-menu'); if (m) m.remove(); }
     }
-    fxMenu(anchor) {
-      const cur = this.fxName();
-      VD.ui.menu(anchor, FX_ORDER.map((n) => ({ text: FXL[n](), on: n === cur, run: () => { this.fx('tap'); this.setFx(n); } })), true);
+    fxLabel() {
+      const n = this.fxName(), p = this.fxPitch(), s = (p > 0 ? '+' : '−') + Math.abs(p);
+      return !p ? FXL[n]() : n === 'none' ? VD.t('Tonhöhe') + ' ' + s : FXL[n]() + ' ' + s;
+    }
+    /* Kleines Fenster über dem Knopf: Regler für die Tonhöhe und alle Effekte. Bleibt offen, damit man ausprobieren kann. */
+    fxPanel(anchor) {
+      const rng = h('input', { type: 'range', class: 'set-range', min: String(-PITCH_MAX), max: String(PITCH_MAX), step: '1', value: String(this.fxPitch()), 'aria-label': VD.t('Tonhöhe') });
+      const val = h('b'), sync = () => { const p = Number(rng.value); val.textContent = p ? (p > 0 ? '+' : '−') + Math.abs(p) : VD.t('Normal'); rng.setAttribute('aria-valuetext', val.textContent); };
+      rng.addEventListener('input', sync); rng.addEventListener('change', () => this.setFx(this.fxName(), Number(rng.value))); sync();
+      const chips = h('div', { class: 'fx-chips', role: 'radiogroup', 'aria-label': VD.t('Stimmeffekt') }, ...FX_ORDER.map((n) => h('button', { type: 'button', role: 'radio', class: 'fx-chip' + (n === this.fxName() ? ' on' : ''), 'aria-checked': String(n === this.fxName()), onclick: (e) => {
+        for (const c of chips.children) { c.classList.toggle('on', c === e.currentTarget); c.setAttribute('aria-checked', String(c === e.currentTarget)); }
+        this.fx('tap'); this.setFx(n, Number(rng.value));
+      } }, FXL[n]())));
+      VD.ui.popup(anchor, h('div', { class: 'lang-menu fx-menu fx-panel', role: 'dialog', 'aria-label': VD.t('Stimmeffekt') },
+        h('div', { class: 'fx-pitch' }, h('span', { text: VD.t('Tonhöhe') }), val), rng, h('div', { class: 'fx-pitch-l', 'aria-hidden': 'true' }, h('span', { text: VD.t('Tiefer') }), h('span', { text: VD.t('Höher') })), chips));
     }
 
     /* ---------- Countdown vor der Aufnahme: Einstellung auf der Startseite (pro Gerät, Standard: aus) ---------- */
@@ -785,7 +818,7 @@
         const n = A.normalize(res, SR, { targetDb: G.voiceTargetDb });
         const pad = Math.round((this.recShift || 0) * SR);
         if (pad > 0) { const d = new Float32Array(pad + n.data.length); d.set(n.data, pad); n.data = d; }
-        const take = await this.buildTake(line, n.data, this.recShift || 0, n.gainDb, n.silent, this.fxName());
+        const take = await this.buildTake(line, n.data, this.recShift || 0, n.gainDb, n.silent, this.fxKey());
         if (this.sceneId !== scId) return;              // die Runde wurde inzwischen beendet
         this.takes.set(line.i, take); this.saveTake(line.i, take);
         this.uploadTake(line.i, take);                  // sofort zum Host: So ist sie auch nach einem Absturz nicht verloren

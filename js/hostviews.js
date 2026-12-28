@@ -222,7 +222,7 @@
     /* Umschalter „Charaktere verteilen“ */
     assignSeg() {
       const wrap = h('div', { class: 'seg', role: 'group', 'aria-label': VD.t('Charaktere verteilen') });
-      [{ v: 'random', t: VD.t('Zufällig') }, { v: 'order', t: VD.t('Nach Reihenfolge') }].forEach((o) => {
+      [{ v: 'random', t: VD.t('Zufällig') }, { v: 'fair', t: VD.t('Fair') }].forEach((o) => {
         const b = h('button', { class: 'seg-b' + (this.settings.assign === o.v ? ' on' : ''), onclick: () => {
           this.setSetting('assign', o.v);
           VD.$$('.seg-b', wrap).forEach((x) => x.classList.remove('on')); b.classList.add('on');
@@ -236,7 +236,7 @@
     /* Dub-Packs herunterladen: erst erklären, wohin es geht (lässt sich mit "Nicht mehr anzeigen" abschalten) */
     openPackSite() { VD.ui.openPackInfo(null, { skip: true }); },
 
-    /* Schalter "Wunschrolle" (nur bei Zufällig sichtbar), gleiche Optik wie der Geräusch-Filter */
+    /* Schalter "Wunschrolle" (gleiche Optik wie der Geräusch-Filter) */
     wishSwitch() {
       const b = h('button', { class: 'dn-switch', type: 'button', role: 'switch', onclick: () => {
         this.setSetting('wishes', this.settings.wishes === false);
@@ -250,7 +250,6 @@
       const b = this._wishBtn;
       if (!b) return;
       const on = this.settings.wishes !== false;
-      b.hidden = this.settings.assign !== 'random';
       b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
     },
     /* Schalter "Stimmeffekte erlauben" (gleiche Optik wie der Wunschrollen-Schalter) */
@@ -295,8 +294,8 @@
 
       const rules = h('section', { class: 'panel rules' }, h('h2', { text: VD.t('Charaktere verteilen') }),
         this.assignSeg(),
-        h('p', { class: 'rules-d' }, h('b', { text: VD.t('Zufällig') + ': ' }), VD.t('Die Rollen werden bei jedem Spiel neu gemischt.'), h('br'),
-          h('b', { text: VD.t('Nach Reihenfolge') + ': ' }), VD.t('Der Host spricht die größte Rolle, danach folgen die Spieler nach ihrem Beitritt.')),
+        h('p', { class: 'rules-d' }, h('b', { text: VD.t('Zufällig') + ': ' }), VD.t('Jeder bekommt ganze Rollen, bei jedem Spiel neu gemischt. Manche haben dann mehr Zeilen als andere.'), h('br'),
+          h('b', { text: VD.t('Fair') + ': ' }), VD.t('Jeder bekommt etwa gleich viele Zeilen. Dafür spricht man manchmal zwei Charaktere, oder zwei Spieler teilen sich einen.')),
         h('div', { class: 'rules-sw' }, this.wishSwitch(), this.fxSwitch()), (this.lobbyRefs.hostRoles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Deine Wunschrollen (mehrere möglich)') }), h('div', { class: 'role-list' }))));
 
       const file = h('input', { type: 'file', multiple: true, accept: '.zip,.ini,.txt,.ogg,.ogv,.png,.jpg,.jpeg,.mp4,.webm,audio/*,video/*,image/*', hidden: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });
@@ -339,7 +338,7 @@
         let msg = '';
         if (!this.local) msg = VD.t('Dieser PC spielt nicht mit (Mikrofon nicht freigegeben oder entfernt). Klicke „Mit diesem Gerät mitspielen“ und erlaube das Mikrofon, wenn du selbst sprechen willst.');
         else if (rec.length < chars.length && pack) msg = rec.length === 1 ? VD.t('Nur 1 Spieler mit Mikrofon: Er spricht alle Charaktere ({chars}).', { chars: chars.join(', ') }) : VD.t('{p} Spieler, {c} Charaktere: Manche sprechen mehrere Rollen.', { p: rec.length, c: chars.length });
-        else if (rec.length > chars.length && pack) msg = VD.t('{p} Spieler, {c} Charaktere: Die Zeilen werden aufgeteilt, jeder bekommt fast gleich viele.', { p: rec.length, c: chars.length });
+        else if (rec.length > chars.length && pack) msg = VD.t('{p} Spieler, {c} Charaktere: Manche teilen sich eine Rolle.', { p: rec.length, c: chars.length });
         sum.textContent = msg; sum.hidden = !msg;
       }
       this.lobbyRefs.start.disabled = !can;
