@@ -9,7 +9,7 @@ All notable changes to Vibing Together. Newest first.
   - Lobby: choosing a dub pack comes first, then the characters. The list of packs is above the upload area, the filter only shows with two or more packs. "Remove this device" moved from the top to the bottom of the player box.
   - Player lobby: microphone check and noise filter, preferred roles, then "I'm ready", which stays visible with many roles.
   - Result: player names are no longer shown twice, so the picture is bigger.
-  - Phones: room code next to the QR code; no more single buttons in a second row (start page, pack maker).
+  - Phones: room code next to the QR code; no more single buttons in a second row in the pack maker.
   - Help: "Close" is always visible.
 
 ## 2026-12-28 (2)
