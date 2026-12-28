@@ -291,9 +291,9 @@
       }
 
       this.lobbyRefs = { players: h('div', { class: 'players' }), packs: h('div', { class: 'pack-list' }), status: h('p', { class: 'status', 'aria-live': 'polite' }), summary: h('span', { class: 'sum' }), warn: h('p', { class: 'warn', hidden: true }), start: null };
-      const localBtn = h('button', { class: 'btn', onclick: async (e) => { const b = e.currentTarget; if (this.local) { this._optOut = true; this.removeLocalPlayer(false); b.textContent = VD.t('Mit diesem Gerät mitspielen'); this.updateLobbySummary(); } else { this._optOut = false; await this.addLocalPlayer(); if (this.local) b.textContent = VD.t('Dieses Gerät entfernen'); this.updateLobbySummary(); } } }, this.local ? VD.t('Dieses Gerät entfernen') : VD.t('Mit diesem Gerät mitspielen'));
+      const localBtn = h('button', { class: 'btn sm', onclick: async (e) => { const b = e.currentTarget; if (this.local) { this._optOut = true; this.removeLocalPlayer(false); b.textContent = VD.t('Mit diesem Gerät mitspielen'); this.updateLobbySummary(); } else { this._optOut = false; await this.addLocalPlayer(); if (this.local) b.textContent = VD.t('Dieses Gerät entfernen'); this.updateLobbySummary(); } } }, this.local ? VD.t('Dieses Gerät entfernen') : VD.t('Mit diesem Gerät mitspielen'));
       if (!this._autoLocal) { this._autoLocal = true; setTimeout(async () => { await this.addLocalPlayer(); if (this.local) localBtn.textContent = VD.t('Dieses Gerät entfernen'); }, 400); }
-      const players = h('section', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h2', { text: VD.t('Mitspieler') }), this.lobbyRefs.summary, localBtn), this.lobbyRefs.warn, this.lobbyRefs.players, h('div', { class: 'dn-row' }, VD.Denoise.switchEl()));
+      const players = h('section', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h2', { text: VD.t('Mitspieler') }), this.lobbyRefs.summary), this.lobbyRefs.warn, this.lobbyRefs.players, h('div', { class: 'dn-row' }, VD.Denoise.switchEl(), localBtn));
 
       const rules = h('section', { class: 'panel rules' }, h('h2', { text: VD.t('Charaktere verteilen') }),
         this.seg('', 'assign', [{ v: 'random', t: VD.t('Zufällig') }, { v: 'order', t: VD.t('Nach Reihenfolge') }]),
@@ -305,10 +305,12 @@
       const folder = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });
       const packs = h('section', { class: 'panel packs' },
         h('h2', { text: VD.t('Dub-Packs') }),
+        // Erst auswählen, darunter neue laden
+        (this.lobbyRefs.favBar = h('div', { class: 'fav-bar', hidden: true })), (this.lobbyRefs.live = h('span', { class: 'sr-only', 'aria-live': 'polite' })), this.lobbyRefs.packs,
         h('div', { class: 'drop', tabindex: 0, role: 'button', onclick: () => file.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } },
           h('strong', { text: VD.t('Dub-Pack (ZIP oder Ordner) hierher ziehen') }), h('span', { class: 'muted', text: VD.t('oder klicken zum Auswählen. Gesicherte Spielstände gehen auch.') })),
         h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => file.click() }, VD.t('Dateien wählen')), h('button', { class: 'btn sm', onclick: () => folder.click() }, VD.t('Ordner wählen')), h('button', { class: 'btn sm', onclick: () => this.openPackSite() }, VD.t('Dub-Packs herunterladen'))),
-        this.lobbyRefs.status, (this.lobbyRefs.favBar = h('div', { class: 'fav-bar', hidden: true })), (this.lobbyRefs.live = h('span', { class: 'sr-only', 'aria-live': 'polite' })), this.lobbyRefs.packs, file, folder);
+        this.lobbyRefs.status, file, folder);
 
       const saves = (this.lobbyRefs.saves = h('section', { class: 'panel saves', hidden: true }, h('h2', { text: VD.t('Gespeicherte Stände') }), h('div', { class: 'pack-list' })));
 
@@ -322,7 +324,7 @@
       const foot = h('div', { class: 'lobby-foot' }, homeBtn, start);
       this.updateLobbySummary();
 
-      return h('div', { class: 'lobby' }, h('div', { class: 'lobby-grid' }, h('div', { class: 'col' }, join, players), h('div', { class: 'col' }, saves, rules, packs)), foot);
+      return h('div', { class: 'lobby' }, h('div', { class: 'lobby-grid' }, h('div', { class: 'col' }, join, players), h('div', { class: 'col' }, saves, packs, rules)), foot);
     },
 
     updateLobbySummary() {
@@ -473,10 +475,11 @@
       const rnd = h('button', { class: 'btn sm fav-rand', type: 'button', 'data-k': 'rand', 'aria-label': VD.t('Zufälliges Pack auswählen'), title: VD.t('Zufälliges Pack auswählen'), onclick: () => this.randomPack() }, '🎲 ' + VD.t('Überrasch mich'));
       bar.replaceChildren(...[sw, rnd, nFav ? null : h('small', { class: 'muted', text: VD.t('Markiere ein Pack mit dem Stern, um es hier zu filtern.') }),
         hiddenSel ? h('small', { class: 'fav-hint', role: 'status', text: VD.t('Ausgewähltes Pack ist ausgeblendet') }) : null].filter(Boolean));
-      bar.hidden = false;
+      bar.hidden = VD.Packs.list.length < 2;   // bei einem einzigen Pack gibt es nichts zu filtern
       if (fk) { const f = bar.querySelector('[data-k="' + fk + '"]'); if (f && !f.disabled) f.focus({ preventScroll: true }); }
       const ordered = shown.filter((p) => favs[p.id]).concat(shown.filter((p) => !favs[p.id]));   // Favoriten zuerst, sonst alte Reihenfolge
-      this.lobbyRefs.packs.replaceChildren(...ordered.map((p) => {
+      const box = this.lobbyRefs.packs, top = box.scrollTop;   // lange Liste: beim Neuaufbau nicht nach oben springen
+      box.replaceChildren(...ordered.map((p) => {
         const on = cur && cur.id === p.id, fav = !!favs[p.id];
         const thumb = h('span', { class: 'pk-thumb' }, p.iconUrl ? h('img', { src: p.iconUrl, alt: '' }) : '🎬');
         const sw2 = on ? h('span', { class: 'pk-on', text: VD.t('✓ Ausgewählt') }) : h('button', { class: 'btn sm', onclick: () => VD.Packs.select(p.id) }, VD.t('Auswählen'));
@@ -494,6 +497,15 @@
             setTimeout(() => { delete b.dataset.sure; b.textContent = '✕'; }, 2500);
           } }, '✕')));
       }));
+      box.scrollTop = top;
+      // Neu ausgewählt oder Lobby frisch geöffnet: das ausgewählte Pack in der Liste zeigen
+      const seen = this._packSeen || {}, el = cur && box.isConnected && (seen.box !== box || seen.id !== cur.id) && [...box.children].find((x) => x.dataset.id === String(cur.id));
+      if (el) {
+        this._packSeen = { box, id: cur.id };
+        const e = el.getBoundingClientRect(), b = box.getBoundingClientRect(), up = e.top - b.top, down = e.bottom - b.bottom;
+        if (up < 0) box.scrollTop += up; else if (down > 0) box.scrollTop += down;
+      }
+      if (el) { this._packSeen = box; const d = el.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom; if (d > 0) box.scrollTop += d; }   // das ausgewählte Pack ist beim Öffnen sichtbar
     },
 
     setStatus(t, kind) { if (this.lobbyRefs) { this.lobbyRefs.status.textContent = t || ''; this.lobbyRefs.status.className = 'status ' + (kind || ''); } },

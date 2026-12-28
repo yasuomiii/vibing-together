@@ -39,6 +39,10 @@
   });
   document.querySelectorAll('.priv-slot').forEach((e) => e.append(VD.ui.privacyLink()));
   { const hs = document.querySelector('.home > .lang-slot'); if (hs) hs.prepend(VD.ui.helpBtn()); }   // Fragezeichen oben links auf der Startseite
+  // Schmales Handy: „Dub-Pack erstellen“ steht in der Karte „Spiel hosten“, sonst bricht die obere Knopfreihe um
+  { const mb = document.getElementById('btn-maker'), slot = mb && mb.parentElement, next = mb && mb.nextSibling, act = document.querySelector('.host-actions'), mq = window.matchMedia('(max-width: 30rem)');
+    const put = () => { if (mq.matches) act.append(mb); else slot.insertBefore(mb, next); };
+    if (mb && act) { put(); if (mq.addEventListener) mq.addEventListener('change', put); } }
 
   const params = new URLSearchParams(location.search);
   const cleanCode = (s) => (s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);

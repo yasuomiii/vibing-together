@@ -291,14 +291,15 @@
       const meter = h('div', { class: 'meter' }, h('i'));
       const list = h('ul', { class: 'mini-players' });
       const roles = h('div', { class: 'roles', hidden: true }, h('span', { class: 'sub-h', text: VD.t('Wunschrollen (mehrere möglich)') }), h('div', { class: 'role-list' }));
-      const readyBtn = h('button', { class: 'btn big ' + (this.ready ? 'ghost' : 'primary'), onclick: () => { this.ready = !this.ready; this.send({ t: 'ready', on: this.ready }); this.fx('click'); readyBtn.classList.toggle('ghost', this.ready); readyBtn.classList.toggle('primary', !this.ready); readyBtn.textContent = this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'); } }, this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'));
+      const readyBtn = h('button', { class: 'btn big ready-btn ' + (this.ready ? 'ghost' : 'primary'), onclick: () => { this.ready = !this.ready; this.send({ t: 'ready', on: this.ready }); this.fx('click'); readyBtn.classList.toggle('ghost', this.ready); readyBtn.classList.toggle('primary', !this.ready); readyBtn.textContent = this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'); } }, this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'));
       const el = h('section', { class: 'pc-view' },
         h('h2', { text: VD.t('Du bist dabei') }),
         h('p', { class: 'lead', text: this.canRecord ? VD.t('Sprich kurz ins Mikro: Der Balken muss ausschlagen.') : VD.t('Ohne Mikrofon beigetreten – du kannst zuschauen, aber nicht aufnehmen.') }),
+        // Reihenfolge wie beim Mitmachen: Mikro prüfen, Rollen wünschen, dann bereit
         this.canRecord ? meter : null,
-        readyBtn,
-        this.canRecord ? roles : null,
         this.canRecord ? VD.Denoise.switchEl() : null,
+        this.canRecord ? roles : null,
+        readyBtn,
         h('div', { class: 'sub' }, h('span', { class: 'sub-h', text: VD.t('Im Raum') }), list),
         this.local ? null : h('button', { class: 'btn link home-btn', onclick: () => { this.send({ t: 'leave' }); this.onLeave(); } }, VD.t('Zur Startseite'))
       );
