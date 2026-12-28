@@ -154,7 +154,7 @@
 
   /* ---------- Im Voraus laden ---------- */
   let ready = '';
-  /* Holt Übersetzer und Sprachmodelle (von der Sprache from in die eingestellte) schon vor dem Spiel in den Browser-Speicher.
+  /* Holt Übersetzer und Sprachmodelle (von der Sprache from in die eingestellte) schon in der Lobby in den Browser-Speicher.
      Nicht am Handy (dort übersetzt der Host) und nicht bei eingeschaltetem Datensparen. Geht etwas schief, lädt das Spiel sie wie sonst nach. */
   async function prepare(from) {
     const sw = navigator.serviceWorker, key = from + '-' + VD.lang;

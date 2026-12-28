@@ -281,10 +281,6 @@
 
   setTimeout(() => VD.Export.sweep(3600000), 5000);   // liegengebliebene Zwischendateien vom Video-Speichern (z. B. nach einem Absturz)
 
-  /* Übersetzer schon vor dem Spiel laden; die meisten Packs sind auf Englisch. Braucht ein Pack eine andere Sprache, kommt sie in der Lobby dazu */
-  const preTr = () => VD.Translate.prepare('en');
-  window.addEventListener('load', () => setTimeout(preTr, 1500)); VD.onLang(preTr);
-
   /* ---------- Start ---------- */
   window.addEventListener('error', (e) => console.error(e.error || e.message));
   window.addEventListener('beforeunload', (e) => {

@@ -582,7 +582,7 @@ body.dragging::after {
 .pk-m b { font-family: var(--font-d); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-m small { color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Ausgewähltes Pack: grüner Knopf, der eingedrückt bleibt */
-.btn.pk-on, .btn.pk-on:hover, .btn.pk-on:active { background: #4ade80; border-color: #22a85a; color: #052e16; transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0, 50, 20, .55); }
+.btn.pk-on, .btn.pk-on:hover, .btn.pk-on:active { background: #22b05c; border-color: #168044; color: #fff; transform: translateY(3px); box-shadow: inset 0 3px 0 #168044; }
 
 .lobby-foot {
   position: sticky; bottom: 0; z-index: 5;
@@ -1316,7 +1316,6 @@ body:has(.premiere) .h-strip { display: none; }   /* die Namen stehen schon unte
 /* Lange Hilfe: „Schließen“ bleibt immer erreichbar */
 .help-modal .modal-card { padding-bottom: 0; }
 .help-modal .modal-btns { position: sticky; bottom: 0; margin: 0 -1.7rem; padding: .8rem 1.7rem 1.1rem; background: var(--card-bg); border-top: 2px solid var(--line-soft); }
-.mk-intro:not(:has(details[open])) { align-items: stretch; }
 @media (max-width: 30rem) {
   /* Raum-Code neben dem QR-Code statt darunter */
   .join-row { flex-wrap: nowrap; gap: .9rem; }
