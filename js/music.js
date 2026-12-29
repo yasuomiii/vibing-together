@@ -81,13 +81,14 @@
       if (!alive) return;
       const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
       src.buffer = buf; src.loop = tracks.length === 1;
+      if (src.loop && tr.loop) [src.loopStart, src.loopEnd] = tr.loop;
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + X);
       src.connect(g).connect(bus); src.start(t);
       const prev = cur; cur = { src, g, tr };
       if (prev) { prev.g.gain.cancelScheduledValues(t); prev.g.gain.setValueAtTime(prev.g.gain.value, t); prev.g.gain.linearRampToValueAtTime(0.0001, t + X); setTimeout(() => { try { prev.src.stop(); } catch { /* ignore */ } }, X * 1000 + 100); }
       if (tracks.length > 1) timer = setTimeout(playNext, Math.max(1000, (buf.duration - X) * 1000));
     };
-    const eng = { kind: 'file', stop() { alive = false; clearTimeout(timer); if (cur) { try { cur.src.stop(); } catch { /* ignore */ } } cur = null; } };
+    const eng = { kind: 'file', stop() { alive = false; clearTimeout(timer); if (cur) { try { cur.src.stop(); } catch { /* ignore */ } } cur = null; decoded.clear(); } };   // im Spiel wird der Speicher gebraucht (Handy)
     playNext();
     return eng;
   }

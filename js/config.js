@@ -27,6 +27,9 @@ window.VD_CONFIG = {
 
   // Hintergrundmusik (Startseite, Beitritt, Lobby). Dateien liegen in audio/music/ (mp3, ogg oder m4a), z. B.
   //   tracks: [{ name: 'Mein Stück', file: 'mein-stueck.mp3' }]
+  // Ein einzelnes Stück läuft als Schleife. Mit loop: [Start, Ende] in Sekunden wird nur dieser Teil wiederholt; ist die Datei etwas länger
+  // als die Schleife, hört man keinen Übergang (mp3-Dateien haben am Anfang und Ende etwas Stille).
+  // lobby.mp3 ist selbst gemacht (122 bpm, 40 Takte), keine fremden Rechte.
   // Nur Musik mit passender Lizenz verwenden (CC0, gemeinfrei oder selbst gemacht). Ohne Dateien spielt das Spiel
   // seine selbst erzeugte Musik (js/music.js).
   music: {
@@ -35,7 +38,7 @@ window.VD_CONFIG = {
     fadeSec: 1.2,          // Ein-/Ausblenden beim Wechsel zwischen Lobby und Spiel
     crossfadeSec: 2,       // Überblenden zwischen zwei Stücken
     folder: 'audio/music/',
-    tracks: []
+    tracks: [{ name: 'Lobby', file: 'lobby.mp3', loop: [0.5, 0.5 + 40 * 4 * 60 / 122] }]
   },
 
   // Dub-Pack-Ersteller. Auf false setzen, dann verschwindet der Knopf.

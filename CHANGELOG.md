@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (9)
+
+### Changed
+- New, livelier background music with a whistled melody for the start page and the lobby (`audio/music/lobby.mp3`, made for this game). The generated music only plays if the file cannot be loaded.
+
 ## 2026-12-29 (8)
 
 ### Changed
