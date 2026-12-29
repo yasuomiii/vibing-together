@@ -51,7 +51,7 @@
     const tb = mkBtn.parentNode.querySelector('.theme-btn'); if (tb) tb.before(mkBtn);   // links neben dem Design-Knopf
     const mk = $('#v-maker');
     const slideIn = () => { mk.classList.remove('view-in'); void mk.offsetWidth; mk.classList.add('view-in'); };   // kurze Einblend-Animation
-    mkBtn.addEventListener('click', () => { show('maker'); VD.Packs.init && VD.Packs.init(); VD.Maker.open(mk, () => show('home')); window.scrollTo(0, 0); slideIn(); });
+    mkBtn.addEventListener('click', () => { show('maker'); VD.Packs.init && VD.Packs.init(); VD.Maker.open(mk, () => show('home')); document.body.scrollTo(0, 0); slideIn(); });
   }
 
   $('#btn-host').addEventListener('click', async () => {
@@ -266,6 +266,7 @@
         if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING'); else location.reload();
       } }, VD.t('Neu laden')));
     document.body.append(bar);
+    new ResizeObserver(() => document.body.style.setProperty('--upd-h', bar.offsetHeight + 12 + 'px')).observe(bar);   // der Pfeil im Ersteller rückt darüber
   }
   const swOk = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
   if (swOk) {

@@ -2,6 +2,17 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (5)
+
+### Added
+- Dub pack creator and subtitles: an arrow at the bottom of the screen jumps back to the top.
+
+### Changed
+- Creating subtitles: the button turns green and says "Done" when the subtitles are ready. Another file, accuracy or language makes it usable again.
+
+### Fixed
+- Opening the creator or taking over subtitles now really starts at the top of the page.
+
 ## 2026-12-29 (4)
 
 ### Changed

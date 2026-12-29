@@ -29,6 +29,7 @@
     'So geht es': 'How it works',
     'Anleitung zeigen': 'Show instructions',
     'Links zeigen': 'Show links',
+    "Nach oben": "Back to top",
     'Falls ein Link nicht mehr geht, suche den Namen im Netz.': 'If a link no longer works, search for the name.',
     'Noch keine Zeilen. Importiere eine Untertitel-Datei oder füge Zeilen von Hand hinzu.': 'No lines yet. Import a subtitle file or add lines by hand.',
     'Dub-Pack erstellen': 'Create a dub pack',
@@ -134,6 +135,7 @@
  "So geht es": "Así funciona",
  "Anleitung zeigen": "Mostrar instrucciones",
  "Links zeigen": "Mostrar enlaces",
+ "Nach oben": "Volver arriba",
  "Falls ein Link nicht mehr geht, suche den Namen im Netz.": "Si un enlace ya no funciona, busca el nombre en internet.",
  "Noch keine Zeilen. Importiere eine Untertitel-Datei oder füge Zeilen von Hand hinzu.": "Aún no hay líneas. Importa un archivo de subtítulos o añade líneas a mano.",
  "Dub-Pack erstellen": "Crear pack de doblaje",
@@ -237,6 +239,7 @@
  "So geht es": "Comment ça marche",
  "Anleitung zeigen": "Afficher les instructions",
  "Links zeigen": "Afficher les liens",
+ "Nach oben": "Retour en haut",
  "Falls ein Link nicht mehr geht, suche den Namen im Netz.": "Si un lien ne fonctionne plus, cherchez le nom sur le web.",
  "Noch keine Zeilen. Importiere eine Untertitel-Datei oder füge Zeilen von Hand hinzu.": "Pas encore de lignes. Importez un fichier de sous-titres ou ajoutez des lignes à la main.",
  "Dub-Pack erstellen": "Créer un pack de doublage",
@@ -340,6 +343,7 @@
  "So geht es": "Como funciona",
  "Anleitung zeigen": "Mostrar instruções",
  "Links zeigen": "Mostrar links",
+ "Nach oben": "Voltar ao topo",
  "Falls ein Link nicht mehr geht, suche den Namen im Netz.": "Se um link não funcionar mais, procure o nome na internet.",
  "Noch keine Zeilen. Importiere eine Untertitel-Datei oder füge Zeilen von Hand hinzu.": "Ainda não há linhas. Importe um arquivo de legendas ou adicione linhas à mão.",
  "Dub-Pack erstellen": "Criar pack de dublagem",
@@ -443,6 +447,7 @@
  "So geht es": "Как это работает",
  "Anleitung zeigen": "Показать инструкцию",
  "Links zeigen": "Показать ссылки",
+ "Nach oben": "Наверх",
  "Falls ein Link nicht mehr geht, suche den Namen im Netz.": "Если ссылка больше не работает, найдите название в интернете.",
  "Noch keine Zeilen. Importiere eine Untertitel-Datei oder füge Zeilen von Hand hinzu.": "Пока нет строк. Импортируйте файл субтитров или добавьте строки вручную.",
  "Dub-Pack erstellen": "Создать пак дубляжа",
@@ -546,6 +551,7 @@
  "So geht es": "यह कैसे काम करता है",
  "Anleitung zeigen": "निर्देश दिखाएँ",
  "Links zeigen": "लिंक दिखाएँ",
+ "Nach oben": "ऊपर जाएँ",
  "Falls ein Link nicht mehr geht, suche den Namen im Netz.": "अगर कोई लिंक अब नहीं चलता, तो नाम इंटरनेट पर खोजें।",
  "Noch keine Zeilen. Importiere eine Untertitel-Datei oder füge Zeilen von Hand hinzu.": "अभी कोई पंक्ति नहीं है। सबटाइटल फ़ाइल इम्पोर्ट करें या पंक्तियाँ हाथ से जोड़ें।",
  "Dub-Pack erstellen": "डब पैक बनाएँ",
@@ -843,9 +849,14 @@
         tabs.querySelectorAll('.seg-b').forEach((b) => { const on = b.dataset.mode === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
         [buildMode, subsMode].forEach((el) => { if (!el.hidden) { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); } });
       }
+      /* Pfeil unten in der Mitte: springt nach oben, sichtbar sobald der Kopf der Seite weggescrollt ist. Es scrollt body, nicht das Fenster. */
+      R.up = h('button', { class: 'icon-btn glass mk-up', type: 'button', title: t('Nach oben'), 'aria-label': t('Nach oben'), onclick: () => document.body.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) });
+      R.up.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg>';
+      const upWatch = new IntersectionObserver((es) => R.up.classList.toggle('on', !es[es.length - 1].isIntersecting));
       root.replaceChildren(h('div', { class: 'mk-wrap' },
-        h('header', { class: 'mk-top' }, R.back, h('h1', { text: t('Dub-Pack erstellen') }), h('div', { class: 'lang-slot' }, h('button', { class: 'icon-btn mk-info', type: 'button', title: t('Quellen und Sicherheit'), 'aria-label': t('Quellen und Sicherheit'), onclick: () => openInfo() }, 'i'), VD.ui.themeBtn(), VD.ui.settingsBtn())),
-        ...(tabs ? [tabs] : []), buildMode, ...(subsMode ? [subsMode] : [])));
+        R.top = h('header', { class: 'mk-top' }, R.back, h('h1', { text: t('Dub-Pack erstellen') }), h('div', { class: 'lang-slot' }, h('button', { class: 'icon-btn mk-info', type: 'button', title: t('Quellen und Sicherheit'), 'aria-label': t('Quellen und Sicherheit'), onclick: () => openInfo() }, 'i'), VD.ui.themeBtn(), VD.ui.settingsBtn())),
+        ...(tabs ? [tabs] : []), buildMode, ...(subsMode ? [subsMode] : []), R.up));
+      upWatch.observe(R.top);
       renderChars(); renderLines(); renderAudioHints(); renderSplit();
 
       function openInfo() {
@@ -893,13 +904,14 @@
         if (!S.file || !S.dur) return { ok: false, text: t('Zum Übernehmen zuerst im Reiter „Dub-Pack bauen“ ein Video laden.') };
         S.lines = lines.filter((l) => l.start < S.dur - 0.1).map((l) => newLine(Math.round(l.start * 100) / 100, Math.round(Math.min(S.dur, l.end) * 100) / 100, l.text, S.chars[0]));
         renderLines(); R.status2.textContent = t('{n} Zeilen importiert.', { n: S.lines.length });
-        setMode('build'); window.scrollTo(0, 0);
+        setMode('build'); document.body.scrollTo(0, 0);
         return { ok: true, text: t('{n} Zeilen in den Ersteller übernommen.', { n: S.lines.length }) };
       }
 
       function cleanup() {
         if (subsMode && subsMode._cleanup) subsMode._cleanup();
         if (S.split) S.split.stop();
+        upWatch.disconnect();
         try { R.video.pause(); } catch { /* ignore */ }
         if (S.url) URL.revokeObjectURL(S.url);
       }

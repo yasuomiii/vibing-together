@@ -253,7 +253,7 @@
       const { h, t, panel, note, field, warn } = ui;
       const cfg = (window.VD_CONFIG && window.VD_CONFIG.whisper) || {};
       const models = cfg.models || [];
-      const S = { file: null, url: '', media: null, dur: 0, stopAt: null, rows: [], focusId: null, ran: false, segs: [], worker: null, workerModel: '', running: false, used: false, t0: 0 };
+      const S = { file: null, url: '', media: null, dur: 0, stopAt: null, rows: [], focusId: null, ran: false, segs: [], worker: null, workerModel: '', running: false, used: false, done: false, t0: 0 };
       const R = {};
 
       R.warn = h('p', { class: 'warn', role: 'alert', hidden: true });
@@ -261,11 +261,11 @@
       R.file = h('input', { type: 'file', accept: 'video/*,audio/*,.mp4,.m4v,.webm,.ogv,.wav,.mp3,.ogg,.m4a,.flac,.opus', hidden: true, onchange: (e) => e.target.files[0] && pickFile(e.target.files[0]) });
       R.pick = h('button', { class: 'btn primary', type: 'button', onclick: () => R.file.click() }, t('Video oder Audio wählen'));
 
-      R.model = h('select', { class: 'inp' }, ...models.map((m) => h('option', { value: m.id, text: t(m.label) + ' – ' + t('etwa {mb} MB', { mb: m.mb }) })));
+      R.model = h('select', { class: 'inp', onchange: () => setDone(false) }, ...models.map((m) => h('option', { value: m.id, text: t(m.label) + ' – ' + t('etwa {mb} MB', { mb: m.mb }) })));
       R.model.value = (models.find((m) => m.default) || models[0] || {}).id || '';
       const langNames = (() => { try { return new Intl.DisplayNames([VD.lang || 'en'], { type: 'language' }); } catch { return null; } })();
       const LANGS = cfg.languages || ['de', 'en', 'es', 'fr', 'pt', 'ru', 'hi', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh', 'ar', 'uk', 'sv', 'cs'];
-      R.lang = h('select', { class: 'inp' }, h('option', { value: 'auto', text: t('Automatisch erkennen') }),
+      R.lang = h('select', { class: 'inp', onchange: () => setDone(false) }, h('option', { value: 'auto', text: t('Automatisch erkennen') }),
         ...LANGS.map((c) => h('option', { value: c, text: (langNames && langNames.of(c)) || c })));
 
       R.go = h('button', { class: 'btn primary', type: 'button', onclick: () => start() }, t('Untertitel erzeugen'));
@@ -298,7 +298,7 @@
       function pickFile(f) {
         if (S.media) { try { S.media.pause(); } catch { /* ignore */ } }   // ein ausgetauschtes Video würde sonst unsichtbar weiterspielen
         if (S.url) URL.revokeObjectURL(S.url);
-        S.file = f; S.segs = []; S.ran = S.used = false; R.result.hidden = true; warn(R.warn, ''); R.status.textContent = '';
+        S.file = f; S.segs = []; S.ran = S.used = false; setDone(false); R.result.hidden = true; warn(R.warn, ''); R.status.textContent = '';
         R.fileInfo.textContent = f.name;
         R.file.value = '';
         // Abspielbare Vorschau (Video oder Audio): Dauer anzeigen und später die Zeilen anhören
@@ -312,6 +312,11 @@
         R.media.replaceChildren(m);
       }
 
+      /* Nach dem Erkennen ist der Knopf grün und tut nichts. Andere Datei, Genauigkeit oder Sprache: wieder benutzbar. */
+      function setDone(on) {
+        S.done = on; R.go.textContent = on ? t('✓ Fertig') : t('Untertitel erzeugen');
+        R.go.classList.toggle('primary', !on); R.go.classList.toggle('pk-on', on); R.go.setAttribute('aria-disabled', String(on));
+      }
       const setBusy = (b) => {
         S.running = b; R.go.disabled = b; R.pick.disabled = b; R.model.disabled = b; R.lang.disabled = b;
         R.stop.hidden = !b; if (!b) R.meter.hidden = true;
@@ -359,7 +364,7 @@
       }
 
       async function start() {
-        if (S.running) return;
+        if (S.running || S.done) return;
         warn(R.warn, '');
         if (!S.file) return warn(R.warn, t('Bitte zuerst eine Datei wählen.'));
         const m = models.find((x) => x.id === R.model.value) || models[0];
@@ -379,7 +384,7 @@
           const secs = Math.round((performance.now() - S.t0) / 100) / 10;
           if (cancelled) R.status.textContent = t('Abgebrochen.');
           else if (!S.segs.length) { R.status.textContent = ''; warn(R.warn, t('Es wurde keine Sprache erkannt.')); }
-          else R.status.textContent = t('Fertig: {n} Zeilen in {s} Sekunden.', { n: S.segs.length, s: secs });
+          else { setDone(true); R.status.textContent = t('Fertig: {n} Zeilen in {s} Sekunden.', { n: S.segs.length, s: secs }); }
         } catch (e) {
           if (e === CANCEL) { R.status.textContent = t('Abgebrochen.'); return; }
           R.status.textContent = '';
@@ -431,7 +436,7 @@
             h('button', { class: 'icon-btn', type: 'button', disabled: busy, title: t('Zeile anhören'), 'aria-label': t('Zeile anhören'), onclick: () => playSeg(sg) }, '▶'),
             num(sg.start, t('Start'), (v) => { sg.start = v; markActive(); }), num(sg.end, t('Ende'), (v) => { sg.end = v; markActive(); }),
             h('label', { class: 'mk-text' }, h('span', { class: 'field-l', text: t('Text') }), h('input', { class: 'inp', value: sg.text, maxlength: 240, disabled: busy, 'data-id': sg.id, oninput: (e) => { sg.text = e.target.value; } })),
-            h('button', { class: 'icon-btn', type: 'button', disabled: busy, title: t('Zeile löschen'), 'aria-label': t('Zeile löschen'), onclick: () => { S.segs = S.segs.filter((x) => x !== sg); renderResult(); } }, '✕'));
+            h('button', { class: 'icon-btn', type: 'button', disabled: busy, title: t('Zeile löschen'), 'aria-label': t('Zeile löschen'), onclick: () => { S.segs = S.segs.filter((x) => x !== sg); if (!S.segs.length) setDone(false); renderResult(); } }, '✕'));
           S.rows.push([sg, row]);
           return row;
         });
