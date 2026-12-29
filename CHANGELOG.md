@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (11)
+
+### Fixed
+- Background music keeps playing without a break when a room is created or joined (it used to stop and start again).
+- Background music continues at the same position after leaving a room for the start page, if the browser allows sound right away; otherwise it starts with the first tap, as before.
+
 ## 2026-12-29 (10)
 
 ### Added

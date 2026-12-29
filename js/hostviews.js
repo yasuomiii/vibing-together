@@ -79,7 +79,7 @@
     showStage(key, build) {
       const same = this.stageKey === key && !!this.stage.firstElementChild;   // dieselbe Ansicht wird nur neu gezeichnet
       this.stageKey = key;
-      if (VD.music) VD.music.where(key === 'lobby' ? 'lobby' : 'game');   // Hintergrundmusik nur in der Lobby
+      if (VD.music && key !== 'boot') VD.music.where(key === 'lobby' ? 'lobby' : 'game');   // Hintergrundmusik nur in der Lobby; beim Erstellen des Raums läuft sie weiter
       const el = build();
       el.classList.add('stage-view');
       if (same) VD.motion.replace(this.stage, el);   // ohne Aus- und Einblenden: es ändert sich ja nichts Sichtbares

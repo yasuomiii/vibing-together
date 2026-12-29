@@ -8,8 +8,8 @@
     const cur = screens.map((s) => $('#v-' + s)).find((el) => el && !el.hidden);
     if (cur && cur.id !== 'v-' + name) VD.motion.leave(cur);   // alte Ansicht blendet weich aus
     screens.forEach((s) => { const el = $('#v-' + s); if (el) el.hidden = s !== name; });
-    // Hintergrundmusik: Startseite und Beitritt ja; Ersteller nein; Host und Spieler melden ihre Phase selbst
-    if (VD.music) VD.music.where(name === 'home' || name === 'join' ? name : 'off');
+    // Hintergrundmusik: Startseite und Beitritt ja; Ersteller nein; Host und Spieler melden ihre Phase selbst (bis dahin läuft sie einfach weiter)
+    if (VD.music && name !== 'host' && name !== 'player') VD.music.where(name === 'maker' ? 'off' : name);
   };
 
   /* Spieler-ID pro Browser-Tab, damit ein Neuladen wieder in den Raum findet */
@@ -162,7 +162,7 @@
       const ctrl = new VD.Controller($('#v-player'), {
         mic, profile, room: code,
         onKicked: (msg) => { kicked = true; leaveAll(); ctrl.destroy(); try { st.net.close(); } catch { /* ignore */ } mic.stop(); showEnded(msg); },
-        onLeave: () => { kicked = true; leaveAll(); ctrl.destroy(); mic.stop(); setTimeout(() => { try { st.net.close(); } catch { /* ignore */ } location.href = location.pathname; }, 250); }
+        onLeave: () => { kicked = true; leaveAll(); ctrl.destroy(); if (VD.music) VD.music.leave(); mic.stop(); setTimeout(() => { try { st.net.close(); } catch { /* ignore */ } location.href = location.pathname; }, 250); }
       });
       window.__ctrl = ctrl;   // für die Fehlersuche in der Browser-Konsole
       ctrl.attach(link);

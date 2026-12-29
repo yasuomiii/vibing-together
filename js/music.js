@@ -18,6 +18,9 @@
   const holds = new Set();
   let bus = null, engine = null, offTimer = 0, fileFailed = false;
   const listeners = [];
+  /* Raum verlassen lädt die Seite neu. Damit die Musik danach an derselben Stelle weiterläuft, merkt sich der Tab kurz, wo sie war. */
+  const RESUME = 'vd.music';
+  let resumeAt = null;
 
   M._state = () => ({ started, where, holds: [...holds], engine: engine && engine.kind, gain: bus ? bus.gain.value : null, fileFailed });   // für Tests
   M.isOn = () => on;
@@ -64,7 +67,8 @@
   }
   function fileEngine(tracks) {
     const ctx = VD.audio.ctx, X = Math.max(0.2, CFG.crossfadeSec);
-    let alive = true, timer = 0, order = [], cur = null;
+    let alive = true, timer = 0, order = [], cur = null, from = resumeAt;
+    resumeAt = null;
     const shuffle = () => { order = tracks.slice().sort(() => Math.random() - 0.5); };
     const playNext = async () => {
       if (!alive) return;
@@ -82,13 +86,18 @@
       const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
       src.buffer = buf; src.loop = tracks.length === 1;
       if (src.loop && tr.loop) [src.loopStart, src.loopEnd] = tr.loop;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + X);
-      src.connect(g).connect(bus); src.start(t);
-      const prev = cur; cur = { src, g, tr };
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + (from != null ? 0.05 : X));
+      const at = src.loop && from != null && from < buf.duration ? from : 0; from = null;
+      src.connect(g).connect(bus); src.start(t, at);
+      const prev = cur; cur = { src, g, tr, t0: t - at };
       if (prev) { prev.g.gain.cancelScheduledValues(t); prev.g.gain.setValueAtTime(prev.g.gain.value, t); prev.g.gain.linearRampToValueAtTime(0.0001, t + X); setTimeout(() => { try { prev.src.stop(); } catch { /* ignore */ } }, X * 1000 + 100); }
       if (tracks.length > 1) timer = setTimeout(playNext, Math.max(1000, (buf.duration - X) * 1000));
     };
-    const eng = { kind: 'file', stop() { alive = false; clearTimeout(timer); if (cur) { try { cur.src.stop(); } catch { /* ignore */ } } cur = null; decoded.clear(); } };   // im Spiel wird der Speicher gebraucht (Handy)
+    const eng = { kind: 'file', pos() {
+      if (!cur || !cur.src.loop) return null;
+      const s = cur.src, p = ctx.currentTime - cur.t0, end = s.loopEnd || s.buffer.duration;
+      return p < end ? p : s.loopStart + (p - s.loopStart) % (end - s.loopStart);
+    }, stop() { alive = false; clearTimeout(timer); if (cur) { try { cur.src.stop(); } catch { /* ignore */ } } cur = null; decoded.clear(); } };   // im Spiel wird der Speicher gebraucht (Handy)
     playNext();
     return eng;
   }
@@ -125,15 +134,31 @@
   /* ---------- Steuerung ---------- */
   M.where = (key) => { if (where !== key) { where = key; update(); } };
   M.hold = (key, yes) => { if (yes) holds.add(key); else holds.delete(key); update(); };
+  M.leave = () => { if (engine) { const t = VD.audio.ctx.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, 0.06); } };   // gleich lädt die Seite neu: weich ausblenden
   M.toggle = () => { on = !on; VD.store.set('music', on); update(); changed(); };
   M.setVolume = (v) => { vol = clamp(Number(v) || 0, 0, 1); VD.store.set('musicvol', vol); update(true); changed(); };
 
   document.addEventListener('visibilitychange', update);
-  const first = () => {
+  const go = () => {
     if (started) return;
     started = true;
     ['pointerdown', 'keydown', 'touchstart'].forEach((e) => document.removeEventListener(e, first, true));
-    Promise.resolve(VD.audio.ensure()).then(update).catch(() => {});     // vorher keine Töne und keine Fehlermeldungen
+    update();
   };
+  const first = () => { Promise.resolve(VD.audio.ensure()).then(go).catch(() => {}); };     // vorher keine Töne und keine Fehlermeldungen
   ['pointerdown', 'keydown', 'touchstart'].forEach((e) => document.addEventListener(e, first, { capture: true, passive: true }));
+
+  window.addEventListener('pagehide', () => {
+    if (!started) return;
+    try { sessionStorage.setItem(RESUME, JSON.stringify({ ts: Date.now(), at: engine && engine.pos ? engine.pos() : null })); } catch { /* ignore */ }
+  });
+  /* Kommt man aus einem Raum zurück, darf der Ton in manchen Browsern sofort wieder an. Sonst startet er wie immer mit der ersten Bedienung. */
+  try {
+    const r = JSON.parse(sessionStorage.getItem(RESUME) || 'null');
+    sessionStorage.removeItem(RESUME);
+    if (r && Date.now() - r.ts < 10000) {
+      if (typeof r.at === 'number' && r.at >= 0) resumeAt = r.at;
+      if (on && CFG.enabled) Promise.resolve(VD.audio.ensure()).then((ctx) => { if (ctx.state === 'running') go(); }).catch(() => {});
+    }
+  } catch { /* ignore */ }
 })();

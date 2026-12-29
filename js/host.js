@@ -369,6 +369,7 @@
       this.pvAbort();
       this.bcast({ t: 'closed' });
       this.removeLocalPlayer(true);
+      if (VD.music) VD.music.leave();
       setTimeout(() => { try { this.net && this.net.close(); } catch { /* ignore */ } location.href = location.pathname; }, 350);
     }
 

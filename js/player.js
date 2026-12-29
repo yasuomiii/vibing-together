@@ -139,6 +139,7 @@
 
     /* ---------- Szene laden ---------- */
     async onScene(m) {
+      if (!this.local && VD.music) VD.music.where('game');   // auch beim Wiedereinstieg mitten in eine Runde
       this.pvc.close();
       const fresh = m.id !== this.sceneId;
       this.resetScene();
