@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (6)
+
+### Changed
+- Dub pack creator and subtitles: the green "Done" button is raised like the purple buttons, and the back-to-top arrow is round.
+
 ## 2026-12-29 (5)
 
 ### Added

@@ -914,7 +914,9 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 /* ---------- Dub-Pack-Ersteller (zusammen mit js/maker.js entfernbar) ---------- */
 .maker { min-height: 100dvh; padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem 3rem; overflow-x: hidden; }
 .mk-wrap { max-width: 52rem; margin: 0 auto; display: grid; gap: 1rem; min-width: 0; padding-bottom: calc(4rem + var(--upd-h, 0px)); }   /* unten Platz für den Pfeil */
-.icon-btn.mk-up { position: fixed; z-index: 70; left: 50%; margin-left: -24px; width: 48px; height: 48px; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--upd-h, 0px)); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s, bottom .2s; }
+.icon-btn.mk-up { position: fixed; z-index: 70; left: 50%; margin-left: -24px; width: 48px; height: 48px; border-radius: 50%; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--upd-h, 0px)); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s, bottom .2s; }
+/* „✓ Fertig“: erhaben wie die lila Knöpfe, nur grün. Tut nichts, bewegt sich darum auch nicht. */
+.btn.mk-done, .btn.mk-done:hover, .btn.mk-done:active { background: #22b05c; border-color: #168044; color: #fff; cursor: default; transform: none; box-shadow: 0 4px 0 #168044, 0 14px 26px -10px rgba(34, 176, 92, .7); }
 .icon-btn.mk-up.on { opacity: 1; visibility: visible; }
 .mk-top { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 .mk-top h1 { font-size: 1.6rem; margin-right: auto; }

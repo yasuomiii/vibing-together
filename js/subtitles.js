@@ -315,7 +315,7 @@
       /* Nach dem Erkennen ist der Knopf grün und tut nichts. Andere Datei, Genauigkeit oder Sprache: wieder benutzbar. */
       function setDone(on) {
         S.done = on; R.go.textContent = on ? t('✓ Fertig') : t('Untertitel erzeugen');
-        R.go.classList.toggle('primary', !on); R.go.classList.toggle('pk-on', on); R.go.setAttribute('aria-disabled', String(on));
+        R.go.classList.toggle('primary', !on); R.go.classList.toggle('mk-done', on); R.go.setAttribute('aria-disabled', String(on));
       }
       const setBusy = (b) => {
         S.running = b; R.go.disabled = b; R.pick.disabled = b; R.model.disabled = b; R.lang.disabled = b;

@@ -1020,7 +1020,7 @@
         const ok = VD.Separate.ok(), done = splitDone();
         R.split.hidden = !ok; R.split.disabled = !S.split && !S.buf;
         R.split.textContent = S.split ? t('Abbrechen') : done ? t('✓ Fertig') : S.splitAsk ? t('Trotzdem trennen') : t('Stimmen und Hintergrund trennen');
-        R.split.classList.toggle('primary', !S.split && !done); R.split.classList.toggle('pk-on', done); R.split.setAttribute('aria-disabled', String(done));
+        R.split.classList.toggle('primary', !S.split && !done); R.split.classList.toggle('mk-done', done); R.split.setAttribute('aria-disabled', String(done));
         if (!S.split) R.splitMeter.hidden = true;
         R.splitHint.textContent = ok ? t('Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.', { m: splitMin() })
           : t('Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.');
