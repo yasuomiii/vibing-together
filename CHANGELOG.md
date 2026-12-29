@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (3)
+
+### Changed
+- Dub pack creator: clearer instructions (upload the video first, then separate the voices).
+
 ## 2026-12-29 (2)
 
 ### Changed
