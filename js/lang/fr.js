@@ -226,11 +226,11 @@
   "Echo": "Écho",
   "Telefon": "Téléphone",
   "Hall": "Réverbération",
-  "Monster": "Monstre",
-  "Alien": "Alien",
-  "Geist": "Fantôme",
-  "Flüstern": "Chuchotement",
-  "Chor": "Chœur",
+  "Bösewicht": "Méchant",
+  "Besessen": "Possession",
+  "Hinter der Tür": "Derrière la porte",
+  "Gedanken": "Pensées",
+  "Alter Film": "Vieux film",
   "Unter Wasser": "Sous l'eau",
   "Funkgerät": "Talkie-walkie",
   "Megafon": "Mégaphone",
@@ -424,7 +424,7 @@
   "Der Host hat angehalten.": "L’hôte a mis en pause.",
   "Diese Datei ist kein gültiger Spielstand.": "Ce fichier n’est pas une partie enregistrée valide.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "L’hôte choisit un pack de doublage (★ garde les favoris, « Surprenez-moi » en choisit un au hasard). Chacun peut choisir un ou plusieurs rôles souhaités et toucher « Je suis prêt ». Ensuite, l’hôte lance la partie.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Monster oder Flüstern. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Facultatif : le curseur rend ta voix plus aiguë ou plus grave, et il y a des effets comme Monstre ou Chuchotement. Chaque nouvelle manche commence sans effet. Tu peux masquer le bouton dans les réglages.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Facultatif : le curseur rend ta voix plus aiguë ou plus grave, et il y a des effets comme Méchant ou Vieux film. Chaque nouvelle manche commence sans effet. Tu peux masquer le bouton dans les réglages.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "Ensuite, la scène est jouée avec toutes les voix. L’hôte peut mettre en pause (touche P) et avancer ou reculer, « Enregistrer en vidéo » la télécharge."
 });
 })();

@@ -2,6 +2,17 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29
+
+### Added
+- Voice effects that suit series and films: Villain, Possessed, Behind the door, Thoughts and Old film.
+
+### Changed
+- The voice effect window is wider and less tall.
+
+### Removed
+- Voice effects Monster, Alien, Ghost, Whisper and Choir, which were hard to understand or sounded alike.
+
 ## 2026-12-28 (13)
 
 ### Changed

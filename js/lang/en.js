@@ -226,11 +226,11 @@
   "Echo": "Echo",
   "Telefon": "Phone",
   "Hall": "Reverb",
-  "Monster": "Monster",
-  "Alien": "Alien",
-  "Geist": "Ghost",
-  "Flüstern": "Whisper",
-  "Chor": "Choir",
+  "Bösewicht": "Villain",
+  "Besessen": "Possessed",
+  "Hinter der Tür": "Behind the door",
+  "Gedanken": "Thoughts",
+  "Alter Film": "Old film",
   "Unter Wasser": "Underwater",
   "Funkgerät": "Walkie-talkie",
   "Megafon": "Megaphone",
@@ -424,7 +424,7 @@
   "Der Host hat angehalten.": "The host paused.",
   "Diese Datei ist kein gültiger Spielstand.": "This file is not a valid saved game.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "The host picks a dub pack (★ saves favorites, “Surprise me” picks one at random). Everyone can choose one or more preferred roles and tap “I'm ready”. Then the host starts the game.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Monster oder Flüstern. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Optional: the slider makes your voice higher or lower, and there are effects like Monster or Whisper. Every new round starts without an effect. You can hide the button in the settings.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Optional: the slider makes your voice higher or lower, and there are effects like Villain or Old film. Every new round starts without an effect. You can hide the button in the settings.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "Afterwards the scene plays with all the voices. The host can pause (key P) and jump back or forward, “Save as video” downloads it."
 });
 })();

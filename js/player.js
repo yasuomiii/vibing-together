@@ -10,7 +10,7 @@
   const TAIL_MS = G.recTailMs;  // Nachlauf nach dem Ende der Zeile (config.js)
   const DEFAULT_LAT_MS = 60;   // typische Mikrofon-Verzögerung, falls der Browser keine nennt
   const FXL = { none: () => VD.t('Keiner'), low: () => VD.t('Tief'), high: () => VD.t('Hoch'), robot: () => VD.t('Roboter'), echo: () => VD.t('Echo'), phone: () => VD.t('Telefon'), reverb: () => VD.t('Hall'),
-    monster: () => VD.t('Monster'), alien: () => VD.t('Alien'), ghost: () => VD.t('Geist'), whisper: () => VD.t('Flüstern'), choir: () => VD.t('Chor'), water: () => VD.t('Unter Wasser'), radio: () => VD.t('Funkgerät'), mega: () => VD.t('Megafon') };
+    villain: () => VD.t('Bösewicht'), possessed: () => VD.t('Besessen'), door: () => VD.t('Hinter der Tür'), thoughts: () => VD.t('Gedanken'), film: () => VD.t('Alter Film'), water: () => VD.t('Unter Wasser'), radio: () => VD.t('Funkgerät'), mega: () => VD.t('Megafon') };
   const FX_ORDER = Object.keys(FXL), PITCH_MAX = 12;   // Regler: Halbtöne nach oben und unten
   const rate = (sr, d) => (Number.isInteger(sr) && sr >= 8000 && sr <= 96000 ? sr : d);   // Abtastrate vom Host prüfen
 

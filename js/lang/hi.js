@@ -226,11 +226,11 @@
   "Echo": "इको",
   "Telefon": "फ़ोन",
   "Hall": "रीवर्ब",
-  "Monster": "मॉन्स्टर",
-  "Alien": "एलियन",
-  "Geist": "भूत",
-  "Flüstern": "फुसफुसाहट",
-  "Chor": "कोरस",
+  "Bösewicht": "खलनायक",
+  "Besessen": "भूत-ग्रस्त",
+  "Hinter der Tür": "दरवाज़े के पीछे",
+  "Gedanken": "मन के विचार",
+  "Alter Film": "पुरानी फ़िल्म",
   "Unter Wasser": "पानी के अंदर",
   "Funkgerät": "वॉकी-टॉकी",
   "Megafon": "मेगाफ़ोन",
@@ -424,7 +424,7 @@
   "Der Host hat angehalten.": "होस्ट ने रोक दिया है।",
   "Diese Datei ist kein gültiger Spielstand.": "यह फ़ाइल कोई मान्य सेव किया गेम नहीं है।",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "होस्ट एक डब पैक चुनता है (★ से पसंदीदा सेव होते हैं, “मुझे चौंकाओ” कोई एक अपने आप चुनता है)। हर कोई एक या ज़्यादा पसंदीदा किरदार चुनकर “मैं तैयार हूँ” पर टैप कर सकता है। फिर होस्ट गेम शुरू करता है।",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Monster oder Flüstern. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "वैकल्पिक: स्लाइडर से आपकी आवाज़ ऊँची या गहरी होती है, साथ में मॉन्स्टर या फुसफुसाहट जैसे इफ़ेक्ट हैं। हर नया राउंड बिना इफ़ेक्ट के शुरू होता है। सेटिंग्स में बटन छिपाया जा सकता है।",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "वैकल्पिक: स्लाइडर से आपकी आवाज़ ऊँची या गहरी होती है, साथ में खलनायक या पुरानी फ़िल्म जैसे इफ़ेक्ट हैं। हर नया राउंड बिना इफ़ेक्ट के शुरू होता है। सेटिंग्स में बटन छिपाया जा सकता है।",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "इसके बाद दृश्य सभी आवाज़ों के साथ चलता है। होस्ट रोक सकता है (कुंजी P) और आगे-पीछे जा सकता है, “वीडियो के रूप में सेव करें” उसे डाउनलोड करता है।"
 });
 })();

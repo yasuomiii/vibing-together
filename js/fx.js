@@ -8,7 +8,7 @@
   const FX = {};
   const TWO_PI = Math.PI * 2;
 
-  FX.NAMES = ['none', 'low', 'high', 'robot', 'echo', 'phone', 'reverb', 'monster', 'alien', 'ghost', 'whisper', 'choir', 'water', 'radio', 'mega'];
+  FX.NAMES = ['none', 'low', 'high', 'robot', 'echo', 'phone', 'reverb', 'villain', 'possessed', 'door', 'thoughts', 'film', 'water', 'radio', 'mega'];
   FX.isName = (n) => FX.NAMES.indexOf(n) >= 0;
 
   /* ---- Tonhöhe ändern, Länge bleibt: erst WSOLA-Zeitdehnung um r, dann auf Länge N zurücklesen (Tempo r) ---- */
@@ -160,39 +160,47 @@
   /* Rauschen, bei jedem Rechnen gleich (sonst klingt dieselbe Aufnahme jedes Mal anders) */
   function noise(n) { const y = new Float32Array(n); let s = 1; for (let i = 0; i < n; i++) { s = (Math.imul(s, 1664525) + 1013904223) | 0; y[i] = s / 2147483648; } return y; }
 
-  /* ---- Monster: viel tiefer, dazu eine zweite Stimme noch tiefer, rau ---- */
-  FX.monster = function (x) {
-    const a = FX.pitch(x, -7), b = FX.pitch(x, -12);
-    for (let i = 0; i < a.length; i++) a[i] = Math.tanh(2.5 * (a[i] + 0.7 * b[i])) / 1.4;
-    return a;
+  const lp = (x, sr, fc, q = 0.707) => biquad(x, sr, 'lp', fc, q), hp = (x, sr, fc, q = 0.707) => biquad(x, sr, 'hp', fc, q);
+  /* Spuren mischen: mix([Spur, Lautstärke], …) */
+  function mix(...parts) { const y = new Float32Array(parts[0][0].length); for (const [x, g] of parts) for (let i = 0; i < y.length; i++) y[i] += g * x[i]; return y; }
+  /* Einzelne Wiederholungen ohne das Original: [[Millisekunden, Lautstärke], …] */
+  function taps(x, sr, list) { const y = new Float32Array(x.length); for (const [ms, g] of list) { const d = Math.round((sr * ms) / 1000); for (let i = d; i < y.length; i++) y[i] += g * x[i - d]; } return y; }
+
+  /* ---- Bösewicht: tief und rau, hallt wie in einer Maske; helle Anteile bleiben, damit man alles versteht ---- */
+  FX.villain = function (x, sr) {
+    const a = FX.pitch(x, -4), w = (TWO_PI * 34) / sr, m = mix([a, 1], [FX.pitch(x, -9), 0.3]), D = Math.round(sr * 0.0031), mask = new Float32Array(x.length);
+    for (let i = 0; i < m.length; i++) { m[i] *= 0.8 + 0.2 * Math.sin(w * i); mask[i] = m[i] + (i >= D ? 0.72 * mask[i - D] : 0); }
+    const y = mix([m, 0.3], [hp(mask, sr, 140), 0.8], [lp(mask, sr, 220, 1.2), 0.6], [taps(mask, sr, [[23, 0.22], [41, 0.16], [67, 0.1]]), 1], [hp(a, sr, 2000), 0.9]);
+    for (let i = 0; i < y.length; i++) y[i] = Math.tanh(1.4 * y[i]);
+    return fadeEnd(y, sr, 0.05);
   };
-  /* ---- Alien: höher, schnell leiernd, mit metallischem Beiklang ---- */
-  FX.alien = function (x, sr) {
-    const y = wobble(FX.pitch(x, 4), sr, 0.004, 0.0015, 7, 0), w = (TWO_PI * 170) / sr;
-    for (let i = 0; i < y.length; i++) y[i] *= 0.6 + 0.6 * Math.sin(w * i);
-    return y;
+  /* ---- Besessen: die eigene Stimme, darunter leise zwei viel tiefere ---- */
+  FX.possessed = function (x, sr) {
+    const low = lp(mix([wobble(FX.pitch(x, -9), sr, 0.03, 0.002, 0.8, 0), 1], [wobble(FX.pitch(x, -14), sr, 0.045, 0.003, 0.5, 1), 0.7]), sr, 2600);
+    return fadeEnd(mix([x, 1], [low, 0.75], [taps(low, sr, [[90, 0.35], [170, 0.2]]), 1]), sr, 0.05);
   };
-  /* ---- Geist: zittrig, wenig Bässe, viel Hall ---- */
-  FX.ghost = function (x, sr) {
-    const y = biquad(wobble(FX.pitch(x, 2), sr, 0.01, 0.004, 4.5, 0), sr, 'hp', 350, 0.707), r = FX.reverb(FX.reverb(y, sr), sr);
-    for (let i = 0; i < y.length; i++) y[i] = 0.35 * y[i] + r[i];
-    return y;
+  /* ---- Hinter der Tür: gedämpft, wie aus dem Nebenzimmer ---- */
+  FX.door = function (x, sr) {
+    const y = lp(x, sr, 1500, 0.8);
+    return fadeEnd(mix([y, 1], [lp(x, sr, 260, 1.1), 0.7], [taps(y, sr, [[11, 0.35], [19, 0.28], [31, 0.2]]), 1], [hp(x, sr, 1500), 0.12]), sr, 0.05);
   };
-  /* ---- Flüstern: Rauschen spricht mit der Stimme (Vocoder mit 14 Bändern) ---- */
-  FX.whisper = function (x, sr) {
-    const out = new Float32Array(x.length), nz = noise(x.length), n = 14, top = Math.min(9000, sr * 0.45);
-    for (let k = 0; k < n; k++) {
-      const lo = 200 * Math.pow(top / 200, k / n), hi = 200 * Math.pow(top / 200, (k + 1) / n);
-      const e = envelope(band(x, sr, lo, hi), sr, 0.02), c = band(nz, sr, lo, hi), g = 4 * Math.sqrt(2000 / (hi - lo)) * (0.4 + k / n);
-      for (let i = 0; i < out.length; i++) out[i] += e[i] * c[i] * g;
+  /* ---- Gedanken: weich und nah, mit leisem, schwebendem Nachklang ---- */
+  FX.thoughts = function (x, sr) {
+    const s = hp(x, sr, 260), tail = lp(hp(taps(s, sr, [[110, 0.34], [173, 0.3], [241, 0.26], [317, 0.21], [409, 0.17], [521, 0.13], [643, 0.1]]), sr, 400), sr, 3000);
+    return fadeEnd(mix([s, 0.8], [hp(s, sr, 2600), 1], [wobble(s, sr, 0.017, 0.0016, 0.7, 0), 0.55], [wobble(tail, sr, 0.01, 0.003, 0.4, 1), 0.9]), sr, 0.12);
+  };
+  /* ---- Alter Film: dünn, leicht leiernd, mit Rauschen und Knistern ---- */
+  FX.film = function (x, sr) {
+    const y = band(wobble(x, sr, 0.012, 0.0022, 0.9, 0), sr, 380, 3000), hiss = band(noise(x.length), sr, 700, 5000);
+    let pk = 1e-4; for (let i = 0; i < y.length; i++) pk = Math.max(pk, Math.abs(y[i]));
+    let seed = 11, next = 0, click = 0;
+    const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 8) / 16777216; };
+    for (let i = 0; i < y.length; i++) {
+      if (i >= next) { click = (rnd() - 0.5) * 0.55 * rnd(); next = i + Math.round(sr * (0.01 + 0.13 * rnd())); }   // nächster Knackser
+      click *= 0.86;
+      y[i] = Math.tanh((2.6 * y[i]) / pk) * 0.6 + hiss[i] * 0.03 + (i & 1 ? click : -click);
     }
-    return out;
-  };
-  /* ---- Chor: fünf leicht versetzte, leiernde Stimmen, zwei davon höher und tiefer ---- */
-  FX.choir = function (x, sr) {
-    const out = Float32Array.from(x), up = FX.pitch(x, 4), lo = FX.pitch(x, -5);
-    [[x, 0.022, 0.003, 0.9, 0], [x, 0.034, 0.003, 1.3, 2], [up, 0.028, 0.002, 1.1, 1], [lo, 0.04, 0.002, 0.7, 3]].forEach(([s, m, d, hz, ph]) => { const v = wobble(s, sr, m, d, hz, ph); for (let i = 0; i < out.length; i++) out[i] += 0.7 * v[i]; });
-    return fadeEnd(out, sr, 0.05);
+    return y;
   };
   /* ---- Unter Wasser: dumpf, wabernd, mit Blubbern, solange gesprochen wird ---- */
   FX.water = function (x, sr) {

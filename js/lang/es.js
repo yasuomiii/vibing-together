@@ -226,11 +226,11 @@
   "Echo": "Eco",
   "Telefon": "Teléfono",
   "Hall": "Reverberación",
-  "Monster": "Monstruo",
-  "Alien": "Alienígena",
-  "Geist": "Fantasma",
-  "Flüstern": "Susurro",
-  "Chor": "Coro",
+  "Bösewicht": "Villano",
+  "Besessen": "Posesión",
+  "Hinter der Tür": "Tras la puerta",
+  "Gedanken": "Pensamientos",
+  "Alter Film": "Película antigua",
   "Unter Wasser": "Bajo el agua",
   "Funkgerät": "Walkie-talkie",
   "Megafon": "Megáfono",
@@ -424,7 +424,7 @@
   "Der Host hat angehalten.": "El anfitrión ha pausado.",
   "Diese Datei ist kein gültiger Spielstand.": "Este archivo no es una partida guardada válida.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "El anfitrión elige un pack de doblaje (con ★ guardas favoritos, «Sorpréndeme» elige uno al azar). Cada uno puede elegir uno o varios papeles deseados y tocar «Estoy listo». Después el anfitrión inicia el juego.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Monster oder Flüstern. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Opcional: con el control tu voz suena más aguda o más grave, y hay efectos como Monstruo o Susurro. Cada ronda nueva empieza sin efecto. En los ajustes puedes ocultar el botón.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Opcional: con el control tu voz suena más aguda o más grave, y hay efectos como Villano o Película antigua. Cada ronda nueva empieza sin efecto. En los ajustes puedes ocultar el botón.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "Después se reproduce la escena con todas las voces. El anfitrión puede pausar (tecla P) y saltar atrás o adelante; «Guardar como vídeo» la descarga."
 });
 })();

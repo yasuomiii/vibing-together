@@ -226,11 +226,11 @@
   "Echo": "Эхо",
   "Telefon": "Телефон",
   "Hall": "Реверберация",
-  "Monster": "Монстр",
-  "Alien": "Пришелец",
-  "Geist": "Призрак",
-  "Flüstern": "Шёпот",
-  "Chor": "Хор",
+  "Bösewicht": "Злодей",
+  "Besessen": "Одержимость",
+  "Hinter der Tür": "За дверью",
+  "Gedanken": "Мысли",
+  "Alter Film": "Старое кино",
   "Unter Wasser": "Под водой",
   "Funkgerät": "Рация",
   "Megafon": "Мегафон",
@@ -424,7 +424,7 @@
   "Der Host hat angehalten.": "Хост поставил на паузу.",
   "Diese Datei ist kein gültiger Spielstand.": "Этот файл не является сохранением игры.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "Хост выбирает пакет озвучки (★ сохраняет избранное, «Удиви меня» выбирает случайный). Каждый может выбрать одну или несколько желаемых ролей и нажать «Я готов». Затем хост начинает игру.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Monster oder Flüstern. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "По желанию: ползунок делает голос выше или ниже, а ещё есть эффекты, например «Монстр» или «Шёпот». Каждый новый раунд начинается без эффекта. Кнопку можно скрыть в настройках.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "По желанию: ползунок делает голос выше или ниже, а ещё есть эффекты, например «Злодей» или «Старое кино». Каждый новый раунд начинается без эффекта. Кнопку можно скрыть в настройках.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "После этого сцена звучит со всеми голосами. Хост может поставить на паузу (клавиша P) и перейти назад или вперёд, «Сохранить как видео» скачивает её."
 });
 })();
