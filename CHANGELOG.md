@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (10)
+
+### Added
+- Tutorial: volume slider for its music and sounds. It starts with the volume of the background music (25 % by default).
+
 ## 2026-12-29 (9)
 
 ### Changed

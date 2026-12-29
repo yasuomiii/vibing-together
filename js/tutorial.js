@@ -3,7 +3,7 @@
    "Tutorial ansehen" tippt (VD.Tutorial.open()). Die Bilder (tutorial/<name>-<sprache>.webp) werden ebenfalls erst dann
    geladen, und zwar nur in der Sprache der Seite. Alle Texte laufen über VD.t('Deutscher Text').
    Bedienung: Abspielen/Pause, Fortschrittsbalken (Tippen oder Ziehen), Leertaste, Pfeiltasten (+/- 5 s), Esc schließt.
-   Mit eigener Musik und Klick-Tönen; der Lautsprecher-Knopf schaltet beides ab (wird gemerkt).
+   Mit eigener Musik und Klick-Tönen; Lautsprecher-Knopf und Regler gelten für beides (wird gemerkt).
    Bei eingestellter "Bewegung reduzieren" zeigt es Standbilder mit Text zum Durchblättern. */
 (function () {
   'use strict';
@@ -44,6 +44,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
 .tt-in{display:flex;flex-direction:column}
 .tt-head{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px}
 .tt-head h2{margin:0;flex:1;font-size:1.15rem}
+.tt-vol{flex:0 1 110px;min-width:56px;width:110px;margin:0;height:34px;accent-color:var(--accent-btn,#7b57f2);cursor:pointer}
 .tt-stage{--u:10px;position:relative;width:min(100%,max(320px,calc((100vh - 280px) * 1.7778)));margin:0 auto;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(60% 90% at 8% 0,#4a34c8 0,transparent 62%),radial-gradient(55% 80% at 100% 100%,#1b6fd0 0,transparent 58%),radial-gradient(40% 60% at 70% 100%,#1fc9b4 0,transparent 60%),#15122e;color:#f4f1ff;font-size:calc(var(--u) * 2.4);user-select:none}
 .tt-stage:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(190,175,255,.14) 1px,transparent 1.4px);background-size:calc(var(--u) * 2.4) calc(var(--u) * 2.4)}
 .tt-sc{position:absolute;inset:0;display:none}.tt-sc.on{display:block}
@@ -87,7 +88,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
 .tt-dots i{width:10px;height:10px;border-radius:50%;background:var(--line,#413a85)}.tt-dots i.on{background:var(--teal,#4fdcc9)}
 @keyframes ttin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tt-cap{animation:none}}
-@media (max-width:560px){.tt-capw{min-height:7.6em}.tt-head{padding-left:14px}.tt-ctl{gap:8px;padding:4px 10px 12px}.tt-time{min-width:4.6em;font-size:.85rem}}
+@media (max-width:560px){.tt-capw{min-height:7.6em}.tt-head{padding-left:14px;gap:8px}.tt-ctl{gap:8px;padding:4px 10px 12px}.tt-time{min-width:4.6em;font-size:.85rem}}
 `;
 
   /* ---------- Musik und Töne ----------
@@ -98,8 +99,16 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     const res = await fetch(BASE + 'music.mp3'); if (!res.ok) throw new Error('HTTP ' + res.status);
     return VD.audio.decode(await res.arrayBuffer());
   }
+  const DEF = (window.VD_CONFIG && window.VD_CONFIG.music && window.VD_CONFIG.music.volume) || .25;   // Standard der Startseiten- und Lobbymusik
+  const FX = VD.sfx.vol;
   const snd = {
-    on: VD.store.get('tutsound', true) !== false, tune: null, src: null, gain: null, want: false,
+    on: VD.store.get('tutsound', true) !== false,
+    vol: null,   // eigene Lautstärke des Tutorials; solange nie verstellt, gilt die der Startseite
+    volume() { const own = VD.store.get('tutvol', null); return snd.vol != null ? snd.vol : typeof own === 'number' && own >= 0 && own <= 1 ? own : VD.music.volume() || DEF; },
+    setVolume(v) { snd.vol = clamp(v); VD.store.set('tutvol', snd.vol); snd.fxLevel(snd.vol / DEF); snd.level(); },
+    /* Klick-Töne im Verhältnis zur Musik; 1 = wie im übrigen Spiel */
+    fxLevel(f) { VD.sfx.vol = FX * Math.min(1.5, f); const m = VD.sfx.master(); if (m) m.gain.value = Math.min(1.5, f); },
+    tune: null, src: null, gain: null, want: false,
     fx(name) { if (snd.on) VD.sfx.play(name); },
     /* Musik an oder aus, immer weich ein- und ausgeblendet; beim Weiterspielen geht es an derselben Stelle weiter */
     async music(want) {
@@ -118,7 +127,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     level() {
       if (!snd.src) return; const play = snd.want && snd.on && !document.hidden, t = VD.audio.ctx.currentTime;
       snd.src.playbackRate.cancelScheduledValues(t); snd.src.playbackRate.setValueAtTime(play ? 1 : snd.src.playbackRate.value, t); if (!play) snd.src.playbackRate.setValueAtTime(0, t + .5);
-      snd.gain.gain.cancelScheduledValues(t); snd.gain.gain.setTargetAtTime(play ? .45 : 0, t, play ? .25 : .1);
+      snd.gain.gain.cancelScheduledValues(t); snd.gain.gain.setTargetAtTime(play ? snd.volume() : 0, t, play ? .15 : .1);
     },
     stop() { snd.want = false; snd.level(); const s = snd.src; snd.src = snd.tune = null; if (s) s.stop(VD.audio.ctx.currentTime + .6); }
   };
@@ -331,8 +340,11 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     const inn = el('div', 'tt-in', dlg), head = el('div', 'tt-head', inn);
     el('h2', '', head, T('Tutorial'));
     const sb = el('button', 'btn sm', head); sb.type = 'button';
-    const sbShow = () => { sb.textContent = snd.on ? '🔊' : '🔇'; const l = snd.on ? T('Ton ausschalten') : T('Ton einschalten'); sb.title = l; sb.setAttribute('aria-label', l); };
-    sb.onclick = () => { snd.on = !snd.on; VD.store.set('tutsound', snd.on); sbShow(); snd.music(snd.want); }; sbShow();
+    const vr = el('input', 'tt-vol', head); vr.type = 'range'; vr.min = 0; vr.max = 100; vr.step = 1; vr.setAttribute('aria-label', T('Lautstärke')); vr.title = T('Lautstärke');
+    const heard = () => snd.on && snd.volume() > 0;
+    const sbShow = () => { vr.value = snd.on ? Math.round(snd.volume() * 100) : 0; sb.textContent = heard() ? '🔊' : '🔇'; const l = heard() ? T('Ton ausschalten') : T('Ton einschalten'); sb.title = l; sb.setAttribute('aria-label', l); };
+    sb.onclick = () => { snd.on = !heard(); if (snd.on && !snd.volume()) snd.setVolume(DEF); VD.store.set('tutsound', snd.on); sbShow(); snd.music(snd.want); }; sbShow();
+    vr.oninput = () => { snd.setVolume(vr.value / 100); if (!snd.on) { snd.on = true; VD.store.set('tutsound', true); snd.music(snd.want); } sbShow(); };
     const x = el('button', 'btn sm', head, T('Schließen')); x.type = 'button';
     const stage = el('div', 'tt-stage', inn);
     const capw = el('div', 'tt-capw', inn); capw.setAttribute('aria-live', 'off');
@@ -340,7 +352,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     const scs = SCN.map((s) => { const sc = el('div', 'tt-sc', stage); return { sc, chip: el('div', 'tt-chip', sc, T(s.title)), upd: null }; });
     const fit = () => stage.style.setProperty('--u', (stage.clientWidth / 100) + 'px');
     const ro = window.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(stage); fit();
-    st = { dlg, stage, scs, capw, reduce, t: 0, playing: false, raf: 0, last: 0, cur: -1, capI: -1, ro, fit };
+    st = { dlg, sbShow, stage, scs, capw, reduce, t: 0, playing: false, raf: 0, last: 0, cur: -1, capI: -1, ro, fit };
     SCN.forEach((s, i) => { scs[i].upd = s.build(scs[i].sc); });
     const render = () => {
       let i = SCN.length - 1; while (i > 0 && st.t < STARTS[i]) i--;
@@ -364,7 +376,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
         dd.forEach((d, j) => d.classList.toggle('on', j === i)); st.still = i; prev.disabled = i === 0; next.disabled = i === SCN.length - 1;
       };
       st.show = show; prev.onclick = () => { snd.fx('tap'); show(st.still - 1); }; next.onclick = () => { snd.fx('tap'); show(st.still + 1); };
-      dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(st.still - 1); else if (e.key === 'ArrowRight') show(st.still + 1); });
+      dlg.addEventListener('keydown', (e) => { if (e.target === vr) return; if (e.key === 'ArrowLeft') show(st.still - 1); else if (e.key === 'ArrowRight') show(st.still + 1); });
     } else {
       const pb = el('button', 'btn primary', ctl, '▶'); pb.type = 'button';
       const barw = el('div', 'tt-bar', ctl), seek = el('input', 'tt-seek', barw); seek.type = 'range'; seek.min = 0; seek.max = TOTAL; seek.step = .1; seek.value = 0;
@@ -397,15 +409,15 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
       st.pb = pb;
     }
     x.onclick = () => close();
-    dlg.addEventListener('close', () => { if (st.pause) st.pause(); snd.stop(); VD.music.hold('tutorial', false); });
+    dlg.addEventListener('close', () => { if (st.pause) st.pause(); snd.stop(); snd.fxLevel(1); VD.music.hold('tutorial', false); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   }
 
   function open() {
     if (!dlg) build();
     if (!dlg.open) dlg.showModal();
-    VD.music.hold('tutorial', true);   // die Musik der Startseite schweigt so lange
-    st.fit();
+    snd.fxLevel(snd.volume() / DEF); VD.music.hold('tutorial', true);   // die Musik der Startseite schweigt so lange
+    st.fit(); st.sbShow();
     if (st.reduce) { st.show(0); snd.music(true); } else { st.cur = -1; st.t = 0; st.play(); st.pb.focus(); }
   }
   function close() { if (dlg && dlg.open) dlg.close(); }
