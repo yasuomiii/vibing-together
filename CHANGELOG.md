@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (13)
+
+### Changed
+- The large "New version available" notice is purple in the light theme, too, so the gradient is easy to see.
+
 ## 2026-12-29 (12)
 
 ### Changed
