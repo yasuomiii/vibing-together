@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (14)
+
+### Changed
+- The large "New version available" notice appears with an animation: the gradient grows from the middle, then the text and the button follow. The button lights up softly twice. "Later" fades the notice out.
+
 ## 2026-12-29 (13)
 
 ### Changed

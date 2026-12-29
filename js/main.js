@@ -275,12 +275,14 @@
     let later = false, big = null;
     syncUpdate = () => {
       if (later || big || $('#v-home').hidden || VD.$('.modal, dialog[open]')) return;   // offene Fenster (Tutorial, Einstellungen) nicht verdecken
+      const leave = () => { const el = big; el.classList.add('off'); setTimeout(() => el.close(), 280); };   // weich ausblenden
       big = VD.h('dialog', { class: 'upd-big', tabindex: '-1', 'aria-labelledby': 'upd-t', 'aria-describedby': 'upd-p' },
         VD.h('div', { class: 'upd-in' },
           VD.h('h2', { id: 'upd-t', text: VD.t('Neue Version verfügbar') }),
           VD.h('p', { id: 'upd-p', text: VD.t('Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.') }),
           VD.h('button', { class: 'btn primary xl', type: 'button', onclick: update }, VD.t('Jetzt aktualisieren')),
-          VD.h('button', { class: 'btn link', type: 'button', onclick: () => big.close() }, VD.t('Später'))));
+          VD.h('button', { class: 'btn link', type: 'button', onclick: leave }, VD.t('Später'))));
+      big.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
       big.addEventListener('close', () => { later = true; big.remove(); big = null; bar.hidden = false; });   // "Später" oder Esc
       bar.hidden = true;
       document.body.append(big);
