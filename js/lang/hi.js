@@ -228,6 +228,7 @@
   "Hall": "रीवर्ब",
   "Bösewicht": "खलनायक",
   "Besessen": "भूत-ग्रस्त",
+  "Besessen 2": "भूत-ग्रस्त 2",
   "Hinter der Tür": "दरवाज़े के पीछे",
   "Gedanken": "मन के विचार",
   "Alter Film": "पुरानी फ़िल्म",

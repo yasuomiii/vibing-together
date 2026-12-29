@@ -228,6 +228,7 @@
   "Hall": "Реверберация",
   "Bösewicht": "Злодей",
   "Besessen": "Одержимость",
+  "Besessen 2": "Одержимость 2",
   "Hinter der Tür": "За дверью",
   "Gedanken": "Мысли",
   "Alter Film": "Старое кино",

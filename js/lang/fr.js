@@ -228,6 +228,7 @@
   "Hall": "Réverbération",
   "Bösewicht": "Méchant",
   "Besessen": "Possession",
+  "Besessen 2": "Possession 2",
   "Hinter der Tür": "Derrière la porte",
   "Gedanken": "Pensées",
   "Alter Film": "Vieux film",

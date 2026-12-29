@@ -228,6 +228,7 @@
   "Hall": "Reverb",
   "Bösewicht": "Villain",
   "Besessen": "Possessed",
+  "Besessen 2": "Possessed 2",
   "Hinter der Tür": "Behind the door",
   "Gedanken": "Thoughts",
   "Alter Film": "Old film",

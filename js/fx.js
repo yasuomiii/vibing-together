@@ -8,7 +8,7 @@
   const FX = {};
   const TWO_PI = Math.PI * 2;
 
-  FX.NAMES = ['none', 'low', 'high', 'robot', 'echo', 'phone', 'reverb', 'villain', 'possessed', 'door', 'thoughts', 'film', 'water', 'radio', 'mega'];
+  FX.NAMES = ['none', 'low', 'high', 'robot', 'echo', 'phone', 'reverb', 'villain', 'possessed', 'possessed2', 'door', 'thoughts', 'film', 'water', 'radio', 'mega'];
   FX.isName = (n) => FX.NAMES.indexOf(n) >= 0;
 
   /* ---- Tonhöhe ändern, Länge bleibt: erst WSOLA-Zeitdehnung um r, dann auf Länge N zurücklesen (Tempo r) ---- */
@@ -178,6 +178,12 @@
   FX.possessed = function (x, sr) {
     const low = lp(mix([wobble(FX.pitch(x, -9), sr, 0.03, 0.002, 0.8, 0), 1], [wobble(FX.pitch(x, -14), sr, 0.045, 0.003, 0.5, 1), 0.7]), sr, 2600);
     return fadeEnd(mix([x, 1], [low, 0.75], [taps(low, sr, [[90, 0.35], [170, 0.2]]), 1]), sr, 0.05);
+  };
+  /* ---- Besessen 2: fünf leicht versetzte, leiernde Stimmen, zwei davon höher und tiefer ---- */
+  FX.possessed2 = function (x, sr) {
+    const out = Float32Array.from(x), up = FX.pitch(x, 4), lo = FX.pitch(x, -5);
+    [[x, 0.022, 0.003, 0.9, 0], [x, 0.034, 0.003, 1.3, 2], [up, 0.028, 0.002, 1.1, 1], [lo, 0.04, 0.002, 0.7, 3]].forEach(([s, m, d, hz, ph]) => { const v = wobble(s, sr, m, d, hz, ph); for (let i = 0; i < out.length; i++) out[i] += 0.7 * v[i]; });
+    return fadeEnd(out, sr, 0.05);
   };
   /* ---- Hinter der Tür: gedämpft, wie aus dem Nebenzimmer ---- */
   FX.door = function (x, sr) {

@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (2)
+
+### Changed
+- The former voice effect Choir is back as "Possessed 2".
+
 ## 2026-12-29
 
 ### Added
