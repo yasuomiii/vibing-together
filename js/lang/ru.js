@@ -354,7 +354,6 @@
   "Sprache umschaltbar": "Язык можно переключить",
   "Viel Spaß beim Synchronisieren!": "Весёлой озвучки!",
   "Als Web-App installierbar": "Устанавливается как веб-приложение",
-  "Über den Browser als Web-App installierbar, kein App-Store nötig.": "Установи её как веб-приложение через браузер, магазин приложений не нужен.",
   "Dein Raum hat einen Code und einen QR-Code. Damit treten die anderen bei.": "В твоей комнате есть код и QR-код. По ним остальные присоединяются.",
   "Was sind Dub-Packs?": "Что такое паки озвучки?",
   "Ein Dub-Pack ist ein Paket mit einer kurzen Filmszene, den Originalzeilen als Ton und den passenden Texten. Das Spiel schaltet den Originalton aus, und ihr sprecht die Rollen selbst. Ohne Dub-Pack gibt es nichts zu sprechen.": "Пак озвучки — это набор: короткая сцена из фильма, оригинальные реплики в виде звука и подходящие тексты. Игра отключает оригинальный звук, а роли вы говорите сами. Без пака озвучки говорить нечего.",

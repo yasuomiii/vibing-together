@@ -2,6 +2,15 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (8)
+
+### Changed
+- Start page: the tutorial has its own button at the top left, next to the question mark. On phones the buttons at the top are in two tidy rows.
+- Tutorial: the last part takes 4 instead of 10 seconds.
+
+### Fixed
+- Tutorial: "Separate voices and background" is shown and clicked first, then "Done" appears.
+
 ## 2026-12-29 (7)
 
 ### Added

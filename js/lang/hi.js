@@ -354,7 +354,6 @@
   "Sprache umschaltbar": "भाषा बदली जा सकती है",
   "Viel Spaß beim Synchronisieren!": "डबिंग का मज़ा लीजिए!",
   "Als Web-App installierbar": "वेब ऐप की तरह इंस्टॉल कर सकते हैं",
-  "Über den Browser als Web-App installierbar, kein App-Store nötig.": "ब्राउज़र से वेब ऐप की तरह इंस्टॉल करें, ऐप स्टोर की ज़रूरत नहीं।",
   "Dein Raum hat einen Code und einen QR-Code. Damit treten die anderen bei.": "आपके रूम का एक कोड और एक QR कोड है। इसी से बाकी लोग जुड़ते हैं।",
   "Was sind Dub-Packs?": "डब पैक क्या हैं?",
   "Ein Dub-Pack ist ein Paket mit einer kurzen Filmszene, den Originalzeilen als Ton und den passenden Texten. Das Spiel schaltet den Originalton aus, und ihr sprecht die Rollen selbst. Ohne Dub-Pack gibt es nichts zu sprechen.": "डब पैक एक छोटे फ़िल्मी सीन, मूल लाइनों की आवाज़ और उनके टेक्स्ट का पैकेज होता है। गेम मूल आवाज़ बंद कर देता है और भूमिकाएँ आप खुद बोलते हैं। डब पैक के बिना बोलने के लिए कुछ नहीं होता।",

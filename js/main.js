@@ -24,9 +24,11 @@
   VD.applyI18n();
   document.querySelectorAll('.lang-slot').forEach((e) => e.append(VD.ui.themeBtn(), VD.ui.settingsBtn(), VD.langPicker()));
   { const pl = $('#pack-link'); if (pl) pl.addEventListener('click', () => VD.ui.openPackInfo(pl, { skip: true })); }   // erst erklären, was Dub-Packs sind; die Adresse kommt nur aus der Konfiguration
-  // Tutorial: Skript und Bilder werden erst beim Antippen geladen (nie vorher)
-  document.querySelectorAll('.tut-slot').forEach((e) => {
-    const b = VD.h('button', { class: 'priv-link', type: 'button' }, VD.t('Tutorial ansehen'));
+  document.querySelectorAll('.priv-slot').forEach((e) => e.append(VD.ui.privacyLink()));
+  // Oben links auf der Startseite: Fragezeichen und Tutorial. Skript, Bilder und Musik des Tutorials werden erst beim Antippen geladen (nie vorher)
+  const hs = document.querySelector('.home > .lang-slot');
+  if (hs) {
+    const b = VD.h('button', { class: 'btn tut-btn', type: 'button', title: VD.t('Tutorial ansehen') }, VD.t('Tutorial'));
     b.addEventListener('click', () => {
       if (VD.Tutorial) { VD.Tutorial.open(); return; }
       const s = document.createElement('script');
@@ -35,10 +37,8 @@
       s.onerror = () => VD.toast(VD.t('Verbindung fehlgeschlagen.'), 'warn');
       document.head.appendChild(s);
     });
-    e.append(b);
-  });
-  document.querySelectorAll('.priv-slot').forEach((e) => e.append(VD.ui.privacyLink()));
-  { const hs = document.querySelector('.home > .lang-slot'); if (hs) hs.prepend(VD.ui.helpBtn()); }   // Fragezeichen oben links auf der Startseite
+    hs.prepend(VD.ui.helpBtn(), b);
+  }
 
   const params = new URLSearchParams(location.search);
   const cleanCode = (s) => (s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);

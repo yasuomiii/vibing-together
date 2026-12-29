@@ -354,7 +354,6 @@
   "Sprache umschaltbar": "Language can be switched",
   "Viel Spaß beim Synchronisieren!": "Have fun dubbing!",
   "Als Web-App installierbar": "Installable as a web app",
-  "Über den Browser als Web-App installierbar, kein App-Store nötig.": "Install it as a web app through your browser, no app store needed.",
   "Dein Raum hat einen Code und einen QR-Code. Damit treten die anderen bei.": "Your room has a code and a QR code. That's how the others join.",
   "Was sind Dub-Packs?": "What are dub packs?",
   "Ein Dub-Pack ist ein Paket mit einer kurzen Filmszene, den Originalzeilen als Ton und den passenden Texten. Das Spiel schaltet den Originalton aus, und ihr sprecht die Rollen selbst. Ohne Dub-Pack gibt es nichts zu sprechen.": "A dub pack is a bundle with a short movie scene, the original lines as audio and the matching texts. The game mutes the original sound and you speak the roles yourselves. Without a dub pack there is nothing to speak.",

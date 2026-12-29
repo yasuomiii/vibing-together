@@ -354,7 +354,6 @@
   "Sprache umschaltbar": "Puedes cambiar el idioma",
   "Viel Spaß beim Synchronisieren!": "¡A divertirse doblando!",
   "Als Web-App installierbar": "Instalable como app web",
-  "Über den Browser als Web-App installierbar, kein App-Store nötig.": "Instálalo como app web desde el navegador, sin tienda de aplicaciones.",
   "Dein Raum hat einen Code und einen QR-Code. Damit treten die anderen bei.": "Tu sala tiene un código y un código QR. Con ellos se unen los demás.",
   "Was sind Dub-Packs?": "¿Qué son los packs de doblaje?",
   "Ein Dub-Pack ist ein Paket mit einer kurzen Filmszene, den Originalzeilen als Ton und den passenden Texten. Das Spiel schaltet den Originalton aus, und ihr sprecht die Rollen selbst. Ohne Dub-Pack gibt es nichts zu sprechen.": "Un pack de doblaje es un paquete con una escena corta de película, las líneas originales como audio y los textos correspondientes. El juego silencia el sonido original y vosotros habláis los papeles. Sin un pack de doblaje no hay nada que decir.",

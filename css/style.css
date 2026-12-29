@@ -837,7 +837,12 @@ body:has(.local-dock.big) .h-stage, body:has(.local-dock.big) .h-strip { visibil
 .home > .lang-slot { position: absolute; top: max(.9rem, env(safe-area-inset-top)); left: 1rem; right: 1rem; }
 .home > .lang-slot { pointer-events: none; }
 .home > .lang-slot > * { pointer-events: auto; }
-.home > .lang-slot > .help-btn { margin-right: auto; }
+.home > .lang-slot > .tut-btn { margin-right: auto; }
+/* Tutorial: türkis getönt, damit man es bemerkt, aber leiser als die großen Knöpfe */
+.btn.tut-btn, .btn.tut-btn:hover, .btn.tut-btn:active { min-height: 42px; padding: .3rem 1rem .3rem .8rem; font-size: .95rem; gap: .5rem; white-space: nowrap; background: color-mix(in srgb, var(--teal) 16%, var(--surface-3)); border-color: color-mix(in srgb, var(--teal) 60%, transparent); box-shadow: 0 3px 0 color-mix(in srgb, var(--teal) 30%, var(--ledge)); }
+.btn.tut-btn:hover { background: color-mix(in srgb, var(--teal) 28%, var(--surface-3)); }
+.btn.tut-btn:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--teal) 30%, var(--ledge)); }
+.tut-btn::before { content: ''; flex: none; border: .4rem solid transparent; border-left: .65rem solid var(--teal); border-right: 0; }
 .help-btn { font-family: var(--font-d); font-weight: 700; font-size: 1.15rem; }
 
 /* Hilfe-Fenster */
@@ -960,7 +965,11 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .mk-launch:active { background: var(--teal); border-color: var(--teal-deep); box-shadow: 0 1px 0 var(--teal-deep); }
 html[data-theme="light"] .mk-launch { color: #fff; }
 html[data-theme="light"] .mk-launch::before { background: linear-gradient(var(--teal-deep), var(--teal-deep)) center / .8rem .18rem no-repeat, linear-gradient(var(--teal-deep), var(--teal-deep)) center / .18rem .8rem no-repeat, #fff; }
-@media (max-width: 30rem) { .home > .lang-slot { left: .75rem; right: .75rem; flex-wrap: wrap; } .mk-launch { font-size: .85rem; padding-right: .75rem; } }
+@media (max-width: 40rem) { .home { padding-top: calc(7.6rem + env(safe-area-inset-top, 0px)); } .home > .lang-slot { left: .75rem; right: .75rem; flex-wrap: wrap; gap: .5rem .3rem; } .mk-launch { font-size: .85rem; padding-right: .75rem; }
+  /* Handy: oben Hilfe, Tutorial, Aussehen, Einstellungen und Sprache, darunter „Dub-Pack erstellen“ */
+  .home > .lang-slot > .mk-launch { order: 1; margin-left: auto; } .home > .lang-slot > .lang-pick { padding: 0 .6rem; min-width: 0; }
+  .btn.tut-btn, .btn.tut-btn:hover, .btn.tut-btn:active { font-size: .85rem; padding: .3rem .7rem .3rem .6rem; gap: .35rem; }
+}
 @media (min-width: 52rem) { .mk-line { grid-template-columns: auto auto 9rem 9rem minmax(0,1fr) 10rem auto; } .mk-line .mk-text, .mk-line .mk-char { grid-column: auto; } }
 
 .mk-h3 { font-size: 1rem; margin-top: .4rem; }
@@ -1266,8 +1275,7 @@ html:root .home .lang-slot .btn.mk-launch, html:root .home .lang-slot .btn.mk-la
 /* Startseite aufgeräumt: Pack-Link neben dem Knopf, Datenschutz in der Fußzeile */
 .host-actions { display: flex; align-items: center; gap: .5rem 1.1rem; flex-wrap: wrap; }
 .home-foot .priv-slot { display: inline; margin: 0; }
-.home-foot .tut-slot { display: inline; margin: 0; }
-.home-foot .tut-slot::before, .home-foot .priv-slot::before { content: '\00b7'; margin: 0 .35rem; opacity: .6; }
+.home-foot .priv-slot::before { content: '\00b7'; margin: 0 .35rem; opacity: .6; }
 .home-foot .priv-link { margin: 0; padding: .15rem .3rem; font-size: inherit; }
 button.pack-a { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 800; cursor: pointer; }
 button.pack-a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
