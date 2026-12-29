@@ -1161,6 +1161,21 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .install-row[hidden], .install-row [hidden] { display: none; }
 .upd-bar { position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .2rem; max-width: calc(100vw - 2rem); }
 .upd-bar .btn.link { padding: 0 .3rem; min-height: 0; font-weight: 800; color: var(--accent-2); }
+.upd-bar[hidden] { display: none; }
+/* Große Meldung auf der Startseite: in der Mitte kräftig, zum Rand hin immer durchsichtiger */
+.upd-big { --upd-a: 52, 34, 138; --upd-b: 42, 30, 116; --upd-c: 30, 24, 84; --upd-d: 21, 18, 46; }
+html[data-theme="light"] .upd-big { --upd-a: 255, 255, 255; --upd-b: 246, 242, 255; --upd-c: 232, 225, 255; --upd-d: 225, 216, 255; }
+.upd-big { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 1.5rem; overflow-y: auto; color: var(--tx); text-align: center;
+  background: radial-gradient(ellipse 78% 62% at 50% 50%, rgba(var(--upd-a), .98) 0%, rgba(var(--upd-b), .95) 45%, rgba(var(--upd-c), .66) 74%, rgba(var(--upd-d), .12) 100%); }
+.upd-big[open] { display: grid; animation: fadeIn var(--dur-view) ease-out backwards; }
+.upd-big:focus { outline: none; }
+.upd-big::backdrop { background: none; }
+.upd-big::before { content: ''; position: fixed; inset: 0; z-index: -1; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  -webkit-mask-image: radial-gradient(ellipse 78% 62% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 78% 62% at 50% 50%, #000 55%, transparent 100%); }
+.upd-in { margin: auto; max-width: 34rem; display: grid; justify-items: center; gap: 1rem; }
+.upd-in h2 { margin: 0; font-size: clamp(1.9rem, 5.4vw, 3rem); line-height: 1.1; text-wrap: balance; }
+.upd-in p { margin: 0 0 .5rem; font-size: 1.12rem; line-height: 1.5; color: var(--tx); }
+@media (prefers-reduced-motion: reduce) { .upd-big[open] { animation: none; } }
 .set-pct { color: var(--tx); font-variant-numeric: tabular-nums; }
 .pv-volrow { display: grid; gap: .3rem; width: 100%; }
 

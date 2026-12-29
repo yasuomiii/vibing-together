@@ -2,6 +2,7 @@
 (function () {
   const VD = window.VD;
   const $ = VD.$;
+  let syncUpdate = () => {};   // zeigt den großen Hinweis auf eine neue Version, sobald es eine gibt
   const screens = ['home', 'join', 'maker', 'host', 'player'];
   // Fehlt ein Bereich (z. B. der Ersteller wurde aus index.html entfernt), wird er einfach übersprungen
   const show = (name) => {
@@ -10,6 +11,7 @@
     screens.forEach((s) => { const el = $('#v-' + s); if (el) el.hidden = s !== name; });
     // Hintergrundmusik: Startseite und Beitritt ja; Ersteller nein; Host und Spieler melden ihre Phase selbst (bis dahin läuft sie einfach weiter)
     if (VD.music && name !== 'host' && name !== 'player') VD.music.where(name === 'maker' ? 'off' : name);
+    syncUpdate();
   };
 
   /* Spieler-ID pro Browser-Tab, damit ein Neuladen wieder in den Raum findet */
@@ -255,18 +257,39 @@
   });
   syncInstall();
 
-  /* Hinweis "Neue Version verfügbar": nie automatisch neu laden (mitten in einer Runde wäre das fatal) */
+  /* Hinweis "Neue Version verfügbar": nie automatisch neu laden (mitten in einer Runde wäre das fatal).
+     Auf der Startseite groß über dem ganzen Bildschirm, überall sonst und nach "Später" nur klein am unteren Rand. */
   function showUpdateBar(reg) {
     if (VD.$('#upd-bar')) return;
+    const update = () => {
+      let done = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!done) { done = true; location.reload(); } });
+      if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING'); else location.reload();
+    };
     const bar = VD.h('div', { id: 'upd-bar', class: 'toast upd-bar', role: 'status' },
       VD.h('span', { text: VD.t('Neue Version verfügbar') + ' – ' }),
-      VD.h('button', { class: 'btn link', type: 'button', onclick: () => {
-        let done = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => { if (!done) { done = true; location.reload(); } });
-        if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING'); else location.reload();
-      } }, VD.t('Neu laden')));
+      VD.h('button', { class: 'btn link', type: 'button', onclick: update }, VD.t('Neu laden')));
     document.body.append(bar);
     new ResizeObserver(() => document.body.style.setProperty('--upd-h', bar.offsetHeight + 12 + 'px')).observe(bar);   // der Pfeil im Ersteller rückt darüber
+
+    let later = false, big = null;
+    syncUpdate = () => {
+      if (later || big || $('#v-home').hidden || VD.$('.modal, dialog[open]')) return;   // offene Fenster (Tutorial, Einstellungen) nicht verdecken
+      big = VD.h('dialog', { class: 'upd-big', tabindex: '-1', 'aria-labelledby': 'upd-t', 'aria-describedby': 'upd-p' },
+        VD.h('div', { class: 'upd-in' },
+          VD.h('h2', { id: 'upd-t', text: VD.t('Neue Version verfügbar') }),
+          VD.h('p', { id: 'upd-p', text: VD.t('Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.') }),
+          VD.h('button', { class: 'btn primary xl', type: 'button', onclick: update }, VD.t('Jetzt aktualisieren')),
+          VD.h('button', { class: 'btn link', type: 'button', onclick: () => big.close() }, VD.t('Später'))));
+      big.addEventListener('close', () => { later = true; big.remove(); big = null; bar.hidden = false; });   // "Später" oder Esc
+      bar.hidden = true;
+      document.body.append(big);
+      big.showModal();
+      big.focus();   // nicht der Knopf: sonst hätte er von Anfang an einen Rahmen
+    };
+    new MutationObserver(() => syncUpdate()).observe(document.body, { childList: true });   // wird ein offenes Fenster geschlossen, ist der Hinweis dran
+    document.addEventListener('close', () => syncUpdate(), true);   // ebenso beim Tutorial
+    syncUpdate();
   }
   const swOk = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
   if (swOk) {

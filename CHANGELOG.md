@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (12)
+
+### Changed
+- "New version available" is now a large, see-through notice over the start page with "Update now" and "Later". In rooms and in the pack maker the small notice at the bottom stays.
+
 ## 2026-12-29 (11)
 
 ### Fixed
