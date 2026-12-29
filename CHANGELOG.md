@@ -2,6 +2,15 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (7)
+
+### Added
+- Tutorial: own music (`tutorial/music.mp3`, made for this game) and sounds for clicks and scene changes, also when the background music is switched off. A speaker button turns both off.
+- Tutorial: new scene about creating your own dub pack (separating voices, subtitles).
+
+### Changed
+- Tutorial: all pictures and texts match the current version (result screen, voice effect button, recording).
+
 ## 2026-12-29 (6)
 
 ### Changed

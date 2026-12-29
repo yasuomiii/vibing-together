@@ -3,6 +3,7 @@
    "Tutorial ansehen" tippt (VD.Tutorial.open()). Die Bilder (tutorial/<name>-<sprache>.webp) werden ebenfalls erst dann
    geladen, und zwar nur in der Sprache der Seite. Alle Texte laufen über VD.t('Deutscher Text').
    Bedienung: Abspielen/Pause, Fortschrittsbalken (Tippen oder Ziehen), Leertaste, Pfeiltasten (+/- 5 s), Esc schließt.
+   Mit eigener Musik und Klick-Tönen; der Lautsprecher-Knopf schaltet beides ab (wird gemerkt).
    Bei eingestellter "Bewegung reduzieren" zeigt es Standbilder mit Text zum Durchblättern. */
 (function () {
   'use strict';
@@ -13,7 +14,7 @@
   try { BASE = new URL('../tutorial/', document.currentScript.src).href; } catch (e) { /* relativ */ }
 
   /* Positionen der Hervorhebungen in den Bildern (Anteile 0..1: x, y, Breite, Höhe), pro Sprache gemessen */
-  const CO = {"de":{"start":[[0.202,0.715,0.129,0.069],[0.724,0.018,0.136,0.054],[0.343,0.734,0.099,0.031]],"code":[[0.114,0.95,0.389,0.066],[0.527,0.95,0.359,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.24,0.518,0.114,0.053],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.4,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.529,0.407,0.156],[0.836,0.863,0.131,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069]],"result":[[0.283,0.629,0.144,0.069],[0.401,0.72,0.124,0.057]]},"en":{"start":[[0.202,0.7,0.115,0.069],[0.729,0.018,0.131,0.054],[0.329,0.719,0.084,0.031]],"code":[[0.114,0.885,0.497,0.066],[0.635,0.885,0.251,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.24,0.518,0.114,0.053],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.382,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.529,0.407,0.156],[0.846,0.863,0.12,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069]],"result":[[0.317,0.629,0.114,0.069],[0.407,0.72,0.096,0.057]]},"es":{"start":[[0.202,0.736,0.103,0.069],[0.713,0.018,0.149,0.054],[0.317,0.755,0.135,0.031]],"code":[[0.114,0.95,0.448,0.066],[0.587,0.95,0.299,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.24,0.518,0.114,0.053],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.4,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.529,0.407,0.156],[0.81,0.863,0.156,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069]],"result":[[0.328,0.629,0.114,0.069],[0.392,0.72,0.128,0.057]]},"fr":{"start":[[0.202,0.694,0.126,0.069],[0.689,0.018,0.172,0.054],[0.202,0.773,0.173,0.031]],"code":[[0.114,0.923,0.39,0.066],[0.528,0.923,0.358,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.24,0.518,0.114,0.053],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.451,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.529,0.407,0.156],[0.815,0.863,0.151,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069]],"result":[[0.275,0.629,0.157,0.069],[0.392,0.72,0.129,0.057]]},"pt":{"start":[[0.202,0.7,0.099,0.069],[0.703,0.018,0.158,0.054],[0.202,0.779,0.166,0.031]],"code":[[0.114,0.95,0.448,0.066],[0.587,0.95,0.299,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.24,0.518,0.114,0.053],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.384,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.529,0.407,0.156],[0.848,0.863,0.119,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069]],"result":[[0.29,0.629,0.134,0.069],[0.401,0.72,0.119,0.057]]},"ru":{"start":[[0.202,0.722,0.145,0.069],[0.706,0.018,0.153,0.054],[0.202,0.801,0.119,0.031]],"code":[[0.114,0.95,0.451,0.066],[0.589,0.95,0.297,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.46,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.529,0.407,0.156],[0.835,0.863,0.132,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069]],"result":[[0.282,0.629,0.151,0.069],[0.382,0.72,0.138,0.057]]},"hi":{"start":[[0.202,0.7,0.093,0.069],[0.772,0.018,0.092,0.054],[0.307,0.719,0.047,0.031]],"code":[[0.114,0.856,0.524,0.066],[0.662,0.856,0.224,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.24,0.518,0.114,0.053],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.482,0.384,0.052],[0.045,0.621,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.854,0.863,0.113,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069]],"result":[[0.35,0.629,0.092,0.069],[0.403,0.72,0.112,0.057]]}};
+  const CO = {"de":{"start":[[0.165,0.758,0.145,0.078],[0.69,0.02,0.153,0.061],[0.323,0.779,0.112,0.035]],"code":[[0.114,0.738,0.389,0.066],[0.527,0.738,0.359,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.4,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.836,0.863,0.131,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069],[0.271,0.847,0.457,0.045]],"result":[[0.221,0.792,0.144,0.061],[0.533,0.792,0.113,0.061]],"maker":[[0.189,0.268,0.087,0.064]],"subs":[[0.189,0.265,0.622,0.471]]},"en":{"start":[[0.165,0.725,0.129,0.078],[0.695,0.02,0.147,0.061],[0.307,0.746,0.095,0.035]],"code":[[0.114,0.738,0.497,0.066],[0.635,0.738,0.251,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.382,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.846,0.863,0.12,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069],[0.287,0.847,0.426,0.045]],"result":[[0.268,0.792,0.116,0.061],[0.506,0.792,0.113,0.061]],"maker":[[0.189,0.269,0.082,0.064]],"subs":[[0.189,0.265,0.622,0.471]]},"es":{"start":[[0.165,0.805,0.116,0.078],[0.677,0.02,0.167,0.061],[0.294,0.826,0.152,0.035]],"code":[[0.114,0.708,0.448,0.066],[0.587,0.708,0.299,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.4,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.81,0.863,0.156,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069],[0.245,0.847,0.51,0.045]],"result":[[0.247,0.792,0.116,0.061],[0.517,0.792,0.113,0.061]],"maker":[[0.189,0.268,0.081,0.064]],"subs":[[0.189,0.265,0.622,0.471]]},"fr":{"start":[[0.165,0.758,0.142,0.078],[0.65,0.02,0.194,0.061],[0.165,0.847,0.195,0.035]],"code":[[0.114,0.707,0.39,0.066],[0.528,0.707,0.358,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.451,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.815,0.863,0.151,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069],[0.27,0.847,0.459,0.045]],"result":[[0.221,0.792,0.158,0.061],[0.542,0.792,0.113,0.061]],"maker":[[0.189,0.268,0.099,0.064]],"subs":[[0.189,0.265,0.622,0.471]]},"pt":{"start":[[0.165,0.771,0.112,0.078],[0.666,0.02,0.177,0.061],[0.165,0.86,0.187,0.035]],"code":[[0.114,0.738,0.448,0.066],[0.587,0.738,0.299,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.384,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.848,0.863,0.119,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069],[0.25,0.847,0.501,0.045]],"result":[[0.235,0.792,0.135,0.061],[0.517,0.792,0.113,0.061]],"maker":[[0.189,0.268,0.11,0.064]],"subs":[[0.189,0.265,0.622,0.471]]},"ru":{"start":[[0.165,0.805,0.163,0.078],[0.669,0.02,0.172,0.061],[0.165,0.893,0.134,0.035]],"code":[[0.114,0.708,0.451,0.066],[0.589,0.708,0.297,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.513,0.46,0.052],[0.045,0.651,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.835,0.863,0.132,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069],[0.261,0.847,0.477,0.045]],"result":[[0.236,0.792,0.152,0.061],[0.53,0.792,0.113,0.061]],"maker":[[0.189,0.268,0.093,0.064]],"subs":[[0.189,0.265,0.622,0.471]]},"hi":{"start":[[0.165,0.725,0.104,0.078],[0.743,0.02,0.103,0.061],[0.283,0.746,0.053,0.035]],"code":[[0.114,0.738,0.524,0.066],[0.662,0.738,0.224,0.066]],"join":[[0.106,0.378,0.789,0.075],[0.231,0.514,0.134,0.062],[0.106,0.661,0.789,0.066]],"ready":[[0.045,0.482,0.384,0.052],[0.045,0.621,0.91,0.069]],"host":[[0.182,0.27,0.189,0.088],[0.044,0.241,0.12,0.213]],"packs":[[0.549,0.528,0.407,0.156],[0.854,0.863,0.113,0.078]],"rec":[[0.045,0.665,0.133,0.066],[0.201,0.665,0.366,0.066],[0.589,0.665,0.366,0.066],[0.045,0.741,0.522,0.069],[0.589,0.741,0.366,0.069],[0.263,0.847,0.474,0.045]],"result":[[0.288,0.792,0.094,0.061],[0.507,0.792,0.113,0.061]],"maker":[[0.189,0.283,0.067,0.064]],"subs":[[0.189,0.264,0.622,0.471]]}};
   const co = () => CO[VD.lang] || CO.en || CO.de;
 
   /* ---------- Hilfen ---------- */
@@ -88,6 +89,40 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
 @media (prefers-reduced-motion:reduce){.tt-cap{animation:none}}
 @media (max-width:560px){.tt-capw{min-height:7.6em}.tt-head{padding-left:14px}.tt-ctl{gap:8px;padding:4px 10px 12px}.tt-time{min-width:4.6em;font-size:.85rem}}
 `;
+
+  /* ---------- Musik und Töne ----------
+     tutorial/music.mp3: selbst gemachtes Stück (104 bpm, 16 Takte), keine fremden Rechte. Die Datei ist eine Sekunde länger als die Schleife,
+     so ist der Übergang nahtlos, egal wie viel Stille der Browser am Dateianfang lässt. Unabhängig vom Schalter „Musik“ in den Einstellungen. */
+  const LOOP = 16 * 4 * 60 / 104;
+  async function loadTune() {
+    const res = await fetch(BASE + 'music.mp3'); if (!res.ok) throw new Error('HTTP ' + res.status);
+    return VD.audio.decode(await res.arrayBuffer());
+  }
+  const snd = {
+    on: VD.store.get('tutsound', true) !== false, tune: null, src: null, gain: null, want: false,
+    fx(name) { if (snd.on) VD.sfx.play(name); },
+    /* Musik an oder aus, immer weich ein- und ausgeblendet; beim Weiterspielen geht es an derselben Stelle weiter */
+    async music(want) {
+      snd.want = want;
+      if (want && snd.on && !snd.src) {
+        try {
+          await VD.audio.ensure();
+          const tune = await (snd.tune || (snd.tune = loadTune()));
+          if (snd.src || !snd.want) return;
+          const ctx = VD.audio.ctx; snd.gain = ctx.createGain(); snd.gain.gain.value = 0; snd.gain.connect(ctx.destination);
+          snd.src = ctx.createBufferSource(); snd.src.buffer = tune; snd.src.loop = true; snd.src.loopStart = .5; snd.src.loopEnd = .5 + LOOP; snd.src.connect(snd.gain); snd.src.start();
+        } catch (e) { console.warn('Tutorial-Musik', e); snd.tune = null; return; }
+      }
+      snd.level();
+    },
+    level() {
+      if (!snd.src) return; const play = snd.want && snd.on && !document.hidden, t = VD.audio.ctx.currentTime;
+      snd.src.playbackRate.cancelScheduledValues(t); snd.src.playbackRate.setValueAtTime(play ? 1 : snd.src.playbackRate.value, t); if (!play) snd.src.playbackRate.setValueAtTime(0, t + .5);
+      snd.gain.gain.cancelScheduledValues(t); snd.gain.gain.setTargetAtTime(play ? .45 : 0, t, play ? .25 : .1);
+    },
+    stop() { snd.want = false; snd.level(); const s = snd.src; snd.src = snd.tune = null; if (s) s.stop(VD.audio.ctx.currentTime + .6); }
+  };
+  document.addEventListener('visibilitychange', () => snd.level());
 
   /* ---------- Bausteine ---------- */
   const IMGS = {};
@@ -207,7 +242,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
 
   function s6(sc) {
     const C = co(), ph = frame(sc, 'ph', 'pre', 12, 5.5, 46), rec = ph.swap('rec');
-    const R = C.rec, ids = [1, 2, 3, 4], rings = ids.map((i) => ring(ph.ov, R[i]));
+    const R = C.rec, ids = [1, 2, 3, 4], rings = ids.map((i) => ring(ph.ov, R[i])), fxR = ring(ph.ov, R[5]);
     const names = [T('Original'), T('Aufnahme'), T('Mein Take'), T('Weiter')], icons = ['🔊', '🎙️', '🎧', '➜'];
     const leg = el('div', 'tt-leg', sc); place(leg, 42, 7.5);
     const pills = names.map((n, i) => { const p = pill(leg, n, icons[i]); return p; });
@@ -219,6 +254,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
       rec.style.opacity = inOut(seg(t, 3.4, 3.9)) * (1 - inOut(seg(t, 5.6, 6.1)));
       pills.forEach((p, i) => { const k = back(seg(t, T0[i], T0[i] + .5)); pop(p, k); p.classList.toggle('on', t >= T0[i] && t < (T0[i + 1] || 11.5)); });
       rings.forEach((r, i) => ringAt(r, t, T0[i] + .2, T0[i + 1] ? T0[i + 1] : 11.5));
+      ringAt(fxR, t, 11.6, 99);
       opt.forEach((p, i) => pop(p, back(seg(t, 11.6 + i * .35, 12.1 + i * .35))));
     };
   }
@@ -240,6 +276,19 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
   }
 
   function s8(sc) {
+    const C = co(), f = frame(sc, 'pc', 'start', 12, 9, 76), maker = f.swap('maker'), subs = f.swap('subs');
+    const b0 = C.start[1], c = mid(b0), r1 = ring(f.ov, b0), r2 = ring(f.ov, C.maker[0]), r3 = ring(f.ov, C.subs[0]), cur = cursor(f.ov);
+    return (t) => {
+      f.b.style.opacity = out(seg(t, 0, .6));
+      ringAt(r1, t, .8, 3.4);
+      const [x, y] = path(t, [[.4, .5, .98], [2.2, c[0], c[1]]]);
+      cur.move(x, y, t > 2.6 && t < 2.9); cur.show(seg(t, .4, .7) * (1 - seg(t, 3.2, 3.5))); cur.ripple(c[0], c[1], (t - 2.7) / .7);
+      maker.style.opacity = inOut(seg(t, 3.4, 4)); subs.style.opacity = inOut(seg(t, 7, 7.6));
+      ringAt(r2, t, 4.4, 7); ringAt(r3, t, 7.9, 99);
+    };
+  }
+
+  function s9(sc) {
     const mk = el('div', 'tt-mark', sc); mk.innerHTML = MARK; place(mk, 44, 3.2);
     const wm = el('div', 'tt-a', sc, ((window.VD_CONFIG && window.VD_CONFIG.appName) || 'Vibing Together')); place(wm, 0, 18.6); wm.style.width = '100%'; wm.style.textAlign = 'center'; wm.style.fontSize = U(4.6); wm.style.fontWeight = 800;
     const items = [['🌐', 'Läuft komplett im Browser'], ['🎁', 'Kostenlos'], ['👤', 'Ohne Konto'], ['📲', 'Als Web-App installierbar'], ['🌍', 'Sprache umschaltbar']];
@@ -254,19 +303,22 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     };
   }
 
-  /* ---------- Ablauf: Titel, Länge und Texte jeder Szene ---------- */
+  /* ---------- Ablauf: Titel, Länge, Töne (Sekunde, Name aus VD.sfx) und Texte jeder Szene ---------- */
   const SCN = [
-    { d: 9, title: 'Was ist das?', build: s1, caps: [['Eine Filmszene läuft ohne Originalton.', 0, 3.2], ['Jeder spricht seine Rolle selbst.', 3.2, 6.6], ['Am Ende hört ihr die Szene mit allen Stimmen.', 6.6, 9]] },
-    { d: 10, title: '1. Raum erstellen', build: s2, caps: [['Der Host öffnet die Seite am PC.', 0, 2.8], ['Tippe auf „Raum erstellen“.', 2.8, 5.6], ['Dein Raum hat einen Code und einen QR-Code. Damit treten die anderen bei.', 5.6, 10]] },
-    { d: 11, title: '2. Dub-Pack wählen', build: s3, caps: [['Packs findest du über den Link „Dub-Packs finden“ auf der Startseite.', 0, 4.2], ['Oder baue selbst eins mit „Dub-Pack erstellen“.', 4.2, 6.6], ['Wähle ein Dub-Pack für die Szene.', 6.6, 11]] },
-    { d: 14, title: '3. Beitreten', build: s4, caps: [['Mitspieler öffnen die Seite am Handy oder PC.', 0, 2.8], ['Gib den 4-stelligen Raum-Code ein oder scanne den QR-Code.', 2.8, 7], ['Wähle deinen Namen und ein Symbol.', 7, 10.2], ['Tippe auf „Mit Mikrofon beitreten“. Erlaube das Mikrofon, wenn du gefragt wirst.', 10.2, 14]] },
-    { d: 9, title: '4. Lobby', build: s5, caps: [['Wähle deine Wunschrolle und tippe auf „Ich bin bereit“.', 0, 5.8], ['Der Host startet die Runde.', 5.8, 9]] },
-    { d: 14, title: '5. Aufnehmen', build: s6, caps: [['Original: Hör dir die Szene an.', 0, 3], ['Aufnahme: Jetzt sprichst du.', 3, 6], ['Mein Take: Hör dir deine Aufnahme an.', 6, 9], ['Weiter oder Fertig: zur nächsten Zeile.', 9, 11.5], ['Optional in den Einstellungen: Stimmeffekt, Countdown und Untertitel.', 11.5, 14]] },
-    { d: 9, title: '6. Ergebnis', build: s7, caps: [['Die Szene läuft mit allen Stimmen.', 0, 3.4], ['„Nochmal ansehen“ spielt sie noch einmal ab.', 3.4, 6.2], ['„Als Video speichern“ speichert sie als Datei.', 6.2, 9]] },
-    { d: 10, title: 'Gut zu wissen', build: s8, caps: [['Läuft komplett im Browser', 0, 1.7], ['Kostenlos', 1.7, 3.4], ['Ohne Konto', 3.4, 5], ['Über den Browser als Web-App installierbar, kein App-Store nötig.', 5, 6.6], ['Sprache umschaltbar', 6.6, 8.2], ['Viel Spaß beim Synchronisieren!', 8.2, 10]] }
+    { d: 9, title: 'Was ist das?', build: s1, snd: [[.2, 'whoosh'], [3, 'tap'], [3.15, 'tap'], [3.3, 'tap'], [3.4, 'submit'], [4.6, 'submit'], [5.8, 'submit'], [6.8, 'score']], caps: [['Eine Filmszene läuft ohne Originalton.', 0, 3.2], ['Jeder spricht seine Rolle selbst.', 3.2, 6.6], ['Am Ende hört ihr die Szene mit allen Stimmen.', 6.6, 9]] },
+    { d: 10, title: '1. Raum erstellen', build: s2, snd: [[4.3, 'click'], [6.2, 'tap'], [6.9, 'tap']], caps: [['Der Host öffnet die Seite am PC.', 0, 2.8], ['Tippe auf „Raum erstellen“.', 2.8, 5.6], ['Dein Raum hat einen Code und einen QR-Code. Damit treten die anderen bei.', 5.6, 10]] },
+    { d: 11, title: '2. Dub-Pack wählen', build: s3, snd: [[1.4, 'tap'], [4.6, 'tap'], [9.4, 'click']], caps: [['Packs findest du über den Link „Dub-Packs finden“ auf der Startseite.', 0, 4.2], ['Oder baue selbst eins mit „Dub-Pack erstellen“.', 4.2, 6.6], ['Wähle ein Dub-Pack für die Szene.', 6.6, 11]] },
+    { d: 14, title: '3. Beitreten', build: s4, snd: [[2.2, 'whoosh'], [6.3, 'click'], [9.6, 'tap'], [11.7, 'click'], [12.3, 'join']], caps: [['Mitspieler öffnen die Seite am Handy oder PC.', 0, 2.8], ['Gib den 4-stelligen Raum-Code ein oder scanne den QR-Code.', 2.8, 7], ['Wähle deinen Namen und ein Symbol.', 7, 10.2], ['Tippe auf „Mit Mikrofon beitreten“. Erlaube das Mikrofon, wenn du gefragt wirst.', 10.2, 14]] },
+    { d: 9, title: '4. Lobby', build: s5, snd: [[2.1, 'click'], [4.5, 'click'], [8.1, 'click'], [8.5, 'go']], caps: [['Wähle deine Wunschrolle und tippe auf „Ich bin bereit“.', 0, 5.8], ['Der Host startet die Runde.', 5.8, 9]] },
+    { d: 14, title: '5. Aufnehmen', build: s6, snd: [[.1, 'tap'], [3, 'tap'], [3.4, 'go'], [6, 'tap'], [9, 'click'], [11.6, 'tap'], [11.95, 'tap'], [12.3, 'tap']], caps: [['Original: Hör dir die Szene an.', 0, 3], ['Aufnahme: Jetzt sprichst du.', 3, 6], ['Mein Take: Hör dir deine Aufnahme an.', 6, 9], ['Weiter oder Fertig: zur nächsten Zeile.', 9, 11.5], ['Optional: Stimmeffekt direkt unter den Knöpfen, Countdown und Untertitel in den Einstellungen.', 11.5, 14]] },
+    { d: 9, title: '6. Ergebnis', build: s7, snd: [[.2, 'fanfare'], [4.7, 'click'], [7.3, 'click']], caps: [['Die Szene läuft mit allen Stimmen.', 0, 3.4], ['„Nochmal ansehen“ spielt sie noch einmal ab.', 3.4, 6.2], ['„Speichern“ sichert sie als Video oder nur den Ton.', 6.2, 9]] },
+    { d: 11, title: 'Eigenes Dub-Pack', build: s8, snd: [[2.7, 'click'], [4.5, 'submit'], [8, 'submit']], caps: [['Mit „Dub-Pack erstellen“ machst du aus einem Video dein eigenes Dub-Pack.', 0, 3.6], ['Ein Klick trennt Stimmen und Hintergrund, am besten am PC.', 3.6, 7.2], ['Auch die Untertitel erstellt das Spiel für dich.', 7.2, 11]] },
+    { d: 10, title: 'Gut zu wissen', build: s9, snd: [[.1, 'tap'], [1.7, 'tap'], [3.4, 'tap'], [5, 'tap'], [6.6, 'tap'], [8.3, 'score']], caps: [['Läuft komplett im Browser', 0, 1.7], ['Kostenlos', 1.7, 3.4], ['Ohne Konto', 3.4, 5], ['Über den Browser als Web-App installierbar, kein App-Store nötig.', 5, 6.6], ['Sprache umschaltbar', 6.6, 8.2], ['Viel Spaß beim Synchronisieren!', 8.2, 10]] }
   ];
   const TOTAL = SCN.reduce((a, s) => a + s.d, 0);
   const STARTS = SCN.map((_s, i) => SCN.slice(0, i).reduce((a, x) => a + x.d, 0));
+
+  const SOUNDS = SCN.flatMap((s, i) => s.snd.map(([t, name]) => [STARTS[i] + t, name]));
 
   /* ---------- Fenster ---------- */
   let dlg = null, st = null;
@@ -277,6 +329,9 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
     dlg = el('dialog', 'tt', document.body); dlg.setAttribute('aria-label', T('Tutorial'));
     const inn = el('div', 'tt-in', dlg), head = el('div', 'tt-head', inn);
     el('h2', '', head, T('Tutorial'));
+    const sb = el('button', 'btn sm', head); sb.type = 'button';
+    const sbShow = () => { sb.textContent = snd.on ? '🔊' : '🔇'; const l = snd.on ? T('Ton ausschalten') : T('Ton einschalten'); sb.title = l; sb.setAttribute('aria-label', l); };
+    sb.onclick = () => { snd.on = !snd.on; VD.store.set('tutsound', snd.on); sbShow(); snd.music(snd.want); }; sbShow();
     const x = el('button', 'btn sm', head, T('Schließen')); x.type = 'button';
     const stage = el('div', 'tt-stage', inn);
     const capw = el('div', 'tt-capw', inn); capw.setAttribute('aria-live', 'off');
@@ -307,7 +362,7 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
         capw.replaceChildren(); const ul = el('ul', 'tt-list', capw); SCN[i].caps.forEach((c) => el('li', '', ul, T(c[0])));
         dd.forEach((d, j) => d.classList.toggle('on', j === i)); st.still = i; prev.disabled = i === 0; next.disabled = i === SCN.length - 1;
       };
-      st.show = show; prev.onclick = () => show(st.still - 1); next.onclick = () => show(st.still + 1);
+      st.show = show; prev.onclick = () => { snd.fx('tap'); show(st.still - 1); }; next.onclick = () => { snd.fx('tap'); show(st.still + 1); };
       dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(st.still - 1); else if (e.key === 'ArrowRight') show(st.still + 1); });
     } else {
       const pb = el('button', 'btn primary', ctl, '▶'); pb.type = 'button';
@@ -321,11 +376,12 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
         pb.setAttribute('aria-label', st.playing ? T('Pause') : end ? T('Von vorn') : T('Abspielen'));
       };
       const tick = (now) => {
-        if (!st.playing) return; const dt = Math.min(.1, (now - st.last) / 1000); st.last = now; st.t = Math.min(TOTAL, st.t + dt);
-        if (st.t >= TOTAL) st.playing = false; sync(); if (st.playing) st.raf = requestAnimationFrame(tick);
+        if (!st.playing) return; const dt = Math.min(.1, (now - st.last) / 1000); st.last = now; const t0 = st.t; st.t = Math.min(TOTAL, st.t + dt);
+        SOUNDS.forEach(([t, name]) => { if (t > t0 && t <= st.t) snd.fx(name); });
+        if (st.t >= TOTAL) { st.playing = false; snd.music(false); } sync(); if (st.playing) st.raf = requestAnimationFrame(tick);
       };
-      st.play = () => { if (st.t >= TOTAL - .01) st.t = 0; st.playing = true; st.last = performance.now(); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(tick); sync(); };
-      st.pause = () => { st.playing = false; cancelAnimationFrame(st.raf); sync(); };
+      st.play = () => { if (st.t >= TOTAL - .01) st.t = 0; st.playing = true; st.last = performance.now(); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(tick); snd.music(true); sync(); };
+      st.pause = () => { st.playing = false; cancelAnimationFrame(st.raf); snd.music(false); sync(); };
       st.seek = (v) => { st.t = clamp(v, 0, TOTAL); sync(); };
       pb.onclick = () => (st.playing ? st.pause() : st.play());
       seek.oninput = () => st.seek(+seek.value);
@@ -340,15 +396,16 @@ dialog.tt::backdrop{background:rgba(8,5,30,.74)}
       st.pb = pb;
     }
     x.onclick = () => close();
-    dlg.addEventListener('close', () => { if (st.pause) st.pause(); });
+    dlg.addEventListener('close', () => { if (st.pause) st.pause(); snd.stop(); VD.music.hold('tutorial', false); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   }
 
   function open() {
     if (!dlg) build();
     if (!dlg.open) dlg.showModal();
+    VD.music.hold('tutorial', true);   // die Musik der Startseite schweigt so lange
     st.fit();
-    if (st.reduce) { st.show(0); } else { st.cur = -1; st.t = 0; st.play(); st.pb.focus(); }
+    if (st.reduce) { st.show(0); snd.music(true); } else { st.cur = -1; st.t = 0; st.play(); st.pb.focus(); }
   }
   function close() { if (dlg && dlg.open) dlg.close(); }
 
