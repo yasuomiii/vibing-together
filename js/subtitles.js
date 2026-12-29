@@ -248,12 +248,12 @@
 
   /* ---------- Oberfläche ---------- */
   VD.Subtitles = {
-    /* ui: { h, t, panel, note, field, warn }, hooks: { use(file, lines) -> Promise<string> } */
+    /* ui: { h, t, panel, note, field, warn }, hooks: { use(file, lines) -> Promise<{ ok, text }> } */
     create(ui, hooks) {
       const { h, t, panel, note, field, warn } = ui;
       const cfg = (window.VD_CONFIG && window.VD_CONFIG.whisper) || {};
       const models = cfg.models || [];
-      const S = { file: null, url: '', media: null, dur: 0, stopAt: null, rows: [], focusId: null, ran: false, segs: [], worker: null, workerModel: '', running: false, t0: 0 };
+      const S = { file: null, url: '', media: null, dur: 0, stopAt: null, rows: [], focusId: null, ran: false, segs: [], worker: null, workerModel: '', running: false, used: false, t0: 0 };
       const R = {};
 
       R.warn = h('p', { class: 'warn', role: 'alert', hidden: true });
@@ -273,7 +273,7 @@
       R.bar = h('i'); R.meter = h('div', { class: 'meter mk-prog', hidden: true, role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, R.bar);
       R.status = h('p', { class: 'status', 'aria-live': 'polite' });
 
-      R.list = h('div', { class: 'mk-lines mk-sub-lines' });
+      R.list = h('div', { class: 'mk-lines mk-sub-lines', oninput: () => { S.used = false; } });
       R.msg = h('p', { class: 'status' });
       R.media = h('div', { class: 'mk-sub-media' });
       R.addBtn = h('button', { class: 'btn', type: 'button', onclick: () => addLine() }, '');
@@ -298,7 +298,7 @@
       function pickFile(f) {
         if (S.media) { try { S.media.pause(); } catch { /* ignore */ } }   // ein ausgetauschtes Video würde sonst unsichtbar weiterspielen
         if (S.url) URL.revokeObjectURL(S.url);
-        S.file = f; S.segs = []; S.ran = false; R.result.hidden = true; warn(R.warn, ''); R.status.textContent = '';
+        S.file = f; S.segs = []; S.ran = S.used = false; R.result.hidden = true; warn(R.warn, ''); R.status.textContent = '';
         R.fileInfo.textContent = f.name;
         R.file.value = '';
         // Abspielbare Vorschau (Video oder Audio): Dauer anzeigen und später die Zeilen anhören
@@ -365,7 +365,7 @@
         const m = models.find((x) => x.id === R.model.value) || models[0];
         if (!m) return warn(R.warn, t('Dein Browser kann das nicht ausführen.'));
         S.cancelled = false; S.abort = null;
-        setBusy(true); S.segs = []; R.result.hidden = true; R.msg.textContent = '';
+        setBusy(true); S.used = false; S.segs = []; R.result.hidden = true; R.msg.textContent = '';
         S.t0 = performance.now();
         let audio;
         try {
@@ -448,9 +448,15 @@
       }
       async function useInBuilder() {
         const segs = clean(); if (!segs.length) return;
-        R.msg.textContent = (await hooks.use(S.file, segs)) || '';
+        const r = await hooks.use(S.file, segs); S.used = r.ok; R.msg.textContent = r.text;
       }
 
+      /* Video aus „Dub-Pack bauen“ übernehmen, jedes nur einmal. Eine laufende Erkennung und noch nicht übernommene Zeilen bleiben erhalten. */
+      let offered = null;
+      root._offer = (f) => {
+        if (f === offered || S.running || (S.segs.length && !S.used)) return;
+        offered = f; if (f !== S.file) pickFile(f);
+      };
       root._cleanup = () => { stop(); S.cancelled = true; killWorker(); try { S.media && S.media.pause(); } catch { /* ignore */ } if (S.url) URL.revokeObjectURL(S.url); };
       return root;
     }

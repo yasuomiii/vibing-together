@@ -980,6 +980,7 @@ html[data-theme="light"] .mk-launch::before { background: linear-gradient(var(--
 .mk-tabs { justify-self: start; max-width: 100%; }
 .mk-mode, .mk-subs { display: grid; gap: 1rem; min-width: 0; }
 .mk-prog { max-width: 28rem; }
+.mk-split { margin-bottom: .4rem; }   /* Platz für Kante und Schein des Knopfs */
 .mk-subs .mk-lead { max-width: none; }
 .mk-sub-media:empty { display: none; }
 .mk-sub-media .mk-video { display: block; }

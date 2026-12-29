@@ -94,7 +94,7 @@
     'Das Video hat ein Format, das der Pack nicht kennt (mp4, webm).': 'The video has a format the pack does not know (mp4, webm).',
     "Die Szene als Videodatei bereitlegen (mp4 oder webm, am besten 20 bis 90 Sekunden). Bei einem YouTube-Video hilft notube.cc bei den Links.": "Have the scene ready as a video file (mp4 or webm, ideally 20 to 90 seconds). For a YouTube video, notube.cc in the links helps.",
     "Lade das Video unten bei „Video“ hoch. Danach kannst du bei „Ton“ die Stimmen vom Hintergrund trennen, mit einem Klick. Am Handy oder bei einem ganzen Film nimm dafür vocalremover.org (siehe Links): Zieh das Video dort in die Seite und lade die zwei fertigen Dateien bei „Ton“.": "Upload the video below under “Video”. After that you can split the voices from the background under “Sound” with one click. On a phone or for a whole film, use vocalremover.org for this (see links): drag the video into the page there and load the two finished files under “Sound”.",
-    "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recommended: create the subtitles right here in the “Create subtitles” tab, it runs locally on your device. If it stutters on your phone or PC, use wave.co instead (see links). The recognized text can differ from what was said, so check and correct it afterwards.",
+    "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Dein Video ist dort schon ausgewählt. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recommended: create the subtitles right here in the “Create subtitles” tab, it runs locally on your device. Your video is already selected there. If it stutters on your phone or PC, use wave.co instead (see links). The recognized text can differ from what was said, so check and correct it afterwards.",
     "Importiere die .srt-Datei bei „Zeilen“, vergib die Charaktere und baue den Pack.": "Import the .srt file under “Lines”, assign the characters and build the pack.",
     "Alle Dateien müssen gleich lang sein und im selben Moment beginnen wie das Video.": "All files must be the same length and start at the same moment as the video.",
     "Wandelt ein YouTube-Video in eine mp4-Datei um.": "Turns a YouTube video into an mp4 file.",
@@ -111,7 +111,6 @@
     "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "This video is longer than {m} minutes. Splitting will take about {n} minutes here, and much longer on slow computers. Keep the tab open and the computer on until it is done. If you want to do it, click “Split anyway”.",
     "Stimmen und Hintergrund werden getrennt … {p} %": "Splitting voices and background … {p} %",
     "Aus dem Video getrennt": "Split from the video",
-    "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Done. Voices and background are filled in below.",
     "Das Trennen hat nicht geklappt: {e}": "Splitting did not work: {e}"
   });
 
@@ -200,7 +199,7 @@
  "Das Video hat ein Format, das der Pack nicht kennt (mp4, webm).": "El vídeo tiene un formato que el pack no conoce (mp4, webm).",
  "Die Szene als Videodatei bereitlegen (mp4 oder webm, am besten 20 bis 90 Sekunden). Bei einem YouTube-Video hilft notube.cc bei den Links.": "Prepara la escena como archivo de vídeo (mp4 o webm, mejor de 20 a 90 segundos). Para un vídeo de YouTube te ayuda notube.cc, en los enlaces.",
  "Lade das Video unten bei „Video“ hoch. Danach kannst du bei „Ton“ die Stimmen vom Hintergrund trennen, mit einem Klick. Am Handy oder bei einem ganzen Film nimm dafür vocalremover.org (siehe Links): Zieh das Video dort in die Seite und lade die zwei fertigen Dateien bei „Ton“.": "Sube el vídeo abajo, en «Vídeo». Después puedes separar las voces del fondo en «Sonido» con un clic. En el móvil o con una película entera, usa vocalremover.org (ver enlaces): arrastra allí el vídeo a la página y carga los dos archivos listos en «Sonido».",
- "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recomendado: crea los subtítulos aquí mismo, en la pestaña «Crear subtítulos»; funciona en tu dispositivo. Si va a tirones en tu móvil o PC, usa wave.co (ver enlaces). El texto reconocido puede no coincidir con lo dicho; revísalo y corrígelo después.",
+ "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Dein Video ist dort schon ausgewählt. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recomendado: crea los subtítulos aquí mismo, en la pestaña «Crear subtítulos»; funciona en tu dispositivo. Tu vídeo ya está seleccionado allí. Si va a tirones en tu móvil o PC, usa wave.co (ver enlaces). El texto reconocido puede no coincidir con lo dicho; revísalo y corrígelo después.",
  "Importiere die .srt-Datei bei „Zeilen“, vergib die Charaktere und baue den Pack.": "Importa el archivo .srt en «Líneas», asigna los personajes y crea el pack.",
  "Alle Dateien müssen gleich lang sein und im selben Moment beginnen wie das Video.": "Todos los archivos deben durar lo mismo que el vídeo y empezar en el mismo momento.",
  "Wandelt ein YouTube-Video in eine mp4-Datei um.": "Convierte un vídeo de YouTube en un archivo mp4.",
@@ -217,7 +216,6 @@
  "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Este vídeo dura más de {m} minutos. Separarlo tardará aquí unos {n} minutos, y mucho más en ordenadores lentos. Deja la pestaña abierta y el ordenador encendido hasta que termine. Si quieres hacerlo, haz clic en «Separar de todos modos».",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Separando voces y fondo … {p} %",
  "Aus dem Video getrennt": "Separado del vídeo",
- "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Listo. Las voces y el fondo ya están puestos abajo.",
  "Das Trennen hat nicht geklappt: {e}": "No se pudo separar: {e}"
 });
   VD.addLang('fr', {
@@ -304,7 +302,7 @@
  "Das Video hat ein Format, das der Pack nicht kennt (mp4, webm).": "La vidéo a un format que le pack ne connaît pas (mp4, webm).",
  "Die Szene als Videodatei bereitlegen (mp4 oder webm, am besten 20 bis 90 Sekunden). Bei einem YouTube-Video hilft notube.cc bei den Links.": "Préparez la scène sous forme de fichier vidéo (mp4 ou webm, idéalement 20 à 90 secondes). Pour une vidéo YouTube, notube.cc dans les liens peut aider.",
  "Lade das Video unten bei „Video“ hoch. Danach kannst du bei „Ton“ die Stimmen vom Hintergrund trennen, mit einem Klick. Am Handy oder bei einem ganzen Film nimm dafür vocalremover.org (siehe Links): Zieh das Video dort in die Seite und lade die zwei fertigen Dateien bei „Ton“.": "Importez la vidéo plus bas, dans « Vidéo ». Ensuite, vous pouvez séparer les voix du fond dans « Son » en un clic. Sur téléphone ou pour un film entier, utilisez vocalremover.org (voir les liens) : glissez-y la vidéo dans la page, puis chargez les deux fichiers obtenus dans « Son ».",
- "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recommandé : créez les sous-titres directement ici dans l’onglet « Créer des sous-titres », tout se passe sur votre appareil. Si cela saccade sur votre téléphone ou PC, utilisez plutôt wave.co (voir les liens). Le texte reconnu peut différer de ce qui est dit, vérifiez-le et corrigez-le ensuite.",
+ "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Dein Video ist dort schon ausgewählt. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recommandé : créez les sous-titres directement ici dans l’onglet « Créer des sous-titres », tout se passe sur votre appareil. Votre vidéo y est déjà sélectionnée. Si cela saccade sur votre téléphone ou PC, utilisez plutôt wave.co (voir les liens). Le texte reconnu peut différer de ce qui est dit, vérifiez-le et corrigez-le ensuite.",
  "Importiere die .srt-Datei bei „Zeilen“, vergib die Charaktere und baue den Pack.": "Importez le fichier .srt dans « Lignes », attribuez les personnages et créez le pack.",
  "Alle Dateien müssen gleich lang sein und im selben Moment beginnen wie das Video.": "Tous les fichiers doivent avoir la même durée que la vidéo et commencer au même moment.",
  "Wandelt ein YouTube-Video in eine mp4-Datei um.": "Convertit une vidéo YouTube en fichier mp4.",
@@ -321,7 +319,6 @@
  "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Cette vidéo dure plus de {m} minutes. La séparation prendra ici environ {n} minutes, et bien plus sur un ordinateur lent. Laissez l’onglet ouvert et l’ordinateur allumé jusqu’à la fin. Si vous le souhaitez, cliquez sur « Séparer quand même ».",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Séparation des voix et du fond … {p} %",
  "Aus dem Video getrennt": "Séparé de la vidéo",
- "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Terminé. Les voix et le fond sont en place ci-dessous.",
  "Das Trennen hat nicht geklappt: {e}": "La séparation a échoué : {e}"
 });
   VD.addLang('pt', {
@@ -408,7 +405,7 @@
  "Das Video hat ein Format, das der Pack nicht kennt (mp4, webm).": "O vídeo tem um formato que o pack não conhece (mp4, webm).",
  "Die Szene als Videodatei bereitlegen (mp4 oder webm, am besten 20 bis 90 Sekunden). Bei einem YouTube-Video hilft notube.cc bei den Links.": "Deixe a cena pronta como arquivo de vídeo (mp4 ou webm, de preferência de 20 a 90 segundos). Para um vídeo do YouTube, o notube.cc nos links ajuda.",
  "Lade das Video unten bei „Video“ hoch. Danach kannst du bei „Ton“ die Stimmen vom Hintergrund trennen, mit einem Klick. Am Handy oder bei einem ganzen Film nimm dafür vocalremover.org (siehe Links): Zieh das Video dort in die Seite und lade die zwei fertigen Dateien bei „Ton“.": "Envie o vídeo abaixo, em “Vídeo”. Depois você pode separar as vozes do fundo em “Som” com um clique. No celular ou para um filme inteiro, use vocalremover.org (veja os links): arraste o vídeo para a página de lá e carregue os dois arquivos prontos em “Som”.",
- "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recomendado: crie as legendas aqui mesmo, na aba “Criar legendas”; tudo roda no seu aparelho. Se travar no celular ou no PC, use o wave.co (veja os links). O texto reconhecido pode ser diferente do que foi dito; confira e corrija depois.",
+ "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Dein Video ist dort schon ausgewählt. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Recomendado: crie as legendas aqui mesmo, na aba “Criar legendas”; tudo roda no seu aparelho. Seu vídeo já está selecionado lá. Se travar no celular ou no PC, use o wave.co (veja os links). O texto reconhecido pode ser diferente do que foi dito; confira e corrija depois.",
  "Importiere die .srt-Datei bei „Zeilen“, vergib die Charaktere und baue den Pack.": "Importe o arquivo .srt em “Linhas”, defina os personagens e crie o pack.",
  "Alle Dateien müssen gleich lang sein und im selben Moment beginnen wie das Video.": "Todos os arquivos precisam ter a mesma duração do vídeo e começar no mesmo momento.",
  "Wandelt ein YouTube-Video in eine mp4-Datei um.": "Transforma um vídeo do YouTube em um arquivo mp4.",
@@ -425,7 +422,6 @@
  "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Este vídeo tem mais de {m} minutos. Separar vai levar cerca de {n} minutos aqui, e bem mais em computadores lentos. Deixe a aba aberta e o computador ligado até terminar. Se quiser fazer isso, clique em “Separar mesmo assim”.",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Separando vozes e fundo … {p} %",
  "Aus dem Video getrennt": "Separado do vídeo",
- "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Pronto. As vozes e o fundo já estão colocados abaixo.",
  "Das Trennen hat nicht geklappt: {e}": "Não foi possível separar: {e}"
 });
   VD.addLang('ru', {
@@ -512,7 +508,7 @@
  "Das Video hat ein Format, das der Pack nicht kennt (mp4, webm).": "У видео формат, который пак не знает (mp4, webm).",
  "Die Szene als Videodatei bereitlegen (mp4 oder webm, am besten 20 bis 90 Sekunden). Bei einem YouTube-Video hilft notube.cc bei den Links.": "Подготовьте сцену в виде видеофайла (mp4 или webm, лучше всего 20–90 секунд). Для видео с YouTube поможет notube.cc из ссылок.",
  "Lade das Video unten bei „Video“ hoch. Danach kannst du bei „Ton“ die Stimmen vom Hintergrund trennen, mit einem Klick. Am Handy oder bei einem ganzen Film nimm dafür vocalremover.org (siehe Links): Zieh das Video dort in die Seite und lade die zwei fertigen Dateien bei „Ton“.": "Загрузите видео ниже, в разделе «Видео». После этого в разделе «Звук» можно одним нажатием отделить голоса от фона. На телефоне или для целого фильма используйте vocalremover.org (см. ссылки): перетащите туда видео и загрузите два готовых файла в разделе «Звук».",
- "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Рекомендуем: создайте субтитры прямо здесь, на вкладке «Создать субтитры», всё работает на вашем устройстве. Если телефон или компьютер тормозит, используйте wave.co (см. ссылки). Распознанный текст может отличаться от сказанного, проверьте и исправьте его.",
+ "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Dein Video ist dort schon ausgewählt. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "Рекомендуем: создайте субтитры прямо здесь, на вкладке «Создать субтитры», всё работает на вашем устройстве. Ваше видео там уже выбрано. Если телефон или компьютер тормозит, используйте wave.co (см. ссылки). Распознанный текст может отличаться от сказанного, проверьте и исправьте его.",
  "Importiere die .srt-Datei bei „Zeilen“, vergib die Charaktere und baue den Pack.": "Импортируйте файл .srt в разделе «Строки», назначьте персонажей и соберите пак.",
  "Alle Dateien müssen gleich lang sein und im selben Moment beginnen wie das Video.": "Все файлы должны быть той же длины, что и видео, и начинаться в тот же момент.",
  "Wandelt ein YouTube-Video in eine mp4-Datei um.": "Превращает видео с YouTube в файл mp4.",
@@ -529,7 +525,6 @@
  "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "Это видео длиннее {m} мин. Разделение займёт здесь примерно {n} мин., а на медленных компьютерах намного дольше. Не закрывайте вкладку и не выключайте компьютер, пока всё не закончится. Если согласны, нажмите «Всё равно разделить».",
  "Stimmen und Hintergrund werden getrennt … {p} %": "Голоса и фон разделяются … {p} %",
  "Aus dem Video getrennt": "Отделено от видео",
- "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "Готово. Голоса и фон подставлены ниже.",
  "Das Trennen hat nicht geklappt: {e}": "Не удалось разделить: {e}"
 });
   VD.addLang('hi', {
@@ -616,7 +611,7 @@
  "Das Video hat ein Format, das der Pack nicht kennt (mp4, webm).": "वीडियो का फ़ॉर्मेट ऐसा है जिसे पैक नहीं जानता (mp4, webm)।",
  "Die Szene als Videodatei bereitlegen (mp4 oder webm, am besten 20 bis 90 Sekunden). Bei einem YouTube-Video hilft notube.cc bei den Links.": "दृश्य को वीडियो फ़ाइल के रूप में तैयार रखें (mp4 या webm, 20 से 90 सेकंड सबसे अच्छा)। YouTube वीडियो के लिए लिंक में दिया notube.cc मदद करता है।",
  "Lade das Video unten bei „Video“ hoch. Danach kannst du bei „Ton“ die Stimmen vom Hintergrund trennen, mit einem Klick. Am Handy oder bei einem ganzen Film nimm dafür vocalremover.org (siehe Links): Zieh das Video dort in die Seite und lade die zwei fertigen Dateien bei „Ton“.": "नीचे “वीडियो” में वीडियो अपलोड करें। उसके बाद “आवाज़” में एक क्लिक से आवाज़ों को बैकग्राउंड से अलग कर सकते हैं। फ़ोन पर या पूरी फ़िल्म के लिए vocalremover.org इस्तेमाल करें (लिंक देखें): वीडियो को वहाँ पेज में खींचें और तैयार दोनों फ़ाइलें “आवाज़” में लोड करें।",
- "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "सुझाव: सबटाइटल यहीं “सबटाइटल बनाएँ” टैब में बनाएँ, यह आपके डिवाइस पर ही चलता है। अगर फ़ोन या पीसी अटके, तो wave.co लें (लिंक देखें)। पहचाना गया टेक्स्ट बोले गए से अलग हो सकता है, बाद में जाँचकर ठीक करें।",
+ "Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Dein Video ist dort schon ausgewählt. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.": "सुझाव: सबटाइटल यहीं “सबटाइटल बनाएँ” टैब में बनाएँ, यह आपके डिवाइस पर ही चलता है। आपका वीडियो वहाँ पहले से चुना हुआ है। अगर फ़ोन या पीसी अटके, तो wave.co लें (लिंक देखें)। पहचाना गया टेक्स्ट बोले गए से अलग हो सकता है, बाद में जाँचकर ठीक करें।",
  "Importiere die .srt-Datei bei „Zeilen“, vergib die Charaktere und baue den Pack.": "“पंक्तियाँ” में .srt फ़ाइल इंपोर्ट करें, किरदार बाँटें और पैक बनाएँ।",
  "Alle Dateien müssen gleich lang sein und im selben Moment beginnen wie das Video.": "सभी फ़ाइलें वीडियो जितनी लंबी हों और उसी पल शुरू हों।",
  "Wandelt ein YouTube-Video in eine mp4-Datei um.": "YouTube वीडियो को mp4 फ़ाइल में बदलता है।",
@@ -633,7 +628,6 @@
  "Dieses Video ist länger als {m} Minuten. Das Trennen dauert hier ungefähr {n} Minuten, auf langsamen Computern deutlich länger. Lass den Tab so lange offen und den Computer an. Wenn du das möchtest, klicke auf „Trotzdem trennen“.": "यह वीडियो {m} मिनट से लंबा है। इसे अलग करने में यहाँ लगभग {n} मिनट लगेंगे, और धीमे कंप्यूटर पर बहुत ज़्यादा। तब तक टैब खुला और कंप्यूटर चालू रखें। अगर आप यह करना चाहते हैं, तो “फिर भी अलग करें” पर क्लिक करें।",
  "Stimmen und Hintergrund werden getrennt … {p} %": "आवाज़ें और बैकग्राउंड अलग हो रहे हैं … {p} %",
  "Aus dem Video getrennt": "वीडियो से अलग किया गया",
- "Fertig. Stimmen und Hintergrund sind unten eingesetzt.": "हो गया। आवाज़ें और बैकग्राउंड नीचे लगा दिए गए हैं।",
  "Das Trennen hat nicht geklappt: {e}": "अलग नहीं हो सका: {e}"
 });
 
@@ -753,7 +747,7 @@
           h('h2', { text: t('So geht es') }), h('p', { class: 'muted', text: t('Du musst nichts installieren. Lade dein Video hoch, trenne Stimmen und Hintergrund und füge Untertitel hinzu. Daraus wird ein Dub-Pack.') }),
           fold(t('Anleitung zeigen'), steps(['Die Szene als Videodatei bereitlegen (mp4 oder webm, am besten 20 bis 90 Sekunden). Bei einem YouTube-Video hilft notube.cc bei den Links.',
             'Lade das Video unten bei „Video“ hoch. Danach kannst du bei „Ton“ die Stimmen vom Hintergrund trennen, mit einem Klick. Am Handy oder bei einem ganzen Film nimm dafür vocalremover.org (siehe Links): Zieh das Video dort in die Seite und lade die zwei fertigen Dateien bei „Ton“.',
-            'Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.',
+            'Empfohlen: Erstelle die Untertitel direkt hier im Reiter „Untertitel erstellen“, das läuft lokal auf deinem Gerät. Dein Video ist dort schon ausgewählt. Wenn es auf deinem Handy oder PC ruckelt, nutze stattdessen wave.co (siehe Links). Der erkannte Text kann vom Gesprochenen abweichen, du musst ihn danach prüfen und korrigieren.',
             'Importiere die .srt-Datei bei „Zeilen“, vergib die Charaktere und baue den Pack.',
             'Alle Dateien müssen gleich lang sein und im selben Moment beginnen wie das Video.']),
           h('p', { class: 'muted mk-note', text: t('Dienste ändern sich. Prüfe selbst, ob sie noch kostenlos sind und was mit deinen Dateien passiert. Nutze nur Material, das du verwenden darfst.') }))),
@@ -818,7 +812,7 @@
       R.splitBar = h('i'); R.splitMeter = h('div', { class: 'meter mk-prog', hidden: true, role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, R.splitBar);
       R.splitHint = h('p', { class: 'muted mk-note' }); R.splitStatus = h('p', { class: 'status', role: 'status' }); R.splitWarn = h('p', { class: 'warn', role: 'alert', hidden: true });
       const p4 = panel(t('4  Ton'),
-        h('div', { class: 'field' }, R.splitHint, h('div', { class: 'row' }, R.split), R.splitWarn, R.splitMeter, R.splitStatus),
+        h('div', { class: 'field' }, R.splitHint, h('div', { class: 'row mk-split' }, R.split), R.splitWarn, R.splitMeter, R.splitStatus),
         h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Stimmen der Zeilen') }), seg([['video', 'Aus dem Video'], ['file', 'Eigene Stimmenspur']], () => S.voiceMode, (v) => { S.voiceMode = v; }), R.voiceHint, R.voiceRow),
         h('div', { class: 'field' }, h('span', { class: 'field-l', text: t('Hintergrund (Musik und Geräusche)') }), seg([['mute', 'Original ohne Sprechstellen'], ['file', 'Eigene Hintergrundspur'], ['none', 'Keiner']], () => S.backMode, (v) => { S.backMode = v; }), R.backHint, R.backRow),
         R.audWarn);
@@ -844,6 +838,7 @@
       }
       function setMode(id) {
         if (!subsMode) return;
+        if (id === 'subs' && S.file) subsMode._offer(S.file);
         buildMode.hidden = id !== 'build'; subsMode.hidden = id !== 'subs';
         tabs.querySelectorAll('.seg-b').forEach((b) => { const on = b.dataset.mode === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
         [buildMode, subsMode].forEach((el) => { if (!el.hidden) { el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in'); } });
@@ -895,11 +890,11 @@
       async function applySubs(file, lines) {
         const isVideo = file && (/^video\//.test(file.type) || /\.(mp4|m4v|webm|ogv)$/i.test(file.name));
         if (!S.file && isVideo) await loadVideo(file);
-        if (!S.file || !S.dur) return t('Zum Übernehmen zuerst im Reiter „Dub-Pack bauen“ ein Video laden.');
+        if (!S.file || !S.dur) return { ok: false, text: t('Zum Übernehmen zuerst im Reiter „Dub-Pack bauen“ ein Video laden.') };
         S.lines = lines.filter((l) => l.start < S.dur - 0.1).map((l) => newLine(Math.round(l.start * 100) / 100, Math.round(Math.min(S.dur, l.end) * 100) / 100, l.text, S.chars[0]));
         renderLines(); R.status2.textContent = t('{n} Zeilen importiert.', { n: S.lines.length });
         setMode('build'); window.scrollTo(0, 0);
-        return t('{n} Zeilen in den Ersteller übernommen.', { n: S.lines.length });
+        return { ok: true, text: t('{n} Zeilen in den Ersteller übernommen.', { n: S.lines.length }) };
       }
 
       function cleanup() {
@@ -1010,16 +1005,19 @@
       }
       /* ---------- Stimmen und Hintergrund auf dem Gerät trennen (js/separate.js) ---------- */
       function renderSplit() {
-        const ok = VD.Separate.ok();
+        const ok = VD.Separate.ok(), done = splitDone();
         R.split.hidden = !ok; R.split.disabled = !S.split && !S.buf;
-        R.split.textContent = S.split ? t('Abbrechen') : S.splitAsk ? t('Trotzdem trennen') : t('Stimmen und Hintergrund trennen'); R.split.classList.toggle('primary', !S.split);
+        R.split.textContent = S.split ? t('Abbrechen') : done ? t('✓ Fertig') : S.splitAsk ? t('Trotzdem trennen') : t('Stimmen und Hintergrund trennen');
+        R.split.classList.toggle('primary', !S.split && !done); R.split.classList.toggle('pk-on', done); R.split.setAttribute('aria-disabled', String(done));
         if (!S.split) R.splitMeter.hidden = true;
         R.splitHint.textContent = ok ? t('Das Spiel trennt den Ton deines Videos selbst, direkt auf deinem Gerät. Bei diesem Video dauert das ungefähr {m} Min.', { m: splitMin() })
           : t('Automatisch trennen geht nur am Computer. Lade hier stattdessen die zwei getrennten Dateien.');
       }
+      /* Sind gerade beide getrennten Spuren eingesetzt? Dann ist der Knopf grün und tut nichts. */
+      function splitDone() { return !S.split && [S.voiceBuf, S.backBuf].every((b) => b && b.fromVideo); }
       function splitMin() { return Math.max(1, Math.round(VD.Separate.guess(S.dur) / 60)); }
       async function onSplit() {
-        const buf = S.buf, max = window.VD_CONFIG.game.longSec; if (S.split || S.busy || !buf) return;
+        const buf = S.buf, max = window.VD_CONFIG.game.longSec; if (S.split || S.busy || !buf || splitDone()) return;
         // Lange Videos: erst warnen, der zweite Klick trennt
         if (S.dur > max && !S.splitAsk) {
           S.splitAsk = true; renderSplit();
@@ -1036,7 +1034,7 @@
           if (tracks && S.buf === buf) {
             [S.voiceBuf, S.backBuf] = tracks.map((b) => Object.assign(b, { fromVideo: true })); S.voiceMode = S.backMode = 'file';
             R.voiceBtn.textContent = R.backBtn.textContent = t('Aus dem Video getrennt'); segs.forEach((draw) => draw()); renderAudioHints();
-            R.splitStatus.textContent = t('Fertig. Stimmen und Hintergrund sind unten eingesetzt.');
+            R.splitStatus.textContent = '';
           } else R.splitStatus.textContent = S.buf !== buf ? '' : t('Abgebrochen.');
         } catch (e) { console.warn('Trennen', e); R.splitStatus.textContent = ''; warn(R.splitWarn, t('Das Trennen hat nicht geklappt: {e}', { e: e.message || e })); }
         S.split = null; R.build.disabled = !S.buf; renderSplit();
@@ -1070,7 +1068,7 @@
           const buf = await loadTrack(file, (p) => { btn.textContent = p + ' %'; });
           if (which === 'voice') { S.voiceBuf = buf; R.voiceBtn.textContent = file.name; } else { S.backBuf = buf; R.backBtn.textContent = file.name; }
         } catch (e) { console.warn('Tondatei', e); btn.textContent = was; warn(R.audWarn, t('Datei kann nicht gelesen werden: {n}', { n: file.name })); }
-        btn.disabled = false; R.voiceFile.value = R.backFile.value = '';
+        btn.disabled = false; R.voiceFile.value = R.backFile.value = ''; renderSplit();
       }
 
       /* ---------- Pack bauen ---------- */

@@ -31,7 +31,7 @@ To remove it: delete `js/maker.js`, and in `index.html` delete the `js/maker.js`
 
 ### Create subtitles (Whisper)
 
-The creator has a **Create subtitles** tab at the top. It recognizes the speech in a video or audio file with OpenAI's Whisper model and outputs `.srt` or `.vtt`. Recognition runs in the browser (Transformers.js with ONNX Runtime, `vendor/transformers`, `js/whisper-worker.js`); your file is not uploaded. Only the language model is downloaded from Hugging Face the first time (about 45, 81 or 255 MB depending on accuracy) and is then cached by the browser. The available models are listed in `js/config.js` under `whisper`.
+The creator has a **Create subtitles** tab at the top; the video loaded under "Build dub pack" is already selected there. It recognizes the speech in a video or audio file with OpenAI's Whisper model and outputs `.srt` or `.vtt`. Recognition runs in the browser (Transformers.js with ONNX Runtime, `vendor/transformers`, `js/whisper-worker.js`); your file is not uploaded. Only the language model is downloaded from Hugging Face the first time (about 45, 81 or 255 MB depending on accuracy) and is then cached by the browser. The available models are listed in `js/config.js` under `whisper`.
 
 A line editor lets you play each line, adjust start and end, edit the text, add or delete lines, sort by time, export `.srt`/`.vtt`, or send the lines straight to the pack builder. Cancel stops recognition immediately; lines that were already recognized are kept.
 

@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-29 (4)
+
+### Changed
+- Dub pack creator: after separating the voices the button turns green and says "Done", so it is not pressed again by accident.
+- Dub pack creator: the video chosen for the pack is already selected when creating subtitles.
+
 ## 2026-12-29 (3)
 
 ### Changed
