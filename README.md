@@ -126,7 +126,7 @@ Vibing Together can be installed on phones and PCs and the page itself starts of
 
 - **Chrome/Edge/Android:** an "App installieren" button appears on the home page. **iPhone/iPad (Safari):** Share → Add to Home Screen (a hint is shown). The button/hint is hidden when already installed.
 - **Caching:** app files are precached; big files (`vendor/ogv`, `vendor/transformers`, `vendor/aac`, `vendor/bergamot`, `vendor/scnet`, `vendor/rnnoise/rnnoise.wasm`, `audio/music/`) are cached on first use. Other origins (PeerJS server, STUN/TURN, translation, Hugging Face) are never cached.
-- **Updates:** a new version shows a large notice over the start page ("Jetzt aktualisieren" / "Später"); on all other screens, and after "Später", only a small "Neue Version verfügbar – Neu laden" at the bottom. It never reloads by itself.
+- **Updates:** a new version shows a large notice over the start page ("Jetzt aktualisieren" / "Später"); on all other screens, and after "Später" (the color shrinks into it), only a small "Neue Version verfügbar – Neu laden" at the bottom. It never reloads by itself.
 - **IMPORTANT:** raise `VERSION` at the top of `sw.js` on **every** file change, and add new files to `APP_FILES`. Otherwise users keep the old files.
 - **Storage:** Chrome/Edge installed apps share localStorage/IndexedDB with the browser profile. On iPhone the home-screen app has its own storage (packs and settings are not shared with Safari).
 - The service worker only registers on https or localhost.
@@ -196,6 +196,7 @@ Pure HTML/CSS/JavaScript with no build step: change files, reload the page. All 
 | `js/maker.js`, `js/subtitles.js`, `js/whisper-worker.js` | Dub pack creator, subtitle creator and the Whisper web worker |
 | `js/separate.js`, `js/separate-worker.js` | Separates voices and background for the creator (SCNet) and its web worker |
 | `js/translate.js` | Subtitle translation on the device (Bergamot), language detection |
+| `js/updatefx.js` | Effect after "Später" in the large update notice: the color shrinks into the small one |
 | `js/ui.js`, `js/util.js`, `js/main.js` | Shared UI parts (theme button, avatars), helpers and the animated background, start page and joining |
 | `js/i18n.js`, `js/lang/` | Languages and the language menu (see above) |
 | `css/style.css` | The entire look; colors and spacing as variables at the top of the file. Dark is the default, the light color set is under `html[data-theme="light"]`. |

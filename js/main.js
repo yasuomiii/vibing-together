@@ -274,7 +274,11 @@
     let later = false, big = null;
     syncUpdate = () => {
       if (later || big || $('#v-home').hidden || VD.$('.modal, dialog[open]')) return;   // offene Fenster (Tutorial, Einstellungen) nicht verdecken
-      const leave = () => { const el = big; el.classList.add('off'); setTimeout(() => el.close(), 280); };   // weich ausblenden
+      const leave = () => {
+        const el = big;
+        if (VD.updateSuck(el, bar)) { el.close(); return; }   // die Farbe zieht sich in den kleinen Hinweis zurück
+        el.classList.add('off'); setTimeout(() => el.close(), 280);   // sonst weich ausblenden
+      };
       big = VD.h('dialog', { class: 'upd-big', tabindex: '-1', 'aria-labelledby': 'upd-t', 'aria-describedby': 'upd-p' },
         VD.h('div', { class: 'upd-in' },
           VD.h('h2', { id: 'upd-t', text: VD.t('Neue Version verfügbar') }),
