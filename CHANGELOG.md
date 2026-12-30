@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-30
+
+### Changed
+- Lobby: a round "i" button next to "Dub packs" explains what dub packs are.
+- Start page: the "Find dub packs" link is gone. The only way to GameBanana is now "Download dub packs" in the lobby. The tutorial shows this, too.
+
 ## 2026-12-29 (14)
 
 ### Changed

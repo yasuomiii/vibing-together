@@ -106,13 +106,13 @@
       box.querySelector('.btn.primary').focus({ preventScroll: true });
     },
 
-    /* Was sind Dub-Packs? Erklärung mit Weiterleitung zur Pack-Seite (Startseite und Lobby). opts.skip: Knopf "Nicht mehr anzeigen" */
-    openPackInfo(from, opts) {
+    /* Was sind Dub-Packs? Für das i neben „Dub-Packs“ nur die Erklärung; mit link auch die Weiterleitung zur Pack-Seite und "Nicht mehr anzeigen" */
+    openPackInfo(from, link) {
       if (document.querySelector('.modal.pack-modal:not(.mo-ghost)')) return;
       const t = VD.t, url = String((window.VD_CONFIG || {}).packSiteUrl || '');
-      const ok = /^https:\/\//.test(url);
+      const ok = !!link && /^https:\/\//.test(url);
       const go = () => { if (ok) window.open(url, '_blank', 'noopener,noreferrer'); };
-      if (opts && opts.skip && ok) { let sk = false; try { sk = localStorage.getItem('vt-skipPackInfo') === '1'; } catch { /* ignore */ } if (sk) { go(); return; } }   // "Nicht mehr anzeigen" gewählt: gleich zur Pack-Seite
+      if (ok) { let sk = false; try { sk = localStorage.getItem('vt-skipPackInfo') === '1'; } catch { /* ignore */ } if (sk) { go(); return; } }   // "Nicht mehr anzeigen" gewählt: gleich zur Pack-Seite
       const close = () => { box.remove(); document.removeEventListener('keydown', onKey); if (from && from.isConnected) from.focus(); };
       const onKey = (e) => { if (e.key === 'Escape') close(); };
       const box = h('div', { class: 'modal pack-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pk-t', onclick: (e) => { if (e.target === box) close(); } },
@@ -124,7 +124,7 @@
           h('div', { class: 'modal-btns' },
             ok ? h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); go(); } }, t('Weiter zu GameBanana')) : null,
             h('button', { class: ok ? 'btn' : 'btn primary', type: 'button', onclick: close }, t('Schließen'))),
-          opts && opts.skip && ok ? h('button', { class: 'btn link', type: 'button', onclick: () => { try { localStorage.setItem('vt-skipPackInfo', '1'); } catch { /* ignore */ } close(); go(); } }, t('Nicht mehr anzeigen')) : null));
+          ok ? h('button', { class: 'btn link', type: 'button', onclick: () => { try { localStorage.setItem('vt-skipPackInfo', '1'); } catch { /* ignore */ } close(); go(); } }, t('Nicht mehr anzeigen')) : null));
       document.addEventListener('keydown', onKey);
       document.body.append(box);
       box.querySelector('.btn').focus({ preventScroll: true });

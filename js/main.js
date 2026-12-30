@@ -25,7 +25,6 @@
 
   VD.applyI18n();
   document.querySelectorAll('.lang-slot').forEach((e) => e.append(VD.ui.themeBtn(), VD.ui.settingsBtn(), VD.langPicker()));
-  { const pl = $('#pack-link'); if (pl) pl.addEventListener('click', () => VD.ui.openPackInfo(pl, { skip: true })); }   // erst erklären, was Dub-Packs sind; die Adresse kommt nur aus der Konfiguration
   document.querySelectorAll('.priv-slot').forEach((e) => e.append(VD.ui.privacyLink()));
   // Oben links auf der Startseite: Fragezeichen und Tutorial. Skript, Bilder und Musik des Tutorials werden erst beim Antippen geladen (nie vorher)
   const hs = document.querySelector('.home > .lang-slot');

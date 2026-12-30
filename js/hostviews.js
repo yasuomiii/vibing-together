@@ -234,7 +234,7 @@
     },
 
     /* Dub-Packs herunterladen: erst erklären, wohin es geht (lässt sich mit "Nicht mehr anzeigen" abschalten) */
-    openPackSite() { VD.ui.openPackInfo(null, { skip: true }); },
+    openPackSite() { VD.ui.openPackInfo(null, true); },
 
     /* Schalter "Wunschrolle" (gleiche Optik wie der Geräusch-Filter) */
     wishSwitch() {
@@ -301,7 +301,8 @@
       const file = h('input', { type: 'file', multiple: true, accept: '.zip,.ini,.txt,.ogg,.ogv,.png,.jpg,.jpeg,.mp4,.webm,audio/*,video/*,image/*', hidden: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });
       const folder = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: true, onchange: (e) => { this.importFiles(Array.from(e.target.files)); e.target.value = ''; } });
       const packs = h('section', { class: 'panel packs' },
-        h('h2', { text: VD.t('Dub-Packs') }),
+        h('div', { class: 'packs-h' }, h('h2', { text: VD.t('Dub-Packs') }),
+          h('button', { class: 'icon-btn info-btn', type: 'button', title: VD.t('Was sind Dub-Packs?'), 'aria-label': VD.t('Was sind Dub-Packs?'), onclick: (e) => VD.ui.openPackInfo(e.currentTarget) }, 'i')),
         // Oben neue laden, darunter die geladenen Packs
         h('div', { class: 'drop', tabindex: 0, role: 'button', onclick: () => file.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } },
           h('strong', { text: VD.t('Dub-Pack (ZIP oder Ordner) hierher ziehen') }), h('span', { class: 'muted', text: VD.t('oder klicken zum Auswählen. Gesicherte Spielstände gehen auch.') })),

@@ -978,6 +978,8 @@ html[data-theme="light"] .mk-launch::before { background: linear-gradient(var(--
 
 .mk-panel h2 { display: flex; align-items: center; gap: .6rem; }
 .mk-badge { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .3rem; border-radius: 999px; background: var(--accent-btn); color: var(--on-accent); font-size: .95rem; box-shadow: 0 2px 0 var(--accent-deep); }
+.packs-h { display: flex; align-items: center; gap: .6rem; }
+.icon-btn.info-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; font-family: var(--font-d); font-weight: 700; font-size: 1.05rem; font-style: italic; border-radius: 50%; }
 .mk-info { font-family: var(--font-d); font-weight: 700; font-size: 1.1rem; font-style: italic; border-radius: 999px; min-width: 2.4rem; }
 .mk-info-card { max-height: 90dvh; overflow-y: auto; }
 
@@ -1292,21 +1294,16 @@ html[data-theme="light"] .upd-big { --tx: #f4f1ff; --tx-2: #d9d2ff; --teal: #4fd
 .h-stage, .pc-root, .pc-body { overflow-anchor: none; }
 @media (prefers-reduced-motion: reduce) { .dp-btns .btn:not(.dp-rec):not(.primary):hover, .dp-btns .btn:not(.dp-rec):not(.primary):active { transform: none; } }
 
-/* ===== Startseite: Hinweis auf Packs, besser lesbare Fußzeile, ruhigerer Pack-Ersteller-Knopf ===== */
-.pack-a { color: var(--accent-2); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.pack-a:hover { color: var(--tx); }
+/* ===== Startseite: besser lesbare Fußzeile, ruhigerer Pack-Ersteller-Knopf ===== */
 .home-foot { color: var(--tx-2); }
 .priv-link { color: var(--tx-2); }
 .priv-slot { margin-top: -.7rem; }
 html:root .home .lang-slot .btn.mk-launch, html:root .home .lang-slot .btn.mk-launch:hover { background-color: color-mix(in srgb, var(--accent) 12%, var(--surface-3)); border-color: color-mix(in srgb, var(--accent) 55%, var(--line-soft)); }
 
-/* Startseite aufgeräumt: Pack-Link neben dem Knopf, Datenschutz in der Fußzeile */
-.host-actions { display: flex; align-items: center; gap: .5rem 1.1rem; flex-wrap: wrap; }
+/* Startseite aufgeräumt: Datenschutz in der Fußzeile */
 .home-foot .priv-slot { display: inline; margin: 0; }
 .home-foot .priv-slot::before { content: '\00b7'; margin: 0 .35rem; opacity: .6; }
 .home-foot .priv-link { margin: 0; padding: .15rem .3rem; font-size: inherit; }
-button.pack-a { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 800; cursor: pointer; }
-button.pack-a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
 
 /* ===== Lange Szene (Film): Bedienleiste unter dem Ergebnis, gespeicherte Stände ===== */
 .long-ctl { width: min(60rem, 100%); }
