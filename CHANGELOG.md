@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-30 (4)
+
+- **"Später" in the large update notice:** the color shrinks into the small notice faster (0.75 instead of 1.1 seconds), and the small notice then lights up three times instead of once, in a stronger purple in the light theme. Service worker version 78.
+
 ## 2026-12-30 (3)
 
 - **"Später" in the large update notice** now lets the color and the text shrink down into the small notice at the bottom, as one soft blob of color. Devices set to reduced motion or without WebGL 2 keep the short fade. Service worker version 77.

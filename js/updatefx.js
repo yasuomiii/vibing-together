@@ -3,7 +3,7 @@
    VD.updateSuck(big, bar) gibt true zurück, wenn der Effekt läuft (big kann dann sofort weg), sonst false. */
 (function () {
   const VD = (window.VD = window.VD || {});
-  const MS = 1100;   // so lange zieht sich die Farbe zurück; der kleine Hinweis schwingt danach noch kurz aus
+  const MS = 750;   // so lange zieht sich die Farbe zurück; der kleine Hinweis schwingt danach noch kurz aus
 
   const VERT = `#version 300 es
 void main() { vec2 v = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(v * 2. - 1., 0., 1.); }`;
@@ -90,11 +90,12 @@ void main() {
     return { gl, at: (n) => gl.getUniformLocation(prog, n) };
   }
 
-  /* Der kleine Hinweis erscheint, wird beim Schlucken etwas größer und leuchtet am Ende einmal auf */
+  /* Der kleine Hinweis erscheint, wird beim Schlucken etwas größer und leuchtet danach dreimal auf */
   function swallow(bar) {
     const at = (offset, scale, more) => Object.assign({ offset, transform: `translateX(-50%) scale(${scale})`, easing: 'ease-in-out' }, more);
     bar.animate([at(0, 0.8, { opacity: 0, easing: 'ease-out' }), at(0.19, 1, { opacity: 1 }), at(0.3, 1), at(0.52, 1.07), at(0.75, 1), at(0.82, 1.035), at(0.91, 0.99), at(1, 1, { opacity: 1 })], { duration: MS * 1.18 });
-    bar.animate([{ outline: '3px solid rgba(200, 186, 255, .8)', outlineOffset: '0px' }, { outline: '3px solid rgba(200, 186, 255, 0)', outlineOffset: '14px' }], { delay: MS * 0.86, duration: MS * 0.69 });
+    const ring = VD.theme.get() === 'light' ? '97, 64, 220' : '200, 186, 255';
+    bar.animate([{ outline: `3px solid rgba(${ring}, .8)`, outlineOffset: '0px' }, { outline: `3px solid rgba(${ring}, 0)`, outlineOffset: '14px' }], { delay: MS * 0.86, duration: 760, iterations: 3 });
   }
 
   VD.updateSuck = (big, bar) => {
