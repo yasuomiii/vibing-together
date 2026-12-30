@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-30 (2)
+
+### Fixed
+- Pack maker: the back-to-top arrow is at the bottom of the screen again (it had moved to the middle), and the large empty space at the end of the page is gone.
+- The small "New version available" notice uses the full width on phones instead of wrapping into four lines.
+
 ## 2026-12-30
 
 ### Changed
