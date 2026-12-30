@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-30 (6)
+
+- **Small update notice:** after "Später" it lights up only once again. Service worker version 80.
+
 ## 2026-12-30 (5)
 
 - **Small update notice:** after "Später" it now lights up twice in quick succession instead of three times slowly. Service worker version 79.

@@ -90,12 +90,12 @@ void main() {
     return { gl, at: (n) => gl.getUniformLocation(prog, n) };
   }
 
-  /* Der kleine Hinweis erscheint, wird beim Schlucken etwas größer und leuchtet danach zweimal kurz auf */
+  /* Der kleine Hinweis erscheint, wird beim Schlucken etwas größer und leuchtet am Ende einmal auf */
   function swallow(bar) {
     const at = (offset, scale, more) => Object.assign({ offset, transform: `translateX(-50%) scale(${scale})`, easing: 'ease-in-out' }, more);
     bar.animate([at(0, 0.8, { opacity: 0, easing: 'ease-out' }), at(0.19, 1, { opacity: 1 }), at(0.3, 1), at(0.52, 1.07), at(0.75, 1), at(0.82, 1.035), at(0.91, 0.99), at(1, 1, { opacity: 1 })], { duration: MS * 1.18 });
     const ring = VD.theme.get() === 'light' ? '97, 64, 220' : '200, 186, 255';
-    bar.animate([{ outline: `3px solid rgba(${ring}, .8)`, outlineOffset: '0px' }, { outline: `3px solid rgba(${ring}, 0)`, outlineOffset: '14px' }], { delay: MS * 0.86, duration: 400, iterations: 2 });
+    bar.animate([{ outline: `3px solid rgba(${ring}, .8)`, outlineOffset: '0px' }, { outline: `3px solid rgba(${ring}, 0)`, outlineOffset: '14px' }], { delay: MS * 0.86, duration: MS * 0.69 });
   }
 
   VD.updateSuck = (big, bar) => {
