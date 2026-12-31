@@ -14,6 +14,17 @@
   const FX_ORDER = Object.keys(FXL), PITCH_MAX = 12;   // Regler: Halbtöne nach oben und unten
   const rate = (sr, d) => (Number.isInteger(sr) && sr >= 8000 && sr <= 96000 ? sr : d);   // Abtastrate vom Host prüfen
 
+  /* Eine Kurve (Werte 0 bis 1) als gespiegelte Wellenform zeichnen */
+  function waveArea(g, arr, cw, ch, fill, stroke) {
+    if (!arr || !arr.length) return;
+    const n = arr.length, mid = ch / 2;
+    g.beginPath(); g.moveTo(0, mid);
+    for (let i = 0; i < n; i++) g.lineTo(((i + 0.5) / n) * cw, mid - Math.max(1, arr[i] * (mid - 3)));
+    g.lineTo(cw, mid);
+    for (let i = n - 1; i >= 0; i--) g.lineTo(((i + 0.5) / n) * cw, mid + Math.max(1, arr[i] * (mid - 3)));
+    g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 1; g.stroke();
+  }
+
   VD.Controller = class {
     constructor(root, opt) {
       this.root = root; this.mic = opt.mic; this.profile = opt.profile; this.local = !!opt.local;
@@ -124,7 +135,7 @@
         case 'assets_end': this.onAssetsEnd(m); break;
         case 'pre': this.onPre(m); break;
         case 'pv_start': case 'pv_end': case 'pv_play': case 'pv_pause': case 'pv_close': this.pvc.msg(m); break;
-        case 'got': { const t = this.takes.get(m.i); if (t && t.v === m.v) { t.ack = true; this.trim(); } break; }
+        case 'got': { const t = this.takes.get(m.i); if (t && t.v === m.v) { t.ack = true; this.trim(); this.sentSync(); } break; }
         case 'needfail': { const l = this.lines.find((x) => x.i === m.i); if (l) { l.failed = true; this.lineReady(l); } break; }
         case 'trr': { const l = this.lines.find((x) => x.i === m.i); if (l && typeof m.s === 'string' && m.l === VD.lang) this.gotTr(l.caption, m.s.slice(0, 400)); break; }
         case 'trw': if (this.scene) { this._trSeen = Date.now(); this.setTrWait(Number(m.p)); } break;
@@ -353,7 +364,7 @@
         pack,
         this.canRecord ? roles : null,
         readyBtn,
-        h('div', { class: 'sub' }, h('span', { class: 'sub-h', text: VD.t('Im Raum') }), list),
+        h('div', { class: 'sub' }, h('div', { class: 'room-row' }, h('span', { class: 'sub-h', text: VD.t('Im Raum') }), this.room ? h('b', { class: 'rc-code', 'aria-label': VD.t('Raum-Code {c}', { c: this.room.split('').join(' ') }), text: this.room }) : null, this.room ? VD.ui.inviteBtn(this.room) : null), list),
         this.local ? null : h('button', { class: 'btn link home-btn', onclick: () => { this.send({ t: 'leave' }); this.onLeave(); } }, VD.t('Zur Startseite'))
       );
       this._meterEl = meter;
@@ -394,7 +405,7 @@
         const who = this.players.filter((p) => (p.wishes || []).includes(c.n)), on = mine.includes(c.n);
         return h('button', { class: 'role' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), onclick: () => pick(on ? mine.filter((x) => x !== c.n) : mine.concat(c.n)) }, h('b', { text: c.n }), h('small', { text: VD.lines(c.k) }),
         who.length ? h('span', { class: 'role-who' }, ...who.map((p) => VD.ui.avatar(p, 'xs'))) : null);
-      }).concat(h('button', { class: 'role' + (!mine.length ? ' on' : ''), type: 'button', 'aria-pressed': String(!mine.length), onclick: () => pick([]) }, h('b', { text: VD.t('Überrasch mich') })))));
+      }).concat(h('button', { class: 'role' + (!mine.length ? ' on' : ''), type: 'button', 'aria-pressed': String(!mine.length), onclick: () => pick([]) }, h('b', { text: VD.t('Überrasch mich') })), VD.ui.wishSum(chars, mine, this.players) || [])));
     }
     /* Pegelbalken in der Lobby. Das Mikro liefert nur etwa alle 20 ms einen neuen Wert und der Balken gleitet per CSS,
        deshalb reichen 30 Schritte pro Sekunde über einen Zeitgeber (kein Dauerlauf mit jedem Bild). */
@@ -417,6 +428,7 @@
     onPhase(m) {
       const was = this.phase;
       this.phase = m.phase;
+      document.body.classList.toggle('in-round', m.phase !== 'lobby');
       if (m.phase !== 'lobby') this.pvc.close();   // Runde beginnt: die Vorschau endet
       if ((was === 'lobby') !== (m.phase === 'lobby')) this.renderTop();
       if (m.phase !== 'lobby') clearTimeout(this._mtimer);
@@ -483,7 +495,7 @@
       const bTake = mk('', VD.t('Mein Take'), () => this.doTake());
       const bNext = mk('primary', idx === total - 1 ? VD.t('Fertig ▶') : VD.t('Weiter ▶'), () => this.go(1));
       bTake.disabled = !take || !take.data; bNext.disabled = !take; bOrig.disabled = this.lazy && !line.orig;
-      this.ui = { still, video, sub, bar, live, pos, status, bBack, bOrig, bRec, bTake, bNext, line, screen: null, count: null, fxp: null };
+      this.ui = { still, video, sub, bar, live, pos, status, bBack, bOrig, bRec, bTake, bNext, line, screen: null, count: null, fxp: null, part: null, last: null, range: (take && take.range) || null };
       this.wv = { orig: (line.pk || []).map((v) => v / 100), mine: take && take.data ? this.peaksOf(take.data, line) : [], run: false };
       requestAnimationFrame(() => this.waveRender());
       const screen = h('div', { class: 'dp-screen' }, still, video, sub, h('div', { class: 'dp-bar' }, bar));
@@ -501,7 +513,7 @@
         h('p', { class: 'dp-who' }, h('b', { style: { '--c': this.profile.color }, text: line.char.toUpperCase() }), ' · ' + VD.t('Du bist dran')),
         h('p', { class: 'dp-cap', text: line.caption || '' }),
         trEl,
-        h('div', { class: 'dp-livewrap' }, live, pos), status,
+        h('div', { class: 'dp-livewrap', title: VD.t('Tippen: ab hier abspielen'), onclick: (e) => this.seekTo(e, live) }, live, pos), status,
         h('div', { class: 'dp-btns' }, bBack, bOrig, bRec, bTake, bNext),
         (this.ui.fxp = this.fxPill()));
       const wasPlay = this.viewKey === 'play', prevIdx = this._shownIdx;
@@ -526,6 +538,7 @@
       this.recRing(u, kind === 'rec');
       const t = this.takes.get(u.line.i);
       if (u.fxp) u.fxp.disabled = kind != null || !!this._fxWork;
+      if (u.part) u.part.sync();
       u.bBack.disabled = kind != null || this.cur === 0;
       u.bNext.disabled = kind != null || !t;
       u.bOrig.disabled = kind === 'rec' || kind === 'take' || kind === 'cd' || (this.lazy && !u.line.orig);
@@ -551,21 +564,29 @@
       if (window.ResizeObserver) { u.ringObs = new ResizeObserver(place); u.ringObs.observe(b); u.ringObs.observe(box); }
     }
 
-    /* Szene abspielen: Video (falls möglich) ab dem Anfang der Zeile, dazu optional Ton */
+    /* Tipp auf die Wellenform: ab dieser Stelle abspielen, und zwar das, was gerade läuft oder zuletzt lief (sonst den eigenen Take, falls es einen gibt) */
+    seekTo(e, live) {
+      const u = this.ui; if (!u || u.live !== live || this.stopping || this._fxWork || (this.busy && this.busy !== 'orig' && this.busy !== 'take')) return;
+      const r = live.getBoundingClientRect(), t = this.takes.get(u.line.i), take = !!(t && t.data), orig = !this.lazy || !!u.line.orig;
+      const from = VD.clamp((e.clientX - r.left) / r.width, 0, 1) * (u.line.s1 - u.line.s0), last = this.busy || u.last || 'take';
+      if (take && (last === 'take' || !orig)) this.doTake(from); else if (orig) this.doOriginal(from);
+    }
+
+    /* Szene abspielen: Video (falls möglich) ab dem Anfang der Zeile oder opt.from Sekunden später, dazu optional Ton */
     async playSeg(line, opt) {
       const u = this.ui;
-      const dur = line.s1 - line.s0;
+      const dur = line.s1 - line.s0, from = Math.min(opt.from || 0, Math.max(0, dur - 0.2)), start = line.s0 + from;
       if (opt.audio) VD.audio.ensure();   // hat das Handy den Ton angehalten, läuft er mit diesem Tippen wieder an
       const token = (this.playToken = (this.playToken || 0) + 1);
       u.sub.classList.toggle('on', !!opt.subtitle);
       u.subLine = opt.subtitle ? line : null;
       if (opt.subtitle && VD.subsOn()) u.sub.textContent = line.caption;
       if (!u.subOff) u.subOff = VD.subsWatch((on) => { if (!u.sub.isConnected) { u.subOff(); u.subOff = null; return; } if (on && u.subLine && u.sub.classList.contains('on')) u.sub.textContent = u.subLine.caption; });
-      let vt0 = line.s0, sync;
+      let vt0 = start, sync;
       if (u.video) {
         const v = u.video;
         try {
-          sync = await VD.Video.syncPlay(v, line.s0, opt.audio ? (off, delay) => (this.audioHandle = VD.audio.play(opt.audio, { gain: opt.gain || 0.95, delay, offset: Math.min(off, opt.audio.duration - 0.01) })) : null);
+          sync = await VD.Video.syncPlay(v, start, opt.audio ? (off, delay) => (this.audioHandle = VD.audio.play(opt.audio, { gain: opt.gain || 0.95, delay, offset: Math.min(from + off, opt.audio.duration - 0.01) })) : null);
           if (token !== this.playToken) { sync.stop(); return null; }
           this.syncStop = sync.stop; vt0 = sync.vt0;
           // Video erst zeigen, wenn ein frisches Bild läuft; der Ablauf (und die Aufnahme) wartet nicht darauf
@@ -574,7 +595,7 @@
       }
       if (token !== this.playToken) return null;
       const t0 = performance.now();
-      if (opt.audio && !this.audioHandle) this.audioHandle = VD.audio.play(opt.audio, { gain: opt.gain || 0.95, delay: 0.005 });
+      if (opt.audio && !this.audioHandle) this.audioHandle = VD.audio.play(opt.audio, { gain: opt.gain || 0.95, delay: 0.005, offset: Math.min(from, opt.audio.duration - 0.01) });
       const lead = Math.max(0, vt0 - line.s0);
       const rest = Math.max(0.2, dur - lead);
       u.bar.style.transition = 'none'; u.bar.style.transform = `scaleX(${lead / dur})`;
@@ -607,13 +628,14 @@
       this.busy = null; this.stopping = false;
     }
 
-    async doOriginal() {
-      if (this.busy === 'orig') { this.stopPlayback(); this.setBusy(null); return; }
+    async doOriginal(from) {
+      if (this.busy === 'orig' && from == null) { this.stopPlayback(); this.setBusy(null); return; }
       this.stopPlayback();
       const line = this.ui.line;
-      this.setBusy('orig');
+      this.ui.last = 'orig'; this.setBusy('orig');
       this.ui.status.textContent = '';
-      await this.playSeg(line, { audio: line.orig, subtitle: true, onEnd: () => { this.stopPlayback(); this.setBusy(null); this.ui.status.textContent = ''; } });
+      const st = await this.playSeg(line, { from, audio: line.orig, subtitle: true, onEnd: () => { this.stopPlayback(); this.setBusy(null); this.ui.status.textContent = ''; } });
+      if (st) this.waveStart('orig', st, line);
     }
 
     async doRecord() {
@@ -654,14 +676,17 @@
     /* Baut das Take-Objekt. base ist die unverschobene Fassung (nach der Lautstärke, vor Auto-Sync); lead ist die Stille,
        die vorne dran hängt, weil das Video schon lief. Die Verschiebung passiert vor jedem Stimmeffekt. */
     makeTake(line, base, lead, gainDb, silent) {
-      let data = base, shift = 0;
+      let data = base, shift = 0, parts = 0;
       if (!silent && this.autoSyncOn()) {
-        try { const r = A.autoSync(base, SR, { lead, target: this.origStart(line) }); data = r.data; shift = r.shift; } catch (e) { console.warn('Auto-Sync', e); }
+        // Erst Satz für Satz; passt das nicht sicher zum Original, wird wie immer die ganze Aufnahme verschoben
+        const at = line.ts - line.s0, ref = Array.isArray(line.ph) ? line.ph.slice(0, 200).map(([a, b]) => ({ start: at + a, end: at + b })) : [];
+        try { const r = A.syncParts(base, SR, { lead, ref }) || A.autoSync(base, SR, { lead, target: this.origStart(line) }); data = r.data; shift = r.shift; parts = r.parts || 0; } catch (e) { console.warn('Auto-Sync', e); }
       }
-      return { data, base, lead, gainDb, silent, sent: false, sync: shift };
+      return { data, base, lead, gainDb, silent, sent: false, sync: shift, parts };
     }
 
     syncInfo(t) {
+      if (t && t.parts) return VD.t(t.parts === 1 ? 'Auto-Sync: 1 Stelle einzeln angepasst' : 'Auto-Sync: {n} Stellen einzeln angepasst', { n: t.parts });
       if (!t || !t.sync) return '';
       const ms = Math.round(Math.abs(t.sync) * 1000);
       return t.sync < 0 ? VD.t('Auto-Sync: {ms} ms früher gesetzt', { ms }) : VD.t('Auto-Sync: {ms} ms später gesetzt', { ms });
@@ -687,13 +712,14 @@
     fxKey() { const p = this.fxPitch(); return this.fxName() + (p ? '@' + p : ''); }
     /* Take-Objekt mit Effekt. base bleibt die effektfreie Fassung. Der Effekt braucht unter einer Sekunde, der Aufrufer
        zeigt solange „Verarbeite …“ bzw. den Lade-Kringel. */
-    async buildTake(line, base, lead, gainDb, silent, key) {
+    async buildTake(line, base, lead, gainDb, silent, key, range) {
       const t = this.makeTake(line, base, lead, gainDb, silent);
-      t.fx = 'none';
+      t.fx = 'none'; t.range = range;
       if (!silent && key !== 'none' && window.VDFX) {
         await VD.sleep(20);                       // erst malen lassen, dann rechnen
         const [name, pitch] = key.split('@');
-        try { t.data = window.VDFX.apply(name, t.data, SR, { targetDb: G.voiceTargetDb, pitch: Number(pitch) || 0 }); t.fx = key; } catch (e) { console.warn('Effekt', e); }
+        const opt = { targetDb: G.voiceTargetDb, pitch: Number(pitch) || 0 };
+        try { t.data = range ? window.VDFX.applyPart(name, t.data, SR, opt, range) : window.VDFX.apply(name, t.data, SR, opt); t.fx = key; } catch (e) { console.warn('Effekt', e); }
       }
       return t;
     }
@@ -706,22 +732,32 @@
     /* Effekt und Tonhöhe wählen (Knopf auf dem Aufnahme-Bildschirm): speichert die Wahl und rechnet das Take der Zeile neu */
     setFx(name, pitch) {
       VD.store.set('voicefx', name); VD.store.set('voicepitch', pitch);
-      this.fxPillSync();
+      this.stopTake(); this.fxPillSync();
       return this.applyFx();
     }
+    /* Nur ein Teil der Aufnahme bekommt den Effekt: [Anfang, Ende] in Sekunden, null = die ganze Aufnahme */
+    setRange(range) {
+      this.ui.range = range;
+      this.stopTake(); this.fxPillSync();
+      return this.applyFx();
+    }
+    stopTake() { if (this.busy === 'take') { this.stopPlayback(); this.setBusy(null); } }
     /* Ein vorhandenes Take der aktuellen Zeile wird aus der effektfreien Fassung (take.base) neu gerechnet: neues Objekt,
        sent: false -> geht neu zum Host, falls das alte schon dort war. */
     async applyFx() {
       const key = this.fxKey();
       const u = this.ui, line = u && u.line, old = line && this.takes.get(line.i);
-      if (this._fxWork || !old || old.silent || !old.base || old.fx === key || this.busy) return;
+      if (this._fxWork || !old || old.silent || !old.base || this.busy) return;
+      const range = u.range;
+      if (old.fx === key && (old.range === range || key === 'none')) { if (old.range !== range) { old.range = range; this.saveTake(line.i, old); } return; }
       this._fxWork = true;
       if (u.fxp) { u.fxp.disabled = true; u.fxp.classList.add('busy'); }
+      if (u.part) u.part.sync();
       u.bTake.classList.add('busy'); u.bNext.disabled = true;
       const prevStatus = u.status.textContent;
       u.status.textContent = VD.t('Verarbeite …');
       try {
-        const nt = await this.buildTake(line, old.base, old.lead, old.gainDb, old.silent, key);
+        const nt = await this.buildTake(line, old.base, old.lead, old.gainDb, old.silent, key, range);
         if (this.takes.get(line.i) === old) {
           this.takes.set(line.i, nt); this.saveTake(line.i, nt);
           this.uploadTake(line.i, nt);
@@ -733,9 +769,10 @@
       u.bTake.classList.remove('busy');
       if (u.fxp) { u.fxp.classList.remove('busy'); u.fxp.disabled = !!this.busy; }
       u.bNext.disabled = !!this.busy || !this.takes.get(line.i);
+      if (u.part) u.part.sync();
       const t = this.takes.get(line.i);
       u.status.textContent = t && !t.silent ? this.syncInfo(t) : prevStatus;
-      if (this.fxKey() !== key) return this.applyFx();   // inzwischen etwas anderes gewählt
+      if (this.fxKey() !== key || u.range !== range) return this.applyFx();   // inzwischen etwas anderes gewählt
     }
     /* Kleiner Knopf auf dem Aufnahme-Bildschirm (nur sichtbar, wenn Stimmeffekte in den Einstellungen an sind) */
     fxPill() {
@@ -747,7 +784,7 @@
     fxPillSync() {
       const b = this._fxPill; if (!b) return;
       b.hidden = !this.fxEnabled();
-      b.replaceChildren(h('span', { class: 'fx-pill-l', text: VD.t('Stimmeffekt') }), h('b', { text: this.fxLabel() }), h('i', { 'aria-hidden': 'true', text: '▾' }));
+      b.replaceChildren(h('span', { class: 'fx-pill-l', text: VD.t('Stimmeffekt') }), h('b', { text: this.fxLabel() + (this.ui && this.ui.range && this.fxKey() !== 'none' ? ' · ' + VD.t('Teil') : '') }), h('i', { 'aria-hidden': 'true', text: '▾' }));
       if (b.hidden) { const m = document.querySelector('.fx-menu'); if (m) m.remove(); }
     }
     fxLabel() {
@@ -765,8 +802,70 @@
         for (const c of chips.children) { c.classList.toggle('on', c === e.currentTarget); c.setAttribute('aria-checked', String(c === e.currentTarget)); }
         this.fx('tap'); this.setFx(n, Number(rng.value));
       } }, FXL[n]())));
-      VD.ui.popup(anchor, h('div', { class: 'lang-menu fx-menu fx-panel', role: 'dialog', 'aria-label': VD.t('Stimmeffekt') },
-        h('div', { class: 'fx-pitch' }, h('span', { text: VD.t('Tonhöhe') }), val), rng, h('div', { class: 'fx-pitch-l' }, h('span', { text: VD.t('Tiefer') }), reset, h('span', { text: VD.t('Höher') })), chips));
+      const u = this.ui, part = this.fxPart(u), menu = h('div', { class: 'lang-menu fx-menu fx-panel', role: 'dialog', 'aria-label': VD.t('Stimmeffekt') }, part.head, part.box,
+        h('div', { class: 'fx-pitch' }, h('span', { text: VD.t('Tonhöhe') }), val), rng, h('div', { class: 'fx-pitch-l' }, h('span', { text: VD.t('Tiefer') }), reset, h('span', { text: VD.t('Höher') })), chips);
+      part.onSize = () => menu._place();
+      u.part = part;
+      part.sync();                  // erst die Größe festlegen, dann platzieren, dann zeichnen
+      VD.ui.popup(anchor, menu);
+      part.sync();
+    }
+    /* Oberer Bereich im Fenster: „Nur ein Teil“ zeigt die eigene Aufnahme als Wellenform. Darüberziehen wählt die Stelle, die Kanten lassen
+       sich verschieben (auch mit den Pfeiltasten). Danach ist derselbe Knopf „Ganze Aufnahme“ und hebt die Auswahl auf. */
+    fxPart(u) {
+      const line = u.line, dur = line.s1 - line.s0, MIN = Math.min(0.2, dur / 2), take = () => this.takes.get(line.i);
+      let sel = u.range, drag = null;
+      const btn = h('button', { type: 'button', class: 'btn sm', onclick: () => {
+        this.fx('tap');
+        if (sel) { sel = null; this.setRange(null); } else { const s = A.speechSpan(take().base, SR) || { start: 0, end: dur }, q = (s.end - s.start) / 4; sel = [Math.max(0, s.start + q), Math.min(dur, s.end - q)]; if (sel[1] - sel[0] < MIN) sel = [0, dur]; this.setRange(sel); }
+        part.sync(); part.onSize();
+      } });
+      const listen = h('button', { type: 'button', class: 'btn sm', onclick: () => { if (this.busy === 'take') this.stopTake(); else this.doTake(Math.max(0, sel[0] - 0.4)); } });
+      const cv = h('canvas', { 'aria-hidden': 'true' }), mark = h('i', { class: 'fxw-sel', 'aria-hidden': 'true' });
+      const edge = (k, label) => h('button', { type: 'button', class: 'fxw-edge', role: 'slider', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': dur.toFixed(2), onkeydown: (e) => {
+        const d = { ArrowLeft: -0.05, ArrowRight: 0.05 }[e.key]; if (!d) return;
+        e.preventDefault(); move(k, sel[k] + d); this.setRange(sel);
+      } });
+      const edges = [edge(0, VD.t('Anfang des Teils')), edge(1, VD.t('Ende des Teils'))];
+      const wave = h('div', { class: 'fxw' }, cv, mark, ...edges);
+      const move = (k, t) => { sel = sel.slice(); sel[k] = k ? VD.clamp(t, sel[0] + MIN, dur) : VD.clamp(t, 0, sel[1] - MIN); place(); };
+      const place = () => {
+        mark.style.left = (sel[0] / dur) * 100 + '%'; mark.style.width = ((sel[1] - sel[0]) / dur) * 100 + '%';
+        edges.forEach((b, k) => { b.style.left = (sel[k] / dur) * 100 + '%'; b.setAttribute('aria-valuenow', sel[k].toFixed(2)); b.setAttribute('aria-valuetext', sel[k].toFixed(1) + ' s'); });
+      };
+      const at = (e) => { const r = wave.getBoundingClientRect(); return VD.clamp((e.clientX - r.left) / r.width, 0, 1) * dur; };
+      wave.addEventListener('pointerdown', (e) => {
+        if (e.button) return;
+        const k = edges.indexOf(e.target), t = at(e);
+        drag = { id: e.pointerId, k, t, from: sel, off: k < 0 ? 0 : sel[k] - t };
+        wave.setPointerCapture(e.pointerId);
+      });
+      wave.addEventListener('pointermove', (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        const t = at(e);
+        if (drag.k >= 0) move(drag.k, t + drag.off);
+        else if (Math.abs(t - drag.t) >= MIN) { sel = [Math.min(t, drag.t), Math.max(t, drag.t)]; place(); }   // ein bloßer Tipp ändert nichts
+      });
+      const drop = (e) => { if (!drag || drag.id !== e.pointerId) return; const was = drag.from; drag = null; if (sel !== was) this.setRange(sel); };
+      wave.addEventListener('pointerup', drop); wave.addEventListener('pointercancel', drop);
+      const box = h('div', { class: 'fx-part' }, h('p', { class: 'hint', text: VD.t('Ziehe über die Stelle, die den Effekt bekommen soll.') }), wave, listen);
+      const part = {
+        head: h('div', { class: 'fx-head' }, h('b', { text: VD.t('Stimmeffekt') }), btn), box, onSize: () => {},
+        /* Knöpfe und Wellenform an den Stand anpassen (Auswahl, Rechnen, Abspielen) */
+        sync: () => {
+          const t = take(), ok = !!(t && t.base && !t.silent);
+          box.hidden = !sel; btn.textContent = sel ? VD.t('Ganze Aufnahme') : VD.t('Nur ein Teil'); btn.disabled = !ok;
+          btn.title = ok ? '' : VD.t('Nimm zuerst etwas auf.');
+          listen.disabled = !!this._fxWork; listen.textContent = this.busy === 'take' ? VD.t('Stopp') : VD.t('▶ Anhören');
+          if (!sel || !cv.clientWidth) return;
+          place();
+          const dpr = window.devicePixelRatio || 1, cw = cv.clientWidth, ch = cv.clientHeight, wc = VD.waveColors(), g = cv.getContext('2d');
+          cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          g.fillStyle = wc.bg; g.fillRect(0, 0, cw, ch);
+          waveArea(g, this.wv.mine, cw, ch, wc.b, wc.bLine);
+        }
+      };
+      return part;
     }
 
     /* ---------- Countdown vor der Aufnahme: Einstellung auf der Startseite (pro Gerät, Standard: aus) ---------- */
@@ -841,9 +940,10 @@
         const n = A.normalize(res, SR, { targetDb: G.voiceTargetDb });
         const pad = Math.round((this.recShift || 0) * SR);
         if (pad > 0) { const d = new Float32Array(pad + n.data.length); d.set(n.data, pad); n.data = d; }
-        const take = await this.buildTake(line, n.data, this.recShift || 0, n.gainDb, n.silent, this.fxKey());
+        const take = await this.buildTake(line, n.data, this.recShift || 0, n.gainDb, n.silent, this.fxKey(), null);
+        u.range = null;                                 // neue Aufnahme: ein Teil muss neu gewählt werden
         if (this.sceneId !== scId) return;              // die Runde wurde inzwischen beendet
-        this.takes.set(line.i, take); this.saveTake(line.i, take);
+        u.last = 'take'; this.takes.set(line.i, take); this.saveTake(line.i, take);
         this.uploadTake(line.i, take);                  // sofort zum Host: So ist sie auch nach einem Absturz nicht verloren
         if (this.wv && this.ui === u) { this.wv.mine = this.peaksOf(take.data, line); this.waveRender(); }
       } catch (e) {
@@ -928,16 +1028,6 @@
       let redraw = false;
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; redraw = true; }
       const wc = VD.waveColors();
-      const mid = ch / 2;
-      const area = (g, arr, fill, stroke) => {
-        if (!arr || !arr.length) return;
-        const n = arr.length;
-        g.beginPath(); g.moveTo(0, mid);
-        for (let i = 0; i < n; i++) g.lineTo(((i + 0.5) / n) * cw, mid - Math.max(1, arr[i] * (mid - 3)));
-        g.lineTo(cw, mid);
-        for (let i = n - 1; i >= 0; i--) g.lineTo(((i + 0.5) / n) * cw, mid + Math.max(1, arr[i] * (mid - 3)));
-        g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 1; g.stroke();
-      };
       const live = !!w.run && w.mode === 'rec';   // eigene Kurve ändert sich gerade laufend
       const key = W + 'x' + H + (live ? 'L' : 'S') + VD.theme.get();
       if (w.cacheKey !== key || (!live && w.cacheMine !== w.mine)) {
@@ -945,15 +1035,15 @@
         off.width = W; off.height = H;
         const og = off.getContext('2d'); og.setTransform(dpr, 0, 0, dpr, 0, 0);
         og.fillStyle = wc.bg; og.fillRect(0, 0, cw, ch);
-        area(og, w.orig, wc.a, wc.aLine);
-        if (!live) area(og, w.mine, wc.b, wc.bLine);
+        waveArea(og, w.orig, cw, ch, wc.a, wc.aLine);
+        if (!live) waveArea(og, w.mine, cw, ch, wc.b, wc.bLine);
         w.cacheKey = key; w.cacheMine = w.mine; redraw = true;
       }
       if (!live && !redraw) return;   // nichts hat sich geändert
       const g = c.getContext('2d');
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(w.cache, 0, 0);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (live) area(g, w.mine, wc.b, wc.bLine);
+      if (live) waveArea(g, w.mine, cw, ch, wc.b, wc.bLine);
     }
 
     micLatencyMs() {
@@ -965,14 +1055,14 @@
       return DEFAULT_LAT_MS;
     }
 
-    async doTake() {
-      if (this.busy === 'take') { this.stopPlayback(); this.setBusy(null); return; }
+    async doTake(from) {
+      if (this.busy === 'take' && from == null) { this.stopPlayback(); this.setBusy(null); return; }
       const u = this.ui, line = u.line, t = this.takes.get(line.i);
       if (!t || !t.data) return;
       this.stopPlayback();
-      this.setBusy('take');
+      u.last = 'take'; this.setBusy('take');
       u.status.textContent = '';
-      const st = await this.playSeg(line, { audio: VD.audio.fromFloat(t.data, SR), subtitle: false, onEnd: () => { this.stopPlayback(); this.setBusy(null); } });
+      const st = await this.playSeg(line, { from, audio: VD.audio.fromFloat(t.data, SR), subtitle: false, onEnd: () => { this.stopPlayback(); this.setBusy(null); } });
       if (st) this.waveStart('take', st, line);
     }
 
@@ -1028,10 +1118,18 @@
     vSubmitted() {
       this._roster = h('div', { class: 'roster' });
       const edit = h('button', { class: 'btn ghost', onclick: () => { this.send({ t: 'undone' }); if (!this.lazy) this.cur = 0; this.showLine(); } }, VD.t('Nochmal bearbeiten'));
-      const el = h('section', { class: 'pc-view center' }, h('div', { class: 'check-pop' }, '✓'), h('h2', { text: VD.t('Abgegeben!') }),
+      const el = h('section', { class: 'pc-view center' }, this._sent = h('div', { class: 'sent', role: 'status' }),
         h('p', { class: 'lead', id: 'wait-n', text: VD.t('Warte auf die anderen …') }), this._roster, edit);
+      this._sent._all = null; this.sentSync();
       requestAnimationFrame(() => this.updateRoster());
       return el;
+    }
+    /* „Abgegeben!“ erscheint erst, wenn der Host jede Aufnahme bestätigt hat. Vorher darf man die Seite nicht schließen. */
+    sentSync() {
+      const box = this._sent, all = [...this.takes.values()].every((t) => t.ack); if (!box || box._all === all) return;
+      box._all = all;
+      box.replaceChildren(...(all ? [h('div', { class: 'check-pop' }, '✓'), h('h2', { text: VD.t('Abgegeben!') }), this.local ? '' : h('p', { class: 'hint', text: VD.t('Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.') })]
+        : [h('span', { class: 'spinner' }), h('h2', { text: VD.t('Wird gesendet …') }), h('p', { class: 'hint', text: VD.t('Lass die Seite noch offen.') })]));
     }
     /* Zuschauen: Fortschritt der anderen, wie nach dem Abgeben */
     vSpectate(m) {
@@ -1114,6 +1212,7 @@
 
     destroy() {
       this.destroyed = true;
+      document.body.classList.remove('in-round');
       if (this.langOff) { this.langOff(); this.langOff = null; }   // sonst zeichnet ein entfernter Mitspieler bei jedem Sprachwechsel weiter
       this.pvc.close();
       this.stopPremiere();

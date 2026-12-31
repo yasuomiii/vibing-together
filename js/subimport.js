@@ -3,7 +3,7 @@
    1. Die Zeilen des Packs werden in die Sprache der Datei übersetzt (js/translate.js).
    2. Aus ähnlichen Wörtern ergibt sich, wo im Film die Szene liegt (locate).
    3. Danach bekommt jede Zeile die Sätze, die nach Zeit und Wortlaut passen (assign).
-   Gespeichert wird im Pack: line.own = { de: 'Text' }. */
+   Gespeichert wird im Pack: line.own = { de: 'Text' }, dazu line.ownAuto, wenn die Zeile in der Datei fehlte und automatisch übersetzt ist. */
 (function () {
   const VD = (window.VD = window.VD || {});
   const h = VD.h;
@@ -207,24 +207,35 @@
     const list = h('div', { class: 'subi-list' });
     const check = h('details', { hidden: true }, h('summary', { class: 'field-l', text: t('Zeilen selbst prüfen (freiwillig)') }), list);
     const saveBtn = h('button', { class: 'btn primary', type: 'button', hidden: true, onclick: store }, t('Speichern'));
-    const drop = h('button', { class: 'btn', type: 'button', hidden: !pack.lines.some((l) => l.own), onclick: () => { pack.lines.forEach((l) => { delete l.own; }); finish(t('Es gilt wieder die automatische Übersetzung.')); } }, t('Import entfernen'));
+    const drop = h('button', { class: 'btn', type: 'button', hidden: !pack.lines.some((l) => l.own), onclick: () => { pack.lines.forEach((l) => { delete l.own; delete l.ownAuto; }); finish(t('Es gilt wieder die automatische Übersetzung.')); } }, t('Import entfernen'));
 
     const finish = async (msg) => { saveBtn.disabled = drop.disabled = true; await VD.Packs.update(pack); if (!gone) close(); VD.toast(msg); onSaved(); };
     const captions = pack.lines.map((l) => l.caption).filter(Boolean);
+    /* Automatische Übersetzung einer Zeile ('' = noch keine da). Ist der Text schon in der Sprache der Datei, bleibt er, wie er ist. */
+    const auto = (l) => (tr && tr.has(l.caption) ? tr.get(l.caption) || l.caption : (l.ownAuto && l.own && l.own[lang]) || '');
     async function store() {
       const texts = inputs.map((x) => x.value.trim());
       saveBtn.disabled = drop.disabled = true;
       // Leere Felder bekommen die automatische Übersetzung, damit nirgends der Originaltext dazwischen steht
       if (!tr && texts.includes('')) tr = await translate(captions, lang, () => gone, () => {});
       if (gone) return;
-      texts.forEach((x, i) => { if (!x) texts[i] = tr.get(pack.lines[i].caption) || ''; });
-      pack.lines.forEach((l, i) => { const own = Object.assign({}, l.own); if (texts[i]) own[lang] = texts[i]; else delete own[lang]; if (Object.keys(own).length) l.own = own; else delete l.own; });
+      pack.lines.forEach((l, i) => {
+        const text = texts[i] || auto(l);
+        delete l.own; delete l.ownAuto;
+        if (text) l.own = { [lang]: text };
+        if (text && !texts[i]) l.ownAuto = true;
+      });
       finish(t('Untertitel gespeichert.'));
     }
     /* Alle Zeilen zum Prüfen und Ändern; ein leeres Feld bekommt die automatische Übersetzung */
     function show(texts) {
-      inputs = pack.lines.map((l, i) => h('input', { class: 'inp', type: 'text', lang, value: texts[i], maxlength: 400, placeholder: (tr && tr.get(l.caption)) || t('automatische Übersetzung'), 'aria-label': l.caption }));
-      list.replaceChildren(...pack.lines.map((l, i) => h('div', { class: 'subi-row' }, h('small', {}, h('b', { text: l.char + ': ' }), l.caption), inputs[i])));
+      inputs = pack.lines.map((l, i) => h('input', { class: 'inp', type: 'text', lang, value: texts[i], maxlength: 400, placeholder: auto(l) || t('automatische Übersetzung'), 'aria-label': l.caption }));
+      list.replaceChildren(...pack.lines.map((l, i) => {
+        const row = h('div', { class: 'subi-row' }, h('small', {}, h('b', { text: l.char + ': ' }), l.caption), h('span', { class: 'subi-auto', text: t('automatisch übersetzt') }), inputs[i]);
+        const mark = () => row.classList.toggle('auto', !inputs[i].value.trim());
+        inputs[i].addEventListener('input', mark); mark();
+        return row;
+      }));
       check.hidden = saveBtn.hidden = false;
     }
     function find(at) {
@@ -261,12 +272,12 @@
     document.addEventListener('keydown', onKey);
     document.body.append(box);
     // Schon importiert: gleich zeigen, was gespeichert ist
-    const has = [VD.lang, ...T.LANGS].find((c) => pack.lines.some((l) => l.own && l.own[c]));
-    if (has) { lang = has; show(pack.lines.map((l) => (l.own && l.own[has]) || '')); say(t('Untertitel sind importiert ({lang}).', { lang: langName(has) }), 'ok'); }
+    const has = T.LANGS.find((c) => pack.lines.some((l) => l.own && l.own[c]));
+    if (has) { lang = has; show(pack.lines.map((l) => (!l.ownAuto && l.own && l.own[has]) || '')); say(t('Untertitel sind importiert ({lang}).', { lang: langName(has) }), 'ok'); }
     pick.focus({ preventScroll: true });
   }
 
-  /* Importierter Text einer Zeile in der eingestellten Sprache; er ersetzt Originaltext und Übersetzung. Sonst undefined */
-  VD.ownText = (l) => { const s = l.own && l.own[VD.lang]; return typeof s === 'string' && s ? s.slice(0, 400) : undefined; };
+  /* Importierter Text einer Zeile. Er ersetzt bei allen im Raum Originaltext und Übersetzung, egal welche Sprache sie eingestellt haben. Sonst undefined */
+  VD.ownText = (l) => { const s = l.own && Object.values(l.own)[0]; return typeof s === 'string' && s ? s.slice(0, 400) : undefined; };
   VD.SubImport = { readText, parse, match, open };
 })();

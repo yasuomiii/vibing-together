@@ -23,7 +23,7 @@
     async put(room, sceneId, i, t) {
       try {
         const rec = { k: room + '|' + sceneId + '|t' + i, room, sceneId, i, data: buf(t.data), base: t.base && t.base !== t.data ? buf(t.base) : null,
-          lead: t.lead || 0, gainDb: t.gainDb || 0, silent: !!t.silent, sync: t.sync || 0, fx: t.fx || 'none' };
+          lead: t.lead || 0, gainDb: t.gainDb || 0, silent: !!t.silent, sync: t.sync || 0, parts: t.parts || 0, fx: t.fx || 'none', range: t.range || null };
         await run('readwrite', (s) => s.put(rec));
       } catch { /* ignorieren */ }
     },
@@ -44,7 +44,7 @@
           if (!(r.data instanceof ArrayBuffer) || r.data.byteLength % 2 || !Number.isInteger(r.i) || r.i < 0) continue;
           const data = VD.i16ToF32(new Int16Array(r.data));
           const base = r.base instanceof ArrayBuffer && !(r.base.byteLength % 2) ? VD.i16ToF32(new Int16Array(r.base)) : data;
-          out.takes.set(r.i, { data, base, lead: num(r.lead, 0), gainDb: num(r.gainDb, 0), silent: !!r.silent, sent: false, sync: num(r.sync, 0), fx: typeof r.fx === 'string' ? r.fx : 'none' });
+          out.takes.set(r.i, { data, base, lead: num(r.lead, 0), gainDb: num(r.gainDb, 0), silent: !!r.silent, sent: false, sync: num(r.sync, 0), parts: num(r.parts, 0), fx: typeof r.fx === 'string' ? r.fx : 'none', range: Array.isArray(r.range) && r.range.length === 2 ? r.range.map((v) => num(v, 0)) : null });
         }
         return out;
       } catch { return null; }

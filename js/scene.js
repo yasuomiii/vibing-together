@@ -17,6 +17,8 @@
   const clip16 = async (l) => { const buf = await VD.Packs.getBuffer(l); if (!(buf.duration <= 600)) throw new Error(VD.t('Eine Zeile im Pack ist zu lang.')); return { dur: buf.duration, v16: VD.Media.resample(VD.audio.toMono(buf), buf.sampleRate, 16000) }; };
   /* Stille am Anfang einer Originalzeile in Sekunden (0, wenn sie gleich losgeht): Auto-Sync richtet sich nach dem ersten Wort */
   const leadIn = (v16) => { const sp = A.speechSpan(v16, 16000); return sp && sp.start < 0.4 ? sp.start : 0; };
+  /* Wo in der Originalzeile gesprochen wird: [[Anfang, Ende], …] in Sekunden ab line.ts, für Auto-Sync Satz für Satz */
+  const phrases = (v16) => A.phrases(v16, 16000).map((p) => [Math.round(p.start * 1000) / 1000, Math.round(p.end * 1000) / 1000]);
   const longCache = new WeakMap();
   Scene.buildLong = async function (pack, onStatus) {
     let c = longCache.get(pack);
@@ -26,7 +28,7 @@
       for (const l of pack.lines) {
         if (n % 5 === 0 && onStatus) onStatus(VD.t('Bereite Zeile {n}/{total} vor …', { n: n + 1, total: pack.lines.length }));
         const { dur, v16 } = await clip16(l), o = { idx: n++, id: l.id, caption: l.caption, char: l.char, ts: l.ts, dur, blob: l.blob, imgBlob: l.imgBlob, s0: Math.max(0, l.ts - LEAD), s1: l.ts + dur + TRAIL, v16 };
-        o._pk = Scene.peaks(o, 160); o.os = leadIn(v16); delete o.v16; lines.push(o);
+        o._pk = Scene.peaks(o, 160); o.os = leadIn(v16); o.ph = phrases(v16); delete o.v16; lines.push(o);
       }
       c = { dur: Math.max(pack.videoDur || 0, ...lines.slice(-50).map((l) => l.s1)), lines, back: null };
       for (const l of lines) if (l.s1 > c.dur) c.dur = l.s1;
@@ -75,7 +77,7 @@
       if (!(buf.duration <= 600)) throw new Error(VD.t('Eine Zeile im Pack ist zu lang.'));   // Schutz vor riesigen Ton-Dateien im Pack
       const mono = VD.audio.toMono(buf);
       const v16 = await VD.audio.resample(mono, buf.sampleRate, 16000);
-      lines.push({ idx: lines.length, id: l.id, caption: l.caption, char: l.char, ts: l.ts, dur: buf.duration, v16, os: leadIn(v16), imgBlob: l.imgBlob });
+      lines.push({ idx: lines.length, id: l.id, caption: l.caption, char: l.char, ts: l.ts, dur: buf.duration, v16, os: leadIn(v16), ph: phrases(v16), imgBlob: l.imgBlob });
     }
     const dur = Math.max(pack.videoDur || 0, ...lines.map((l) => l.ts + l.dur + TRAIL));
     lines.forEach((l) => { l.s0 = Math.max(0, l.ts - LEAD); l.s1 = Math.min(dur, l.ts + l.dur + TRAIL); });

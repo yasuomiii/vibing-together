@@ -276,12 +276,11 @@
         const url = VD.joinUrl(this.code);
         const plate = h('div', { class: 'qr-plate' });
         plate.innerHTML = qrSvg(url);
-        const copy = h('button', { class: 'btn sm', onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(url); b.textContent = VD.t('Link kopiert ✓'); setTimeout(() => (b.textContent = VD.t('Freunde einladen')), 2000); } catch { VD.toast(url); } } }, VD.t('Freunde einladen'));
         join.append(
           h('h2', { text: VD.t('Mitspielen: am Handy oder am PC') }),
           h('div', { class: 'join-row' }, plate, h('div', { class: 'join-info' },
             h('div', { class: 'code-big', 'aria-label': VD.t('Raum-Code {c}', { c: this.code.split('').join(' ') }) }, ...this.code.split('').map((ch, i) => h('span', { style: { '--i': i }, text: ch }))),
-            copy)));
+            VD.ui.inviteBtn(this.code))));
       } else {
         join.append(h('h2', { text: VD.t('Nur lokal') }), h('p', { class: 'muted', text: VD.t('Der Online-Raum ist nicht verfügbar. Du kannst trotzdem mit dem Mikro dieses Geräts spielen (z. B. reihum).') }));
       }
@@ -395,8 +394,8 @@
       box.hidden = !(me && pk && pk.chars.length && this.wishOn());
       if (box.hidden) return;
       const mine = me.wishes || [];
-      VD.motion.keepFocus(box.lastChild, () => box.lastChild.replaceChildren(...pk.chars.map((c) => {
-        const k = pk.lines.filter((l) => l.char === c).length;
+      const count = pk.chars.map((c) => ({ n: c, k: pk.lines.filter((l) => l.char === c).length }));
+      VD.motion.keepFocus(box.lastChild, () => box.lastChild.replaceChildren(...count.map(({ n: c, k }) => {
         const who = this.list().filter((p) => p.canRecord && (p.wishes || []).includes(c)), on = mine.includes(c);
         return h('button', { class: 'role' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), onclick: () => {
           me.wishes = on ? mine.filter((x) => x !== c) : mine.concat(c);
@@ -405,7 +404,7 @@
         who.length ? h('span', { class: 'role-who' }, ...who.map((p) => VD.ui.avatar(p, 'xs'))) : null);
       }).concat(h('button', { class: 'role' + (!mine.length ? ' on' : ''), type: 'button', 'aria-pressed': String(!mine.length), onclick: () => {
         me.wishes = []; VD.sfx.play('tap'); this.onRosterChanged();
-      } }, h('b', { text: VD.t('Überrasch mich') })))));
+      } }, h('b', { text: VD.t('Überrasch mich') })), VD.ui.wishSum(count, mine, this.list().filter((p) => p.canRecord)) || [])));
     },
 
     onPacksChanged() {

@@ -2,6 +2,7 @@
    Stimmeffekte (reines JS, ohne DOM -> auch in Node testbar)
    Jeder Effekt bekommt ein Float32Array (Mono, Rate sr) und liefert ein Float32Array GLEICHER Länge.
    VDFX.apply(name, x, sr, { targetDb, pitch }) verschiebt die Tonhöhe (Halbtöne vom Regler), rechnet den Effekt, gleicht danach die Lautstärke an und begrenzt weich.
+   VDFX.applyPart(…, range) macht dasselbe nur mit einem Teil der Aufnahme.
 ------------------------------------------------------------------- */
 (function (root) {
   'use strict';
@@ -256,6 +257,19 @@
     }
     for (let i = 0; i < y.length; i++) if (!Number.isFinite(y[i])) y[i] = 0;   // NaN/Inf unschädlich machen
     return y;
+  };
+
+  /* Effekt nur auf einen Teil der Aufnahme (range = [Anfang, Ende] in Sekunden). Die Kanten blenden 20 ms weich über, Echo und Hall dürfen
+     bis zu 0,7 s nachklingen. Die Lautstärke bleibt die der Stelle: Ein Flüstern wird nicht so laut wie der Rest. */
+  FX.applyPart = function (name, x, sr, opt, range) {
+    const s = Math.max(0, Math.round(range[0] * sr)), e = Math.min(x.length, Math.round(range[1] * sr)), f = Math.round(sr * 0.02);
+    if (e - s < 2 * f) return x;
+    const end = Math.min(x.length, e + (name === 'film' ? 0 : Math.round(sr * 0.7)));   // der alte Film rauscht auch ohne Stimme: kein Nachklang
+    const edge = (i) => Math.min(1, (i - s) / f, (e - i) / f), part = new Float32Array(end - s), out = Float32Array.from(x);
+    for (let i = s; i < e; i++) { part[i - s] = x[i] * edge(i); out[i] -= part[i - s]; }
+    const lv = root.VDA.normalize(part.slice(0, e - s), sr), wet = FX.apply(name, part, sr, Object.assign({}, opt, { targetDb: lv.silent ? opt.targetDb : Math.min(opt.targetDb, lv.levelDb) }));
+    for (let i = s; i < end; i++) out[i] += wet[i - s] * Math.min(1, (i - s) / f, (end - i) / f);
+    return out;
   };
 
   root.VDFX = FX;

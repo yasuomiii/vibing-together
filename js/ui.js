@@ -51,12 +51,29 @@
       menu._for = anchor; menu._close = close;
       document.body.append(menu);
       anchor.setAttribute('aria-expanded', 'true');
-      const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
-      const left = Math.max(8, Math.min(innerWidth - mw - 8, r.left + r.width / 2 - mw / 2));
-      const top = r.top - mh - 6 >= 8 ? r.top - mh - 6 : Math.min(innerHeight - mh - 8, r.bottom + 6);
-      menu.style.left = left + 'px'; menu.style.top = Math.max(8, top) + 'px';
+      menu._place = () => {
+        const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+        const left = Math.max(8, Math.min(innerWidth - mw - 8, r.left + r.width / 2 - mw / 2));
+        const top = Math.min(innerHeight - mh - 8, r.top - mh - 6 >= 8 ? r.top - mh - 6 : r.bottom + 6);
+        menu.style.left = left + 'px'; menu.style.top = Math.max(8, top) + 'px';
+      };
+      menu._place();
       document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', key, true); window.addEventListener('resize', close);
       const on = menu.querySelector('.on') || menu.firstChild; if (on) on.focus({ preventScroll: true });
+    },
+    /* Unter den Wunschrollen: wie viele Zeilen man mit der eigenen Auswahl ungefähr spricht. Wollen mehrere dieselbe Rolle, teilen sie die Zeilen.
+       chars: [{ n: Name, k: Zeilen }], mine: eigene Wunschrollen, players: alle mit ihren Wunschrollen. null = nichts zu sagen */
+    wishSum(chars, mine, players) {
+      const want = (c) => players.filter((p) => p.connected !== false && (p.wishes || []).includes(c)).length;
+      const picked = chars.filter((c) => mine.includes(c.n)), shared = picked.filter((c) => want(c.n) > 1);
+      if (!picked.length) return null;
+      const n = Math.max(1, Math.round(picked.reduce((s, c) => s + c.k / Math.max(1, want(c.n)), 0)));
+      return h('p', { class: 'role-sum', role: 'status' }, VD.t(picked.length === 1 ? '1 Rolle ausgewählt: etwa {z}' : '{r} Rollen ausgewählt: etwa {z}', { r: picked.length, z: VD.lines(n) }),
+        shared.length ? h('small', { text: VD.t('Geteilt mit anderen: {names}', { names: shared.map((c) => c.n).join(', ') }) }) : null);
+    },
+    /* Kopiert den Link zum Raum */
+    inviteBtn(code) {
+      return h('button', { class: 'btn sm', type: 'button', onclick: async (e) => { const b = e.currentTarget, url = VD.joinUrl(code); try { await navigator.clipboard.writeText(url); b.textContent = VD.t('Link kopiert ✓'); setTimeout(() => (b.textContent = VD.t('Freunde einladen')), 2000); } catch { VD.toast(url); } } }, VD.t('Freunde einladen'));
     },
     themeBtn() {
       const b = h('button', { class: 'icon-btn theme-btn', type: 'button', title: VD.t('Helles oder dunkles Design'), 'aria-label': VD.t('Helles oder dunkles Design'), onclick: () => VD.theme.toggle() });
@@ -212,7 +229,7 @@
       const subs = mkSwitch(VD.t('Untertitel'), () => VD.subsOn(), (v) => VD.subsSet(v));
       const offSubs = VD.subsWatch((on) => { if (!subs.isConnected) { offSubs(); return; } subs.classList.toggle('on', on); subs.setAttribute('aria-checked', String(on)); });
       const items = [
-        h('div', { class: 'set-item' }, sync, h('p', { class: 'muted', text: VD.t('Auto-Sync: Der Sprachanfang wird an die Originalzeile angepasst.') })),
+        h('div', { class: 'set-item' }, sync, h('p', { class: 'muted', text: VD.t('Auto-Sync: Jeder Satz wird an die passende Stelle der Originalzeile geschoben.') })),
         mkSeg(VD.t('Countdown'), [{ v: 0, t: VD.t('Aus') }, { v: 3, t: VD.t('3 Sekunden') }, { v: 5, t: VD.t('5 Sekunden') }], Number(VD.store.get('countdown', 0)) || 0, (v) => VD.store.set('countdown', v)),
         h('div', { class: 'set-item' }, subs, h('p', { class: 'muted', text: VD.t('Untertitel: Die Filmzeile wird unten im Bild eingeblendet.') }))
       ];

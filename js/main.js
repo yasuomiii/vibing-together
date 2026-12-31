@@ -269,7 +269,7 @@
       VD.h('span', { text: VD.t('Neue Version verfügbar') + ' – ' }),
       VD.h('button', { class: 'btn link', type: 'button', onclick: update }, VD.t('Neu laden')));
     document.body.append(bar);
-    new ResizeObserver(() => document.body.style.setProperty('--upd-h', bar.offsetHeight + 12 + 'px')).observe(bar);   // der Pfeil im Ersteller rückt darüber
+    new ResizeObserver(() => document.body.style.setProperty('--upd-h', bar.offsetHeight ? `calc(${bar.offsetHeight + 12}px + max(1rem, env(safe-area-inset-bottom)))` : '0px')).observe(bar);   // so viel Platz lässt jede Ansicht unten frei
 
     let later = false, big = null;
     syncUpdate = () => {

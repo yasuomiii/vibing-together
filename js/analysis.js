@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    Signalanalyse (reines JS, ohne DOM -> auch in Node testbar)
    - Normalisierung (Lautstärke-Angleich)
-   - Sprachanfang erkennen (speechSpan) und Take verschieben (autoSync)
+   - Sprachanfang erkennen (speechSpan) und Take verschieben (autoSync, syncParts)
 ------------------------------------------------------------------- */
 (function (root) {
   'use strict';
@@ -76,13 +76,11 @@
     return { data: y, gainDb, levelDb: level, silent: false, noiseDb: noise };
   };
 
-  /* Sprachbeginn und -ende in einer Aufnahme (Sekunden) oder null, wenn nichts sicher erkannt wird.
-     Energie in 10-ms-Schritten; Schwelle = Rauschpegel (Median der leisesten 20 % der Fenster) + Abstand, aber auch
-     höchstens 32 dB unter der Spitze. Der Anfang zählt erst, wenn mindestens 60 ms am Stück über der Schwelle liegen
-     (ein Klacken oder Atmen reicht nicht). Beginnt es schon im allerersten Fenster, ist der Anfang unbekannt -> null. */
-  A.speechSpan = function (x, sr, opt) {
-    const o = Object.assign({ hopSec: 0.01, minRunSec: 0.06, gapDb: 10, rangeDb: 32, floorDb: -62, minDynDb: 12 }, opt);
-    const hop = Math.max(1, Math.round(sr * o.hopSec));
+  /* Energie in 10-ms-Schritten und Schwelle für Sprache, oder null, wenn sich Sprache nicht sicher vom Rauschen trennen lässt.
+     Schwelle = Rauschpegel (Median der leisesten 20 % der Fenster) + Abstand, aber auch höchstens 32 dB unter der Spitze. */
+  const HOP = 0.01, MIN_RUN = 6;   // MIN_RUN: erst ab 60 ms am Stück zählt es als Sprache (ein Klacken oder Atmen reicht nicht)
+  function levels(x, sr) {
+    const hop = Math.max(1, Math.round(sr * HOP));
     const db = A.envDb(A.highpass(x, sr, 80), hop);
     const n = db.length;
     if (n < 10) return null;
@@ -90,23 +88,41 @@
     // Reine digitale Stille (Nullen) würde den Rauschpegel auf -180 dB drücken: nach unten bei -90 dB begrenzen
     const noise = Math.max(-90, sorted[Math.floor(Math.min(n - 1, n * 0.1))]);     // Median der leisesten 20 %
     const peak = sorted[Math.min(n - 1, Math.floor(0.98 * (n - 1)))];
-    if (peak < -55 || peak - noise < o.minDynDb) return null;
+    if (peak < -55 || peak - noise < 12) return null;
     // Liegt die Spitze nur knapp über dem Rauschen, entscheidet das Rauschen; ist der Rauschwert hoch (kaum Stille im Take), begrenzt die Spitze die Schwelle
-    const thr = Math.max(Math.min(noise + o.gapDb, peak - 20), peak - o.rangeDb, o.floorDb, noise + 6);
-    const minRun = Math.max(1, Math.round(o.minRunSec / o.hopSec));
+    const thr = Math.max(Math.min(noise + 10, peak - 20), peak - 32, -62, noise + 6);
+    return { db, n, thr, soft: Math.max(Math.min(noise + 6, thr - 3), thr - 18), sec: (f) => (f * hop) / sr };
+  }
+  /* Leise Wortanfänge (Konsonanten) liegen unter der Schwelle: nach vorn ausdehnen, solange es deutlich lauter ist als Rauschen */
+  const softStart = (l, start, min) => { for (let k = 0; k < 12 && start > min && l.db[start - 1] > l.soft; k++) start--; return start; };
+
+  /* Sprachbeginn und -ende in einer Aufnahme (Sekunden) oder null, wenn nichts sicher erkannt wird.
+     Beginnt es schon im allerersten Fenster, ist der Anfang unbekannt -> null. */
+  A.speechSpan = function (x, sr) {
+    const l = levels(x, sr); if (!l) return null;
     let start = -1, end = -1, run = 0;
-    for (let i = 0; i <= n; i++) {
-      if (i < n && db[i] > thr) { run++; continue; }
-      if (run >= minRun) { if (start < 0) start = i - run; end = i; }
+    for (let i = 0; i <= l.n; i++) {
+      if (i < l.n && l.db[i] > l.thr) { run++; continue; }
+      if (run >= MIN_RUN) { if (start < 0) start = i - run; end = i; }
       else if (run >= 3 && start >= 0) end = i;
       run = 0;
     }
     if (start <= 0) return null;                                       // nicht gefunden oder schon im ersten Fenster
-    // Leise Wortanfänge (Konsonanten) liegen unter der Schwelle: nach vorn ausdehnen, solange es deutlich lauter ist als Rauschen
-    const soft = Math.max(Math.min(noise + 6, thr - 3), thr - 18);
-    for (let k = 0; k < 12 && start > 1 && db[start - 1] > soft; k++) start--;
-    return { start: (start * hop) / sr, end: (end * hop) / sr };
+    return { start: l.sec(softStart(l, start, 1)), end: l.sec(end) };
   };
+
+  /* Alle gesprochenen Stücke zwischen den Pausen (Sekunden). Lücken unter 0,15 s gehören zum Satz (z. B. vor einem p oder t). */
+  A.phrases = function (x, sr) {
+    const l = levels(x, sr), out = []; if (!l) return out;
+    let run = 0, last = 0;
+    for (let i = 0; i <= l.n; i++) {
+      if (i < l.n && l.db[i] > l.thr) { run++; continue; }
+      if (run >= MIN_RUN) { out.push({ start: l.sec(softStart(l, i - run, last)), end: l.sec(i) }); last = i; }
+      run = 0;
+    }
+    return joinGaps(out, 0.15);
+  };
+  const joinGaps = (list, gap) => list.reduce((r, p) => { const q = r[r.length - 1]; if (q && p.start - q.end < gap) q.end = p.end; else r.push({ start: p.start, end: p.end }); return r; }, []);
 
   /* Auto-Sync: verschiebt ein Take (Zeitachse beginnt bei lead Sekunden Stille, dann die Aufnahme) so, dass der
      Sprachanfang bei target Sekunden liegt. Länge bleibt gleich. Verschiebt höchstens maxShift Sekunden und nie so,
@@ -127,6 +143,42 @@
     const k = Math.round(d * sr), out = new Float32Array(base.length);
     if (k > 0) out.set(base.subarray(0, base.length - k), k); else out.set(base.subarray(-k), 0);
     return { data: out, shift: k / sr, onset };
+  };
+
+  /* Auto-Sync Satz für Satz: Die Aufnahme wird in ihren Sprechpausen geteilt, und jedes Stück rückt an die Stelle, an der es im Original
+     beginnt (ref: gesprochene Stücke des Originals auf der Zeitachse des Takes). Geschnitten wird nur in Pausen, das Tempo bleibt gleich.
+     null = Stücke und Original passen nicht sicher zusammen, oder es reicht, die ganze Aufnahme zu verschieben (A.autoSync).
+     Liefert sonst { data, shift (erstes Stück), parts (Zahl der verschobenen Stücke) } */
+  A.syncParts = function (base, sr, o) {
+    const lead = o.lead || 0, ref = o.ref || []; if (ref.length < 2) return null;
+    const total = base.length / sr, own = A.phrases(base.subarray(Math.min(base.length, Math.round(lead * sr))), sr).map((p) => ({ start: lead + p.start, end: lead + p.end }));
+    if (own.length < 2) return null;
+    // Nicht jeder macht gleich viele Pausen: die feinste Teilung nehmen, bei der es auf beiden Seiten gleich viele Stücke sind und jedes Paar zusammenpasst
+    const GAPS = [0.2, 0.25, 0.3, 0.4, 0.5, 0.7]; let best = null;
+    for (const g of GAPS) for (const h of GAPS) {
+      const a = joinGaps(own, g), b = joinGaps(ref, h); if (a.length !== b.length || a.length < 2 || (best && a.length < best.a.length)) continue;
+      let cost = 0;
+      const fits = a.every((p, i) => { const q = b[i], r = (p.end - p.start) / (q.end - q.start), d = Math.abs(q.start - p.start); cost += Math.abs(Math.log(r)) + d; return r > 0.4 && r < 2.5 && d <= (i ? 0.9 : 0.5); });
+      cost /= a.length;
+      if (fits && (!best || a.length > best.a.length || cost < best.cost)) best = { a, b, cost };
+    }
+    if (!best) return null;
+    const { a, b } = best, d = [];
+    a.forEach((p, i) => {
+      let x = b[i].start - p.start; if (Math.abs(x) < (i ? 0.08 : 0.015)) x = 0;                 // was passt, bleibt
+      if (i && Math.abs(x - d[i - 1]) < 0.08) x = d[i - 1];                                      // kaum anders als davor: zusammen lassen
+      d.push(Math.max(x, i ? a[i - 1].end + d[i - 1] + 0.1 - p.start : Math.min(0, 0.06 - p.start)));   // nie in den Satz davor hinein
+    });
+    for (let i = a.length - 1, lim = Math.max(total - 0.06, a[i].end); i >= 0; i--) { d[i] = Math.min(d[i], lim - a[i].end); lim = a[i].start + d[i] - 0.1; }   // und nicht über das Ende hinaus
+    if (a[0].start + d[0] < 0) return null;
+    const groups = []; a.forEach((p, i) => { const g = groups[groups.length - 1]; if (g && Math.abs(g.d - d[i]) < 1e-6) g.n++; else groups.push({ from: i ? (a[i - 1].end + p.start) / 2 : 0, d: d[i], n: 1 }); });
+    if (groups.length < 2) return null;
+    const out = new Float32Array(base.length), fade = Math.round(sr * 0.015);
+    groups.forEach((g, k) => {
+      const s = Math.round(g.from * sr), e = k + 1 < groups.length ? Math.round(groups[k + 1].from * sr) : base.length, m = Math.round(g.d * sr);
+      for (let i = Math.max(s, -m); i < e && i + m < out.length; i++) out[i + m] += base[i] * (k && i - s < fade ? (i - s) / fade : 1) * (k + 1 < groups.length && e - i < fade ? (e - i) / fade : 1);
+    });
+    return { data: out, shift: d[0], parts: groups.reduce((s, g) => s + (g.d ? g.n : 0), 0) };
   };
 
   root.VDA = A;

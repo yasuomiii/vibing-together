@@ -132,6 +132,7 @@ html[data-theme="light"] {
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+body { height: calc(100% - var(--upd-h, 0px)); }   /* Platz für den kleinen Hinweis „Neue Version verfügbar“ */
 html, body { max-width: 100%; overflow-x: hidden; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
@@ -243,7 +244,7 @@ canvas { display: block; width: 100%; }
 ::selection { background: var(--accent-soft); }
 * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
-.screen { min-height: 100dvh; }
+.screen { min-height: calc(100dvh - var(--upd-h, 0px)); }
 /* Beim Laden: Inhalt erst zeigen, wenn Sprache und Design fertig sind (main.js nimmt die Klasse weg) */
 html.booting .screen { visibility: hidden; }
 .view-in { animation: viewIn var(--dur-view) var(--ease) backwards; }
@@ -332,7 +333,7 @@ html.booting .screen { visibility: hidden; }
 .field-l { color: var(--tx-2); font-size: .92rem; font-weight: 700; }
 
 /* ----- Hinweise ----- */
-#toasts { position: fixed; z-index: 100; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); transform: translateX(-50%); display: grid; justify-items: center; gap: .5rem; width: min(92vw, 520px); pointer-events: none; }
+#toasts { position: fixed; z-index: 100; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 112px + var(--upd-h, 0px)); transform: translateX(-50%); display: grid; justify-items: center; gap: .5rem; width: min(92vw, 520px); pointer-events: none; }
 .toast { border-radius: 999px; padding: .7rem 1.3rem; font-size: .96rem; font-weight: 700; text-align: center; background: var(--surface-3); animation: toastIn var(--dur-slow) var(--spring-soft) backwards; }
 .toast.warn { border-color: color-mix(in srgb, var(--warm) 60%, transparent); }
 .toast.out { opacity: 0; transform: translateY(8px) scale(.97); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
@@ -451,7 +452,7 @@ html[data-theme="light"] .wordmark { background: linear-gradient(180deg, #8c68ff
 /* ==========================================================================
    Host-Bildschirm
    ========================================================================== */
-.host { display: grid; grid-template-rows: 1fr auto auto; grid-template-columns: minmax(0, 1fr); height: 100dvh; overflow: hidden; }
+.host { display: grid; grid-template-rows: 1fr auto auto; grid-template-columns: minmax(0, 1fr); height: calc(100dvh - var(--upd-h, 0px)); overflow: hidden; }
 /* Kopfleiste liegt über der Bühne, der Inhalt scrollt darunter durch */
 .host > .h-top { grid-area: 1 / 1; align-self: start; }
 .host > .h-stage { grid-area: 1 / 1; }
@@ -647,7 +648,7 @@ body.dragging::after {
 /* ==========================================================================
    Spieler-Oberfläche (Handy / PC-Browser)
    ========================================================================== */
-.pc-root { --pc-top-h: 54px; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; position: relative; overflow: hidden; }
+.pc-root { --pc-top-h: 54px; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: calc(100dvh - var(--upd-h, 0px)); position: relative; overflow: hidden; }
 .pc-root > .pc-top { grid-area: 1 / 1; align-self: start; position: relative; z-index: 10; }
 .pc-root > .pc-body { grid-area: 1 / 1; }
 .pc-top {
@@ -674,6 +675,8 @@ body.dragging::after {
 .mini-players li.off { opacity: .4; } .mini-players em { font-style: normal; color: var(--ok); font-weight: 800; }
 .sub { display: grid; gap: .6rem; margin-top: .6rem; padding-top: 1rem; border-top: 2px dashed var(--line-soft); } .sub-h { color: var(--tx-3); font-size: .9rem; font-weight: 700; }
 
+.sent { display: grid; justify-items: center; gap: .6rem; }
+.sent .spinner { width: 3rem; height: 3rem; border-width: 5px; }
 .check-pop { width: 96px; height: 96px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; font-family: var(--font-d); font-size: 2.8rem; font-weight: 700; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), 0 6px 0 color-mix(in srgb, var(--ok) 55%, #000), 0 22px 40px -14px color-mix(in srgb, var(--ok) 70%, transparent); animation: pop .6s var(--spring); margin-bottom: .6rem; }
 .medal { font-size: 5rem; animation: pop .8s var(--spring), bob 5s ease-in-out 1s infinite; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .4)); }
 
@@ -712,7 +715,8 @@ body.dragging::after {
 .dp-live { display: block; width: 100%; height: 76px; border-radius: var(--r-m); border: 2px solid var(--line-soft); }
 .dp-live[hidden] { display: none; }
 /* Positionsstrich über der Wellenform: eigenes Element, das per transform gleitet (kein Neuzeichnen pro Bild) */
-.dp-livewrap { position: relative; overflow: hidden; border-radius: var(--r-m); }
+.dp-livewrap { position: relative; overflow: hidden; border-radius: var(--r-m); cursor: pointer; }
+.dub-play:has(.dp-rec.on) .dp-livewrap { cursor: default; }
 .dp-pos { position: absolute; inset: 2px; pointer-events: none; }
 .dp-pos::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--wave-pos); }
 .dp-who { font-weight: 700; color: var(--tx-2); font-size: .98rem; }
@@ -828,6 +832,10 @@ body:has(.local-dock.big) .h-stage, body:has(.local-dock.big) .h-strip { visibil
 .role.on small { color: var(--accent-2); }
 .role-who { display: inline-flex; margin-left: .1rem; }
 .role-who .avatar + .avatar { margin-left: -.45rem; }
+.role-sum { flex: 1 1 100%; margin: .1rem 0 0; font-size: .95rem; font-weight: 700; color: var(--tx-2); }
+.role-sum small { display: block; font-size: .85rem; font-weight: 600; color: var(--tx-3); }
+.room-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.room-row .btn { margin-left: auto; }
 .pc-w { color: var(--accent-2); }
 .dp-tr.wait { font-size: .88rem; opacity: .75; }
 .dp-tr { margin-top: -.35rem; color: var(--tx-2); font-size: .96rem; line-height: 1.35; }
@@ -917,8 +925,8 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 }
 
 /* ---------- Dub-Pack-Ersteller (zusammen mit js/maker.js entfernbar) ---------- */
-.maker { min-height: 100dvh; padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem 3rem; overflow-x: hidden; }
-.mk-wrap { max-width: 52rem; margin: 0 auto; display: grid; gap: 1rem; min-width: 0; padding-bottom: calc(4rem + var(--upd-h, 0px)); }   /* unten Platz für den Pfeil */
+.maker { padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem 3rem; overflow-x: hidden; }
+.mk-wrap { max-width: 52rem; margin: 0 auto; display: grid; gap: 1rem; min-width: 0; padding-bottom: 4rem; }   /* unten Platz für den Pfeil */
 .icon-btn.mk-up { position: fixed; z-index: 70; left: 50%; margin-left: -24px; width: 48px; height: 48px; border-radius: 50%; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--upd-h, 0px)); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s, bottom .2s; }
 /* „✓ Fertig“: erhaben wie die lila Knöpfe, nur grün. Tut nichts, bewegt sich darum auch nicht. */
 .btn.mk-done, .btn.mk-done:hover, .btn.mk-done:active { background: #22b05c; border-color: #168044; color: #fff; cursor: default; transform: none; box-shadow: 0 4px 0 #168044, 0 14px 26px -10px rgba(34, 176, 92, .7); }
@@ -1086,6 +1094,19 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .fx-reset { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--tx); cursor: pointer; }
 .fx-reset:active { transform: scale(.92); }
 .fx-panel .fx-chip { min-height: 40px; }
+/* Nur ein Teil der Aufnahme bekommt den Effekt */
+.fx-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .7rem; }
+.fx-part { display: grid; gap: .6rem; margin-bottom: .9rem; }
+.fx-part[hidden] { display: none; }
+.fx-part .hint { margin: 0; }
+.fx-part .btn { justify-self: start; }
+.fxw { position: relative; height: 72px; margin: 0 14px; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.fxw canvas { display: block; width: 100%; height: 100%; border-radius: 10px; }
+.fxw-sel { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 34%, transparent); pointer-events: none; }
+.fxw-edge { position: absolute; top: 0; bottom: 0; width: 28px; margin-left: -14px; padding: 0; border: 0; background: none; cursor: ew-resize; touch-action: none; }
+.fxw-edge::before { content: ''; position: absolute; left: 11px; top: 0; bottom: 0; width: 6px; border-radius: 6px; background: var(--accent); }
+.fxw-edge:focus { outline: none; }
+.fxw-edge:focus-visible::before { outline: 3px solid var(--teal); outline-offset: 2px; }
 .dp-btns + .fx-pill { display: flex; }
 .fx-pill[hidden] { display: none; }
 .fx-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .35rem; }
@@ -1134,6 +1155,9 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .subi-row { display: grid; gap: .25rem; content-visibility: auto; contain-intrinsic-size: auto 4.5rem; }
 .subi-row small { color: var(--tx-2); line-height: 1.35; overflow-wrap: anywhere; }
 .subi-row .inp { padding: .5em .8em; }
+.subi-auto { display: none; justify-self: start; padding: .1em .6em; border-radius: 99px; font-size: .78rem; font-weight: 700; color: var(--tx); background: color-mix(in srgb, var(--warm) 26%, transparent); }
+.subi-row.auto .subi-auto { display: block; }
+.subi-row.auto .inp { border-style: dashed; }
 .pv-card { width: min(44rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; }
 .pv-card h2 { font-size: 1.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-screen { --ar: 1.7778; aspect-ratio: var(--ar); width: min(100%, calc(52vh * var(--ar))); justify-self: center; }
@@ -1158,7 +1182,7 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 
 /* Pack-Zeile: Knöpfe rutschen unter den Namen, wenn es eng wird (sonst bleibt vom Namen nichts übrig) */
 .pk { flex-wrap: wrap; row-gap: .45rem; }
-.pk-act { display: flex; align-items: center; gap: .45rem; margin-left: auto; }
+.pk-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .45rem; margin-left: auto; }
 
 .fav-rand { white-space: nowrap; }
 .pk-flash { animation: pkFlash 1.2s var(--ease); }
@@ -1177,7 +1201,8 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .install-row[hidden], .install-row [hidden] { display: none; }
 .upd-bar { position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .2rem; width: max-content; max-width: calc(100vw - 2rem); }
 .upd-bar .btn.link { padding: 0 .3rem; min-height: 0; font-weight: 800; color: var(--accent-2); }
-.upd-bar[hidden] { display: none; }
+.upd-bar[hidden], body:is(.in-round, .playing) .upd-bar { display: none; }   /* während einer Runde wartet der Hinweis bis zur Lobby */
+body:has(.modal:not(.mo-ghost), dialog[open]:not(.upd-big)) .upd-bar { visibility: hidden; }   /* liegt sonst über den Knöpfen eines Fensters */
 /* Große Meldung auf der Startseite: in der Mitte kräftig, zum Rand hin immer durchsichtiger.
    Beim Erscheinen wächst der Verlauf aus der Mitte, dann kommen Überschrift, Text und zuletzt der Knopf, der zweimal sanft aufleuchtet. */
 @property --upd-rx { syntax: '<percentage>'; inherits: true; initial-value: 78%; }
@@ -1335,6 +1360,7 @@ html:root .home .lang-slot .btn.mk-launch, html:root .home .lang-slot .btn.mk-la
   .h-bar .bar-btns .btn { flex: 1 1 0; min-width: 0; padding: .3em .5em; font-size: .84rem; line-height: 1.15; white-space: normal; text-align: center; }
 }
 /* Schmales Handy im Spiel: vier Knöpfe in der Kopfzeile, der Schriftzug macht Platz (sonst ragt der letzte Knopf heraus) */
+@media (max-width: 350px) { .h-top { padding-left: .5rem; } .room-chip { padding: 0 .75rem; } }
 @media (max-width: 480px) { body.playing .h-top .brand { display: none; } body.playing .h-top .room-chip { margin-right: auto; } }
 
 /* ===== Ergebnis: Rollen ausblenden, Tipp auf das Bild; Rollen von Fehlenden ===== */
@@ -1370,7 +1396,7 @@ body:has(.premiere) .h-strip { display: none; }   /* die Namen stehen schon unte
 /* ===== Anordnung: Lobby, Startseite und Ersteller ===== */
 .dn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
 @media (min-width: 1000px) { .packs .pack-list { max-height: 25rem; overflow-y: auto; padding: 12px; margin: -12px; scroll-padding: 12px; } }   /* 12px Rand: Das Aufleuchten bei „Überrasch mich“ wird sonst abgeschnitten */
-@media (max-width: 40rem) { .packs .pk-act { flex-wrap: wrap; justify-content: flex-end; } .pk-subs { order: 1; flex: 1 1 100%; } .pk-subs .pk-pv-t { display: inline; } }   /* am Handy ist neben den anderen Knöpfen kein Platz */
+@media (max-width: 40rem) { .pk-subs { order: 1; flex: 1 1 100%; } .pk-subs .pk-pv-t { display: inline; } }   /* am Handy ist neben den anderen Knöpfen kein Platz */
 @media (hover: hover) { .pk-act .kick { order: -1; } }   /* unsichtbares Löschkreuz nicht rechts, sonst steht der Stern eingerückt */
 .pc-view > .lead { max-width: none; }
 .pc-view > .meter + .dn-switch { align-self: start; justify-self: start; margin-top: 0; }

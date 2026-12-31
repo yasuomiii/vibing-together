@@ -2,6 +2,24 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-31 (3)
+
+### Added
+- **Voice effect for a part of the take:** "Nur ein Teil" in the voice effect window shows the take as a waveform; drag over the part that should get the effect.
+- **Waveform:** the position line now also moves while the original plays. Tapping the waveform plays from that spot (original or own take).
+- **Preferred roles:** a line below the roles shows about how many lines the selection means.
+- **Room code for players:** everyone who joined sees the room code in the lobby and can copy the invite link.
+
+### Changed
+- **Auto-sync** places each sentence separately when the pauses of the take match the original. Otherwise the whole take is moved as before.
+- **Imported subtitles** are shown to everyone in the room, whatever language they use. Lines that were translated automatically are marked while checking.
+- **"Abgegeben!"** appears only after every take has arrived at the host. Until then it says "Wird gesendet …".
+
+### Fixed
+- The small update notice no longer covers buttons: it has its own space and waits until a round is over.
+- Dub pack buttons no longer stick out of the card in medium-sized windows, and the top bar fits on very narrow phones.
+- Service worker version 83.
+
 ## 2026-12-31 (2)
 
 - **Imported subtitles** now replace both the original text and the automatic translation, during the recording, in the picture and in the preview. Lines missing in the file get the automatic translation. Checking the lines is optional and folded away. Service worker version 82.
