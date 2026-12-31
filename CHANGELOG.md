@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-31 (2)
+
+- **Imported subtitles** now replace both the original text and the automatic translation, during the recording, in the picture and in the preview. Lines missing in the file get the automatic translation. Checking the lines is optional and folded away. Service worker version 82.
+
 ## 2026-12-31
 
 ### Added

@@ -1129,7 +1129,8 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .subi-find > .inp { flex: 1 1 12rem; }
 .subi-modal .status { scroll-margin-top: 1rem; }
 .subi-find > p { font-size: .9rem; line-height: 1.4; }
-.subi-list { display: grid; gap: .7rem; }
+.subi-modal summary { cursor: pointer; }
+.subi-list { display: grid; gap: .7rem; padding-top: .7rem; }
 .subi-row { display: grid; gap: .25rem; content-visibility: auto; contain-intrinsic-size: auto 4.5rem; }
 .subi-row small { color: var(--tx-2); line-height: 1.35; overflow-wrap: anywhere; }
 .subi-row .inp { padding: .5em .8em; }

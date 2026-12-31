@@ -14,9 +14,6 @@
   const FX_ORDER = Object.keys(FXL), PITCH_MAX = 12;   // Regler: Halbtöne nach oben und unten
   const rate = (sr, d) => (Number.isInteger(sr) && sr >= 8000 && sr <= 96000 ? sr : d);   // Abtastrate vom Host prüfen
 
-  /* Text aus einer importierten Untertitel-Datei (js/subimport.js); sonst undefined = wird übersetzt */
-  const ownText = (l) => { const s = l.own && l.own[VD.lang]; return typeof s === 'string' && s ? s.slice(0, 400) : undefined; };
-
   VD.Controller = class {
     constructor(root, opt) {
       this.root = root; this.mic = opt.mic; this.profile = opt.profile; this.local = !!opt.local;
@@ -150,10 +147,10 @@
       // Jede neue Runde beginnt mit „Keiner“ (sonst bleibt ein Effekt aus Versehen an); eine erneute Übertragung derselben Szene ändert nichts
       if (fresh && !m.watch) { VD.store.set('voicefx', 'none'); VD.store.set('voicepitch', 0); this.fxPillSync(); }
       // Zeilen vom Host: nur erwartete Felder, Texte als Text, Anzahl begrenzt
-      this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: typeof l.caption === 'string' ? l.caption.slice(0, 500) : '', char: typeof l.char === 'string' ? l.char.slice(0, 60) : '', tr: ownText(l) }));
+      this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: VD.ownText(l) || (typeof l.caption === 'string' ? l.caption.slice(0, 500) : ''), char: typeof l.char === 'string' ? l.char.slice(0, 60) : '', tr: VD.ownText(l) ? '' : undefined }));
       this.videoMime = m.videoMime || '';
       this.lazy = !!m.lazy;                  // lange Szene: Bilder und Ton kommen Zeile für Zeile (ensureLines)
-      this._caps = this.lines.map((l) => l.caption).filter(Boolean); this._trWait = null; this._trLocal = false;
+      this._caps = this.lines.filter((l) => l.tr == null).map((l) => l.caption).filter(Boolean); this._trWait = null; this._trLocal = false;
       // Zuschauer bleiben bei der Fortschrittsanzeige; die Medien laden im Hintergrund
       if (!m.watch) this.setView('load', () => this.vWait(VD.t('Szene wird geladen …')), true);
       this.canVideo = !!m.videoSize && (await VD.Video.ready(this.videoMime));

@@ -73,7 +73,7 @@
       const l = lineAt(pos);
       const showSub = !!l && VD.subsOn();
       sub.classList.toggle('on', showSub);
-      if (showSub) { subChar.textContent = (l.char || '').toUpperCase() + ' '; subText.textContent = l.caption || ''; }
+      if (showSub) { subChar.textContent = (l.char || '').toUpperCase() + ' '; subText.textContent = VD.ownText(pack.lines[l.idx]) || l.caption || ''; }
       if (!video || video.hidden) {
         const u = stillFor(pos);
         if (u && still.getAttribute('src') !== u) still.src = u;

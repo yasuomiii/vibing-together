@@ -1,5 +1,5 @@
-/* Untertitel-Datei für ein Dub-Pack: Statt der automatischen Übersetzung erscheint unter jeder Zeile der Text aus einer
-   Untertitel-Datei (.srt, .vtt oder ZIP) des ganzen Films. Die Datei sucht man selbst im Internet; das Spiel lädt nichts herunter.
+/* Untertitel-Datei für ein Dub-Pack: Statt des Originaltexts und seiner automatischen Übersetzung erscheint der Text aus
+   einer Untertitel-Datei (.srt, .vtt oder ZIP) des ganzen Films. Die Datei sucht man selbst im Internet; das Spiel lädt nichts herunter.
    1. Die Zeilen des Packs werden in die Sprache der Datei übersetzt (js/translate.js).
    2. Aus ähnlichen Wörtern ergibt sich, wo im Film die Szene liegt (locate).
    3. Danach bekommt jede Zeile die Sätze, die nach Zeit und Wortlaut passen (assign).
@@ -204,39 +204,47 @@
     const again = h('button', { class: 'btn', type: 'submit' }, t('Nochmal suchen'));
     const manual = h('form', { class: 'subi-find', hidden: true, onsubmit: (e) => { e.preventDefault(); const s = seconds(time.value); if (s == null) { say(t('Schreibe die Zeit so: 0:42:10'), 'err'); time.focus(); } else find(s); } },
       h('p', { text: t('Ist es der richtige Film? Dann schreibe hier, wann die Szene im Film ungefähr beginnt:') }), time, again);
-    const list = h('div', { class: 'subi-list', hidden: true });
-    const saveBtn = h('button', { class: 'btn primary', type: 'button', hidden: true, onclick: () => store(inputs.map((x) => x.value.trim())) }, t('Speichern'));
+    const list = h('div', { class: 'subi-list' });
+    const check = h('details', { hidden: true }, h('summary', { class: 'field-l', text: t('Zeilen selbst prüfen (freiwillig)') }), list);
+    const saveBtn = h('button', { class: 'btn primary', type: 'button', hidden: true, onclick: store }, t('Speichern'));
     const drop = h('button', { class: 'btn', type: 'button', hidden: !pack.lines.some((l) => l.own), onclick: () => { pack.lines.forEach((l) => { delete l.own; }); finish(t('Es gilt wieder die automatische Übersetzung.')); } }, t('Import entfernen'));
 
     const finish = async (msg) => { saveBtn.disabled = drop.disabled = true; await VD.Packs.update(pack); if (!gone) close(); VD.toast(msg); onSaved(); };
-    function store(texts) {
+    const captions = pack.lines.map((l) => l.caption).filter(Boolean);
+    async function store() {
+      const texts = inputs.map((x) => x.value.trim());
+      saveBtn.disabled = drop.disabled = true;
+      // Leere Felder bekommen die automatische Übersetzung, damit nirgends der Originaltext dazwischen steht
+      if (!tr && texts.includes('')) tr = await translate(captions, lang, () => gone, () => {});
+      if (gone) return;
+      texts.forEach((x, i) => { if (!x) texts[i] = tr.get(pack.lines[i].caption) || ''; });
       pack.lines.forEach((l, i) => { const own = Object.assign({}, l.own); if (texts[i]) own[lang] = texts[i]; else delete own[lang]; if (Object.keys(own).length) l.own = own; else delete l.own; });
       finish(t('Untertitel gespeichert.'));
     }
-    /* Alle Zeilen zum Prüfen und Ändern; ein leeres Feld behält die automatische Übersetzung */
+    /* Alle Zeilen zum Prüfen und Ändern; ein leeres Feld bekommt die automatische Übersetzung */
     function show(texts) {
-      inputs = pack.lines.map((l, i) => h('input', { class: 'inp', type: 'text', lang, value: texts[i], maxlength: 400, placeholder: t('automatische Übersetzung'), 'aria-label': l.caption }));
+      inputs = pack.lines.map((l, i) => h('input', { class: 'inp', type: 'text', lang, value: texts[i], maxlength: 400, placeholder: (tr && tr.get(l.caption)) || t('automatische Übersetzung'), 'aria-label': l.caption }));
       list.replaceChildren(...pack.lines.map((l, i) => h('div', { class: 'subi-row' }, h('small', {}, h('b', { text: l.char + ': ' }), l.caption), inputs[i])));
-      list.hidden = saveBtn.hidden = false;
+      check.hidden = saveBtn.hidden = false;
     }
     function find(at) {
       const texts = match(packLines(pack, tr), cues, at), n = texts ? texts.filter(Boolean).length : 0;
-      manual.hidden = !!n; list.hidden = saveBtn.hidden = true;
+      manual.hidden = !!n; check.open = false; check.hidden = saveBtn.hidden = true;
       if (!n) { say(t('Die Szene wurde in dieser Datei nicht gefunden.'), 'err'); return; }
       show(texts);
-      say(t('{n} von {total} Zeilen gefunden ({lang}). Prüfe sie kurz und speichere dann.', { n, total: texts.length, lang: langName(lang) }), 'ok');
+      say(t('{n} von {total} Zeilen gefunden ({lang}). Der Rest wird automatisch übersetzt.', { n, total: texts.length, lang: langName(lang) }), 'ok');
       status.scrollIntoView({ block: 'start' });
     }
     async function load(f) {
       if (busy) return;
-      setBusy(true); manual.hidden = list.hidden = saveBtn.hidden = true; say(t('Lese Dateien …'));
+      setBusy(true); manual.hidden = check.hidden = saveBtn.hidden = true; say(t('Lese Dateien …'));
       try {
         cues = await readCues(f);
         if (gone) return;
         if (!cues.length) { say(t('In der Datei wurden keine Untertitel gefunden. Es muss eine .srt- oder .vtt-Datei sein (auch im ZIP).'), 'err'); return; }
         const texts = cues.map((c) => c.text); lang = T.detect(texts.slice(0, 80).join(' '), texts);
         if (!T.LANGS.includes(lang)) { say(t('Die Sprache dieser Untertitel kennt das Spiel nicht.'), 'err'); return; }
-        tr = await translate(pack.lines.map((l) => l.caption).filter(Boolean), lang, () => gone, (n, total, wait) => { if (!gone) say(wait ? t('Übersetzung lädt … {p} %', { p: wait }) : t('Suche die Szene im Film … {n}/{total}', { n, total })); });
+        tr = await translate(captions, lang, () => gone, (n, total, wait) => { if (!gone) say(wait ? t('Übersetzung lädt … {p} %', { p: wait }) : t('Suche die Szene im Film … {n}/{total}', { n, total })); });
         if (!gone) find(null);
       } catch (e) { console.warn('Untertitel-Datei', e); if (!gone) say(t('Diese Datei kann nicht gelesen werden.'), 'err'); } finally { setBusy(false); }
     }
@@ -244,19 +252,21 @@
     const box = h('div', { class: 'modal subi-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'subi-t', onclick: (e) => { if (e.target === box && !busy && saveBtn.hidden) close(); } },
       h('div', { class: 'modal-card' },
         h('h2', { id: 'subi-t', text: t('Untertitel importieren') }),
-        h('p', { text: t('Statt der automatischen Übersetzung steht dann der Text aus einer Untertitel-Datei des Films unter jeder Zeile. Die Charaktere bleiben gleich.') }),
+        h('p', { text: t('Statt des Originaltexts und der automatischen Übersetzung steht dann nur noch der Text aus einer Untertitel-Datei des Films da. Die Charaktere bleiben gleich.') }),
         h('form', { class: 'subi-find', onsubmit: search }, h('span', { class: 'field-l', text: t('1. Datei suchen') }), film, h('button', { class: 'btn', type: 'submit' }, t('Im Internet suchen')),
           h('p', { class: 'muted', text: t('Öffnet Google in einem neuen Tab. Lade dort die Untertitel des ganzen Films herunter (.srt, .vtt oder ZIP).') })),
         h('div', { class: 'subi-find' }, h('span', { class: 'field-l', text: t('2. Datei hier auswählen') }), pick, file),
-        status, manual, list,
+        status, manual, check,
         h('div', { class: 'modal-btns' }, saveBtn, h('button', { class: 'btn', type: 'button', onclick: close }, t('Schließen')), drop)));
     document.addEventListener('keydown', onKey);
     document.body.append(box);
     // Schon importiert: gleich zeigen, was gespeichert ist
     const has = [VD.lang, ...T.LANGS].find((c) => pack.lines.some((l) => l.own && l.own[c]));
-    if (has) { lang = has; show(pack.lines.map((l) => (l.own && l.own[has]) || '')); }
+    if (has) { lang = has; show(pack.lines.map((l) => (l.own && l.own[has]) || '')); say(t('Untertitel sind importiert ({lang}).', { lang: langName(has) }), 'ok'); }
     pick.focus({ preventScroll: true });
   }
 
+  /* Importierter Text einer Zeile in der eingestellten Sprache; er ersetzt Originaltext und Übersetzung. Sonst undefined */
+  VD.ownText = (l) => { const s = l.own && l.own[VD.lang]; return typeof s === 'string' && s ? s.slice(0, 400) : undefined; };
   VD.SubImport = { readText, parse, match, open };
 })();

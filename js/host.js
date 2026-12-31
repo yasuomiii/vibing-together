@@ -564,7 +564,7 @@
       const pv = this.pv = { id: VD.uid(), pack, scene, bytes, vsize, members, ui, curId: cur ? cur.id : null, timer: 0 };
       members.forEach((mb) => mb.link.send({
         t: 'pv_start', id: pv.id, title: pack.name, dur: scene.dur, videoMime: Scene.videoMime(pack), videoSize: vsize, videoKey: videoKey(pack),
-        lines: scene.lines.map((l) => ({ i: l.idx, caption: l.caption, char: l.char, ts: l.ts, dur: l.dur, hasImg: !!l.imgBlob }))
+        lines: scene.lines.map((l) => ({ i: l.idx, caption: l.caption, own: pack.lines[l.idx].own, char: l.char, ts: l.ts, dur: l.dur, hasImg: !!l.imgBlob }))
       }));
       pv.timer = setTimeout(() => { if (this.pv === pv && ui && ui.timeout) ui.timeout(); }, CFG.game.previewWaitMs);
       return pv;

@@ -48,7 +48,7 @@
         if (!l || !Number.isInteger(l.i) || l.i < 0) continue;
         const ts = num(l.ts, 0, 7200), ld = num(l.dur, 0, 600);
         if (ts == null || ld == null) continue;
-        lines.push({ i: l.i, caption: str(l.caption, 500), char: str(l.char, 60), ts, dur: ld });
+        lines.push({ i: l.i, caption: VD.ownText(l) || str(l.caption, 500), char: str(l.char, 60), ts, dur: ld });
       }
       this.close();
       const vsize = Number.isInteger(m.videoSize) && m.videoSize > 0 && m.videoSize <= LIM.maxBlobBytes ? m.videoSize : 0;
