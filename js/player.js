@@ -14,6 +14,9 @@
   const FX_ORDER = Object.keys(FXL), PITCH_MAX = 12;   // Regler: Halbtöne nach oben und unten
   const rate = (sr, d) => (Number.isInteger(sr) && sr >= 8000 && sr <= 96000 ? sr : d);   // Abtastrate vom Host prüfen
 
+  /* Text aus einer importierten Untertitel-Datei (js/subimport.js); sonst undefined = wird übersetzt */
+  const ownText = (l) => { const s = l.own && l.own[VD.lang]; return typeof s === 'string' && s ? s.slice(0, 400) : undefined; };
+
   VD.Controller = class {
     constructor(root, opt) {
       this.root = root; this.mic = opt.mic; this.profile = opt.profile; this.local = !!opt.local;
@@ -147,7 +150,7 @@
       // Jede neue Runde beginnt mit „Keiner“ (sonst bleibt ein Effekt aus Versehen an); eine erneute Übertragung derselben Szene ändert nichts
       if (fresh && !m.watch) { VD.store.set('voicefx', 'none'); VD.store.set('voicepitch', 0); this.fxPillSync(); }
       // Zeilen vom Host: nur erwartete Felder, Texte als Text, Anzahl begrenzt
-      this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: typeof l.caption === 'string' ? l.caption.slice(0, 500) : '', char: typeof l.char === 'string' ? l.char.slice(0, 60) : '' }));
+      this.lines = (Array.isArray(m.lines) ? m.lines : []).slice(0, window.VD_CONFIG.limits.maxClipsPerPack).filter((l) => l && typeof l === 'object' && Number.isInteger(l.i)).map((l) => Object.assign({ img: null, orig: null }, l, { caption: typeof l.caption === 'string' ? l.caption.slice(0, 500) : '', char: typeof l.char === 'string' ? l.char.slice(0, 60) : '', tr: ownText(l) }));
       this.videoMime = m.videoMime || '';
       this.lazy = !!m.lazy;                  // lange Szene: Bilder und Ton kommen Zeile für Zeile (ensureLines)
       this._caps = this.lines.map((l) => l.caption).filter(Boolean); this._trWait = null; this._trLocal = false;
@@ -227,14 +230,14 @@
     }
     gotTr(cap, tr) {
       this._trSeen = Date.now(); if (tr) this._trWait = null;
-      this.lines.forEach((l) => { if (l.caption === cap) l.tr = tr; });
-      const el = this._trEl; if (el && el.dataset.cap === cap) this.drawTr();
+      this.lines.forEach((l) => { if (l.caption === cap && l.tr == null) l.tr = tr; });
+      this.drawTr();
     }
     setTrWait(p) { this._trWait = p >= 0 && p <= 100 ? Math.round(p) : null; this.drawTr(); }
     /* Übersetzung unter der Zeile; beim ersten Mal steht dort kurz, wie weit das Sprachmodell geladen ist */
     drawTr() {
       const el = this._trEl; if (!el) return;
-      const l = this.lines.find((x) => x.caption === el.dataset.cap), wait = l && l.caption && l.tr == null && this._trWait != null;
+      const l = this.lines.find((x) => x.i === Number(el.dataset.i)), wait = l && l.caption && l.tr == null && this._trWait != null;
       el.textContent = (l && l.tr) || (wait ? VD.t('Übersetzung lädt … {p} %', { p: this._trWait }) : ''); el.hidden = !el.textContent; el.classList.toggle('wait', !!wait);
     }
 
@@ -492,7 +495,7 @@
       // Bei sehr vielen Zeilen nur den Ausschnitt rund um die aktuelle zeigen
       const d0 = total > 60 ? Math.max(0, Math.min(total - 40, idx - 20)) : 0;
       const dots = h('div', { class: 'dp-dots' }, this.lines.slice(d0, total > 60 ? d0 + 40 : total).map((l, k) => h('i', { class: ((!this.lazy && k + d0 < idx) || this.takes.has(l.i) ? 'ok ' : '') + (k + d0 === idx ? 'cur' : '') })));
-      const trEl = h('p', { class: 'dp-tr', 'data-cap': line.caption || '' });
+      const trEl = h('p', { class: 'dp-tr', 'data-i': line.i });
       this._trEl = trEl; this.drawTr();
       const el = h('section', { class: 'pc-view dub-play' },
         h('div', { class: 'dp-head' }, h('b', { class: 'dp-title', text: this.scene.title }), h('span', { class: 'dp-n', text: VD.t('Zeile {c}/{t}', { c: idx + 1, t: total }).toUpperCase() })),

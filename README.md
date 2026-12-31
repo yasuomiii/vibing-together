@@ -175,6 +175,8 @@ In the lobby, each player can tap their preferred character (the host can turn t
 
 **Translation** runs locally with the technology of Firefox Translations (Bergamot, `vendor/bergamot/`): no outside service, no daily limit, no text leaves the devices of the round. It covers all game languages (German, English, Spanish, French, Portuguese, Russian, Hindi) in every direction, going through English where needed. The models are part of this repository (about 25 MB per direction, 13 to 17 MB for Hindi), and stay in the browser cache once loaded. Nothing is downloaded when the page is opened. In the lobby the host already translates the selected pack for itself and for joined phones, and computers that joined download the models they need (not with data saver on), so the translation is ready when the game starts. Phones ask the host to translate, so they do not have to download a model; if the host cannot, they do it themselves. The language of a scene is recognized from all of its lines. Failed downloads are retried. To update a model, replace its three files in `vendor/bergamot/models/` with newer ones from Mozilla's model registry and raise `BIG_CACHE` in `sw.js`.
 
+**Imported subtitles** can replace the automatic translation. The "Untertitel" button of a pack in the host lobby opens a dialog with an internet search (Google in a new tab; the game itself downloads nothing) and a file picker for the subtitles of the whole movie (.srt, .vtt or ZIP). `js/subimport.js` translates the pack's lines into the language of the file on the device, finds the place in the movie by similar wording and matching times (also for 25 fps TV versions and packs cut together from several scenes) and gives each line the sentences that fit. If the scene is not found for certain, the host can enter roughly when it starts. The host checks the lines and saves; they are stored in the pack as `line.own = { de: "…" }` and sent to all players. Players using another language, and lines left empty, keep the automatic translation.
+
 ## For developers: structure and customization
 
 Pure HTML/CSS/JavaScript with no build step: change files, reload the page. All modules hang off the global object `VD`; `index.html` loads them in the correct order.
@@ -196,6 +198,7 @@ Pure HTML/CSS/JavaScript with no build step: change files, reload the page. All 
 | `js/maker.js`, `js/subtitles.js`, `js/whisper-worker.js` | Dub pack creator, subtitle creator and the Whisper web worker |
 | `js/separate.js`, `js/separate-worker.js` | Separates voices and background for the creator (SCNet) and its web worker |
 | `js/translate.js` | Subtitle translation on the device (Bergamot), language detection |
+| `js/subimport.js` | Import of subtitle files for a dub pack: reading .srt/.vtt/ZIP (also used by the creator), finding the scene in the movie, dialog |
 | `js/updatefx.js` | Effect after "Später" in the large update notice: the color shrinks into the small one |
 | `js/ui.js`, `js/util.js`, `js/main.js` | Shared UI parts (theme button, avatars), helpers and the animated background, start page and joining |
 | `js/i18n.js`, `js/lang/` | Languages and the language menu (see above) |

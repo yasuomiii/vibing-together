@@ -476,7 +476,7 @@
       p.link.send({
         t: 'scene', id: sc.id, title: sc.title, author: sc.author, chars: p.assign.chars, lazy: !!sc.long, tr: VD.Translate.ok(),
         videoMime: Scene.videoMime(sc.pack), videoSize: sc.pack.video.size, videoKey: videoKey(sc.pack),
-        lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, os: l.os, have: !!(p.takes && p.takes.has(i)), pk: sc.long ? undefined : l._pk || (l._pk = Scene.peaks(l, 160)) }; })
+        lines: p.assign.lineIdx.map((i) => { const l = sc.lines[i]; return { i, caption: l.caption, own: sc.pack.lines[i].own, char: l.char, ts: l.ts, s0: l.s0, s1: l.s1, os: l.os, have: !!(p.takes && p.takes.has(i)), pk: sc.long ? undefined : l._pk || (l._pk = Scene.peaks(l, 160)) }; })
       });
       this.setPlayerPhase(p, { t: 'phase', phase: 'load' });
     }

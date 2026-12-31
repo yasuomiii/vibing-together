@@ -2,6 +2,11 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-31
+
+### Added
+- **Import subtitles for a dub pack:** every pack in the lobby has a new "Untertitel" button. It opens an internet search for the movie's subtitles in a new tab and imports the downloaded file (.srt, .vtt or ZIP). The game finds the scene in the movie by itself and shows the text from the file under each line instead of the automatic translation. All lines can be checked and changed before saving, and the import can be removed again. Service worker version 81.
+
 ## 2026-12-30 (6)
 
 - **Small update notice:** after "Später" it lights up only once again. Service worker version 80.

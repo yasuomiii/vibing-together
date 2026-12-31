@@ -688,31 +688,6 @@
     return blob;
   }
 
-  /* Textdatei lesen: UTF-8, UTF-16 oder (viele Film-Untertitel) die alte Windows-Kodierung. Sonst werden Umlaute zu Fragezeichen. */
-  async function readText(file) {
-    const b = new Uint8Array(await file.arrayBuffer());
-    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
-    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
-    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder(VD.lang === 'ru' ? 'windows-1251' : 'windows-1252').decode(b); }
-  }
-  /* Untertitel (.srt / .vtt) -> Zeilen */
-  function parseSubs(text) {
-    const lines = [];
-    const tm = (s) => { const m = s.trim().replace(',', '.').match(/^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?$/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + (m[4] ? +('0.' + m[4].padEnd(3, '0')) : 0) : null; };
-    const blocks = String(text).replace(/^﻿/, '').replace(/\r/g, '').split(/\n{2,}/);
-    for (const b of blocks) {
-      const ls = b.split('\n').filter((x) => x.trim() !== '');
-      const i = ls.findIndex((x) => x.includes('-->'));
-      if (i < 0) continue;
-      const [a, rest] = ls[i].split('-->');
-      const s = tm(a), e = tm((rest || '').trim().split(/\s+/)[0] || '');
-      if (s == null || e == null) continue;
-      const txt = ls.slice(i + 1).join(' ').replace(/<[^>]*>/g, '').replace(/\{[^}]*\}/g, '').replace(/^\s*[-–]\s*/, '').replace(/\s+/g, ' ').trim();
-      if (txt) lines.push({ start: s, end: e, text: txt });
-    }
-    return lines;
-  }
-
   /* ------------------------------------------------------------------ Oberfläche */
   VD.Maker = {
     open(root, onBack) {
@@ -1000,7 +975,7 @@
       async function importSubs(file) {
         warn(R.warn2, '');
         try {
-          const ls = parseSubs(await readText(file)).filter((l) => l.start < S.dur - 0.1);
+          const ls = VD.SubImport.parse(await VD.SubImport.readText(file)).filter((l) => l.start < S.dur - 0.1);
           if (!ls.length) return warn(R.warn2, t('In der Datei wurden keine Zeilen gefunden.'));
           S.lines = ls.map((l) => newLine(Math.round(l.start * 100) / 100, Math.round(Math.min(S.dur, l.end) * 100) / 100, l.text, S.chars[0]));
           renderLines(); R.status2.textContent = t('{n} Zeilen importiert.', { n: S.lines.length });

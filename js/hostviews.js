@@ -483,10 +483,12 @@
         const thumb = h('span', { class: 'pk-thumb' }, p.iconUrl ? h('img', { src: p.iconUrl, alt: '' }) : '🎬');
         const sw2 = h('button', { class: 'btn sm' + (on ? ' pk-on' : ''), type: 'button', 'aria-pressed': String(!!on), onclick: () => VD.Packs.select(p.id) }, on ? VD.t('✓ Ausgewählt') : VD.t('Auswählen'));
         const pv = h('button', { class: 'btn sm pk-pv', type: 'button', title: VD.t('Vorschau'), 'aria-label': VD.t('Vorschau') + ': ' + p.name, onclick: () => VD.PackPreview.open(p, this) }, h('span', { 'aria-hidden': 'true', text: '▶' }), h('span', { class: 'pk-pv-t', text: VD.t('Vorschau') }));
+        const own = p.lines.some((l) => l.own), subs = h('button', { class: 'btn sm pk-pv pk-subs', type: 'button', title: VD.t('Untertitel importieren'), 'aria-label': VD.t('Untertitel importieren') + ': ' + p.name, onclick: (e) => VD.SubImport.open(p, e.currentTarget, () => this.renderPacks()) },
+          h('span', { 'aria-hidden': 'true', text: own ? '✓' : '⤓' }), h('span', { class: 'pk-pv-t', text: VD.t('Untertitel') }));
         const lab = fav ? VD.t('{name} aus den Favoriten entfernen', { name: p.name }) : VD.t('{name} zu den Favoriten', { name: p.name });
         return h('div', { class: 'pk' + (on ? '' : ' off'), 'data-id': p.id }, thumb,
           h('div', { class: 'pk-m' }, h('b', { text: p.name }), h('small', { text: `${VD.lines(p.lines.length)} · ${p.chars.join(', ')}${p.author ? ' · ' + p.author : ''}` })),
-          h('div', { class: 'pk-act' }, sw2, pv,
+          h('div', { class: 'pk-act' }, sw2, pv, subs,
           h('button', { class: 'pk-fav' + (fav ? ' on' : ''), type: 'button', 'aria-pressed': String(fav), 'aria-label': lab, title: lab, onclick: () => this.toggleFav(p.id) }, fav ? '★' : '☆'),
           h('button', { class: 'kick', 'aria-label': VD.t('{name} löschen', { name: p.name }), title: VD.t('Pack löschen'), onclick: (e) => {
             const b = e.currentTarget;
