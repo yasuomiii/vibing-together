@@ -271,6 +271,8 @@
   "App installieren": "Install app",
   "Zum Installieren: Teilen → Zum Home-Bildschirm": "To install: Share → Add to Home Screen",
   "Neue Version verfügbar": "New version available",
+  "Patch Notes": "Patch notes",
+  "Außerdem": "Also new",
   "Neu laden": "Reload",
   "Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.": "You don’t have the latest version. Update the page to get the newest version.",
   "Jetzt aktualisieren": "Update now",

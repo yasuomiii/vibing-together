@@ -1214,9 +1214,9 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 /* ===== App installieren, Update-Hinweis ===== */
 .install-row { display: grid; justify-items: center; gap: .4rem; margin-top: .6rem; }
 .install-row[hidden], .install-row [hidden] { display: none; }
-.upd-bar { position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .2rem; width: max-content; max-width: calc(100vw - 2rem); }
+.upd-bar { position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2rem .45rem; width: max-content; max-width: calc(100vw - 2rem); }
 .upd-bar .btn.link { padding: 0 .3rem; min-height: 0; font-weight: 800; color: var(--accent-2); }
-.upd-bar[hidden], body:is(.in-round, .playing) .upd-bar { display: none; }   /* während einer Runde wartet der Hinweis bis zur Lobby */
+.upd-bar[hidden], body:is(.in-round, .playing) :is(.upd-bar, .upd-pop) { display: none; }   /* während einer Runde wartet der Hinweis bis zur Lobby */
 body:has(.modal:not(.mo-ghost), dialog[open]:not(.upd-big)) .upd-bar { visibility: hidden; }   /* liegt sonst über den Knöpfen eines Fensters */
 /* Große Meldung auf der Startseite: in der Mitte kräftig, zum Rand hin immer durchsichtiger.
    Beim Erscheinen wächst der Verlauf aus der Mitte, dann kommen Überschrift, Text und zuletzt der Knopf, der zweimal sanft aufleuchtet. */
@@ -1240,6 +1240,33 @@ html[data-theme="light"] .upd-big { --tx: #f4f1ff; --tx-2: #d9d2ff; --teal: #4fd
 /* "Später": Farbe und Unschärfe ziehen sich zurück (js/updatefx.js), der kleine Hinweis liegt darüber */
 .upd-blur { z-index: 78; pointer-events: none; }
 .upd-suck { position: fixed; inset: 0; z-index: 79; width: 100%; height: 100%; }
+/* Patch Notes: neben der großen Meldung (Handy: darunter) und als Fenster über dem kleinen Hinweis. Fester Kasten, der Inhalt scrollt */
+html :is(.upd-big, .upd-blur).with-notes { --upd-rx: 105%; --upd-ry: 85%; }
+.upd-big.with-notes { grid-template-columns: minmax(0, 27rem) minmax(0, 25rem); gap: 1.6rem clamp(1.6rem, 4vw, 3.2rem); place-content: center; align-items: center; }
+.pn-box { display: flex; flex-direction: column; box-sizing: border-box; width: min(25rem, 100vw - 2.2rem); height: min(26.5rem, 100dvh - 3rem); padding: 1.3rem .6rem 1.2rem 1.5rem; text-align: left; }
+.upd-notes { width: auto; background: rgba(18, 14, 46, .55); border: 2px solid rgba(200, 186, 255, .28); border-radius: 24px; animation: updRise .55s var(--ease) .9s backwards; }
+.upd-pop { max-width: none; height: min(26.5rem, 100dvh - 9rem); overflow: hidden; border: 2px solid var(--line); border-radius: 24px; }
+.pn-box h3 { margin: 0 0 .8rem; font-size: 1.35rem; }
+.pn-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: .9rem; }
+.pn-list:focus { outline: none; }
+.pn-list:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 8px; }
+.pn-box.more .pn-list { -webkit-mask-image: linear-gradient(#000 calc(100% - 2.6rem), transparent); mask-image: linear-gradient(#000 calc(100% - 2.6rem), transparent); }
+.pn-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.pn-list b, .pn-list span { display: block; line-height: 1.4; }
+.pn-list b { font-size: 1.04rem; }
+.pn-list span { color: var(--tx-2); font-size: .95rem; }
+.pn-list hr { height: 2px; margin: 1rem 0 .9rem; border: 0; background: color-mix(in srgb, var(--tx-2) 22%, transparent); }
+.pn-list .pn-more { gap: .3rem; margin-top: .35rem; }
+.pn-more li { display: flex; gap: .6rem; }
+.pn-more i { flex: none; width: 6px; height: 6px; margin-top: .6em; border-radius: 50%; background: var(--teal); }
+@media (max-width: 44rem) {
+  html :is(.upd-big, .upd-blur).with-notes { --upd-rx: 150%; }
+  .upd-big.with-notes { grid-template-columns: minmax(0, 30rem); padding: 1.4rem 1.1rem; }
+  .upd-notes { height: clamp(11.5rem, 100dvh - 23.8rem, 26.5rem); }
+  .upd-bar:has(i + .btn + .btn) > span { width: 100%; }
+  .upd-bar:has(i + .btn + .btn) > i { display: none; }
+  .upd-bar:has(i + .btn + .btn) { column-gap: .8rem; padding-inline: .8rem; }
+}
 .upd-in { margin: auto; max-width: 34rem; display: grid; justify-items: center; gap: 1rem; }
 .upd-in h2 { margin: 0; font-size: clamp(1.9rem, 5.4vw, 3rem); line-height: 1.1; text-wrap: balance; }
 .upd-in p { margin: 0 0 .5rem; font-size: 1.12rem; line-height: 1.5; color: var(--tx); }

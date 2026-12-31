@@ -271,6 +271,8 @@
   "App installieren": "Instalar app",
   "Zum Installieren: Teilen → Zum Home-Bildschirm": "Para instalar: Compartilhar → Adicionar à Tela de Início",
   "Neue Version verfügbar": "Nova versão disponível",
+  "Patch Notes": "Novidades",
+  "Außerdem": "E mais",
   "Neu laden": "Recarregar",
   "Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.": "Você não está com a versão mais recente. Atualize a página para ter a versão mais nova.",
   "Jetzt aktualisieren": "Atualizar agora",

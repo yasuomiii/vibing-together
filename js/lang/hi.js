@@ -271,6 +271,8 @@
   "App installieren": "ऐप इंस्टॉल करें",
   "Zum Installieren: Teilen → Zum Home-Bildschirm": "इंस्टॉल करने के लिए: शेयर → होम स्क्रीन में जोड़ें",
   "Neue Version verfügbar": "नया संस्करण उपलब्ध है",
+  "Patch Notes": "पैच नोट्स",
+  "Außerdem": "इसके अलावा",
   "Neu laden": "फिर से लोड करें",
   "Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.": "आपके पास सबसे नया संस्करण नहीं है। नया संस्करण पाने के लिए पेज को अपडेट करें।",
   "Jetzt aktualisieren": "अभी अपडेट करें",

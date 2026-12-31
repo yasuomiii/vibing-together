@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-31 (7)
+
+- **Patch notes in the update notice:** the large "Neue Version verfügbar" notice shows what is new in a box next to it (on phones below it), in all 7 languages. The box always has the same size; longer lists scroll inside. The small notice has a "Patch Notes" button that opens the same box. With "Später" the box is pulled into the small notice together with the rest. The large notice first shows them with the update after this one. Service worker version 87.
+
 ## 2026-12-31 (6)
 
 - **Fix a part of a take, simpler:** the part is now selected in red directly on the big waveform. "Aufnahme" then records only this part, as often as you like; each attempt replaces the one before. The green "Fertig" button (in the place of "Weiter") ends it.

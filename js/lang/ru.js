@@ -271,6 +271,8 @@
   "App installieren": "Установить приложение",
   "Zum Installieren: Teilen → Zum Home-Bildschirm": "Чтобы установить: Поделиться → На экран «Домой»",
   "Neue Version verfügbar": "Доступна новая версия",
+  "Patch Notes": "Что нового",
+  "Außerdem": "А также",
   "Neu laden": "Перезагрузить",
   "Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.": "У вас не самая новая версия. Обновите страницу, чтобы получить последнюю версию.",
   "Jetzt aktualisieren": "Обновить сейчас",

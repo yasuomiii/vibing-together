@@ -16,13 +16,13 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, R.y - gl_FragCoord.y);
   float narrow = inOut(clamp(q / .58, 0., 1.)), down = pow(clamp((q - .2) / .76, 0., 1.), 2.), soft = smoothstep(0., .3, q);
   float y = clamp(px.y / P.y, 0., 1.), f = y * y * (3. - 2. * y) * narrow;
-  float wide = R.x < R.y ? 1.75 : 1., over = (wide - 1.) * .5 * R.x;   // Hochformat: Klecks breiter als der Schirm, damit er rund bleibt und den Text umschließt
+  float wide = R.x < R.y ? 1.75 : 1.45, over = (wide - 1.) * .5 * R.x;   // Klecks breiter als der Schirm, damit er rund bleibt und Text und Patch Notes umschließt
   float l = mix(-over, P.x - B, f), r = mix(R.x + over, P.x + B, f);
   vec2 u = vec2((px.x - l) / (r - l), (px.y - down * P.y) / mix(R.y, P.y * 1.04, narrow));
   vec4 c = texture(T, clamp(vec2((u.x - .5) * wide + .5, u.y), 0., 1.));
   vec2 k = (u - .5) * 2.;
-  if (k.y > 0.) k.y *= mix(1., .8, narrow);
-  float a = mix(c.a, min(1., c.a * 1.25) * (1. - smoothstep(.5, 1., length(k))), soft);
+  k.y *= mix(1., .78, soft);
+  float a = mix(c.a, min(1., c.a * 1.25) * (1. - smoothstep(.66, 1., length(k))), soft);
   a *= mix(1., 1. - smoothstep(P.y, P.y + 6., px.y), smoothstep(.15, .45, q));   // nichts unter dem kleinen Hinweis
   o = c.a > .001 ? vec4(c.rgb / c.a * a, a) : vec4(0.);
 }`;
@@ -43,9 +43,22 @@ void main() {
     c.fillRect(-100, -100, 200, 200);
     c.restore();
 
-    big.querySelectorAll('h2, p, button').forEach((el) => {
-      const s = getComputedStyle(el), node = el.firstChild;
-      c.globalAlpha = shown * Number(s.opacity);
+    /* Patch Notes: Kasten, dann Trennlinie, Punkte und Text, soweit sie im Kasten gerade zu sehen sind */
+    const box = big.querySelector('.pn-box'), list = box && box.querySelector('.pn-list'), view = list && list.getBoundingClientRect(), fade = box ? shown * Number(getComputedStyle(box).opacity) : 0;
+    const round = (el, s, inset = 0) => { const b = el.getBoundingClientRect(); c.beginPath(); c.roundRect(b.left + inset, b.top + inset, b.width - 2 * inset, b.height - 2 * inset, Math.min(parseFloat(s.borderTopLeftRadius) || 0, b.height / 2)); };
+    const seen = (y) => fade * (box.classList.contains('more') ? VD.clamp((view.bottom - y) / 42, 0, 1) : 1);   // unten blendet die Liste aus, solange sie weitergeht
+    if (box) {
+      const s = getComputedStyle(box), w = parseFloat(s.borderTopWidth);
+      c.globalAlpha = fade;
+      round(box, s); c.fillStyle = s.backgroundColor; c.fill();
+      round(box, s, w / 2); c.lineWidth = w; c.strokeStyle = s.borderTopColor; c.stroke();
+    }
+    big.querySelectorAll('h2, p, button, .pn-box :is(h3, hr, i, b, span)').forEach((el) => {
+      const s = getComputedStyle(el), node = el.firstChild, listed = !!list && list.contains(el);
+      c.save();
+      if (listed) { c.beginPath(); c.rect(view.left, view.top, view.width, view.height); c.clip(); }
+      c.globalAlpha = box && box.contains(el) ? fade : shown * Number(s.opacity);
+      if (!node) { c.globalAlpha = seen(el.getBoundingClientRect().top); round(el, s); c.fillStyle = s.backgroundColor; c.fill(); c.restore(); return; }
       if (el.classList.contains('primary')) {
         const b = el.getBoundingClientRect();
         const pill = (x, y, w, h, color) => { c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fillStyle = color; c.fill(); };
@@ -63,8 +76,10 @@ void main() {
       }
       lines.forEach((n) => {
         const t = c.measureText(n.text);
+        if (listed) c.globalAlpha = seen(n.y + n.h / 2);
         c.fillText(n.text, n.x, n.y + (n.h + t.fontBoundingBoxAscent - t.fontBoundingBoxDescent) / 2);
       });
+      c.restore();
     });
     return pic;
   }
@@ -114,7 +129,7 @@ void main() {
       gl.uniform1f(R.at('B'), Math.min(bar.offsetWidth * 0.36, W * 0.24) * D);
       const q = R.at('q');
       const draw = (v) => { gl.uniform1f(q, v); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-      const blur = VD.h('div', { class: 'upd-blur', 'aria-hidden': 'true' });
+      const blur = VD.h('div', { class: 'upd-blur' + (big.classList.contains('with-notes') ? ' with-notes' : ''), 'aria-hidden': 'true' });
       document.body.append(blur, cv);
       draw(0);
       blur.animate([{ backdropFilter: 'blur(16px)' }, { backdropFilter: 'blur(0px)' }], { duration: MS * 0.45, fill: 'forwards' }).onfinish = () => blur.remove();

@@ -141,6 +141,7 @@ Vibing Together can be installed on phones and PCs and the page itself starts of
 - **Chrome/Edge/Android:** an "App installieren" button appears on the home page. **iPhone/iPad (Safari):** Share → Add to Home Screen (a hint is shown). The button/hint is hidden when already installed.
 - **Caching:** app files are precached; big files (`vendor/ogv`, `vendor/transformers`, `vendor/aac`, `vendor/bergamot`, `vendor/scnet`, `vendor/rnnoise/rnnoise.wasm`, `audio/music/`) are cached on first use. Other origins (PeerJS server, STUN/TURN, translation, Hugging Face) are never cached.
 - **Updates:** a new version shows a large notice over the start page ("Jetzt aktualisieren" / "Später"); on all other screens, and after "Später" (the color shrinks into it), only a small "Neue Version verfügbar – Neu laden" at the bottom, in its own space (`--upd-h`) so that it covers nothing; during a round and while a dialog is open it stays hidden. It never reloads by itself.
+- **Patch notes:** `patchnotes.json` holds what is new in all languages (`top` = title and one sentence, `more` = short points). The notice loads it fresh from the server, because the version still open does not know the new features (the service worker never caches it); without it the notice appears as before. Add only what players notice, and leave the last bigger features in place for small updates. The box has a fixed size and scrolls.
 - **IMPORTANT:** raise `VERSION` at the top of `sw.js` on **every** file change, and add new files to `APP_FILES`. Otherwise users keep the old files.
 - **Storage:** Chrome/Edge installed apps share localStorage/IndexedDB with the browser profile. On iPhone the home-screen app has its own storage (packs and settings are not shared with Safari).
 - The service worker only registers on https or localhost.
@@ -215,6 +216,7 @@ Pure HTML/CSS/JavaScript with no build step: change files, reload the page. All 
 | `js/separate.js`, `js/separate-worker.js` | Separates voices and background for the creator (SCNet) and its web worker |
 | `js/translate.js` | Subtitle translation on the device (Bergamot), language detection |
 | `js/subimport.js` | Import of subtitle files for a dub pack: reading .srt/.vtt/ZIP (also used by the creator), finding the scene in the movie, dialog |
+| `patchnotes.json` | Patch notes shown in the update notice, all languages |
 | `js/updatefx.js` | Effect after "Später" in the large update notice: the color shrinks into the small one |
 | `js/ui.js`, `js/util.js`, `js/main.js` | Shared UI parts (theme button, avatars), helpers and the animated background, start page and joining |
 | `js/i18n.js`, `js/lang/` | Languages and the language menu (see above) |

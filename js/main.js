@@ -258,15 +258,38 @@
 
   /* Hinweis "Neue Version verfügbar": nie automatisch neu laden (mitten in einer Runde wäre das fatal).
      Auf der Startseite groß über dem ganzen Bildschirm, überall sonst und nach "Später" nur klein am unteren Rand. */
-  function showUpdateBar(reg) {
-    if (VD.$('#upd-bar')) return;
+  let updSeen = false;
+  async function showUpdateBar(reg) {
+    if (updSeen) return;
+    updSeen = true;
+    let news = null;   // Patch Notes, immer frisch vom Server: Diese noch offene alte Version kennt die Neuerungen nicht
+    try { const r = await fetch('patchnotes.json', { cache: 'no-store', signal: AbortSignal.timeout(4000) }); if (r.ok) news = await r.json(); } catch { /* dann eben ohne */ }
+    /* Kasten mit den Patch Notes: immer gleich groß, längere Listen scrollen darin */
+    const notes = (cls) => {
+      const n = news[VD.lang] || news.en;
+      const list = VD.h('div', { class: 'pn-list', tabindex: '0' },
+        VD.h('ul', {}, ...n.top.map(([a, b]) => VD.h('li', {}, VD.h('b', { text: a }), VD.h('span', { text: b })))),
+        VD.h('hr'), VD.h('b', { text: VD.t('Außerdem') }),
+        VD.h('ul', { class: 'pn-more' }, ...n.more.map((x) => VD.h('li', {}, VD.h('i'), VD.h('span', { text: x })))));
+      const box = VD.h('section', { class: 'pn-box ' + cls, 'aria-label': VD.t('Patch Notes') }, VD.h('h3', { text: VD.t('Patch Notes') }), list);
+      const more = () => box.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 4);   // unten geht es noch weiter
+      list.addEventListener('scroll', more, { passive: true });
+      const ro = new ResizeObserver(more); [list, ...list.children].forEach((x) => ro.observe(x));   // auch wenn nur der Text umbricht
+      return box;
+    };
     const update = () => {
       let done = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (!done) { done = true; location.reload(); } });
       if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING'); else location.reload();
     };
     const bar = VD.h('div', { id: 'upd-bar', class: 'toast upd-bar', role: 'status' },
-      VD.h('span', { text: VD.t('Neue Version verfügbar') + ' – ' }),
+      VD.h('span', { text: VD.t('Neue Version verfügbar') }), VD.h('i', { 'aria-hidden': 'true', text: '–' }),
+      news && VD.h('button', { class: 'btn link', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: (e) => {
+        const box = notes('lang-menu fx-menu upd-pop'); box.setAttribute('role', 'dialog');
+        VD.ui.popup(e.currentTarget, box);
+        // mittig über dem ganzen Hinweis, nicht nur über dem Knopf
+        box.style.left = (innerWidth - box.offsetWidth) / 2 + 'px'; box.style.top = Math.max(8, bar.getBoundingClientRect().top - box.offsetHeight - 10) + 'px';
+      } }, VD.t('Patch Notes')),
       VD.h('button', { class: 'btn link', type: 'button', onclick: update }, VD.t('Neu laden')));
     document.body.append(bar);
     new ResizeObserver(() => document.body.style.setProperty('--upd-h', bar.offsetHeight ? `calc(${bar.offsetHeight + 12}px + max(1rem, env(safe-area-inset-bottom)))` : '0px')).observe(bar);   // so viel Platz lässt jede Ansicht unten frei
@@ -279,12 +302,12 @@
         if (VD.updateSuck(el, bar)) { el.close(); return; }   // die Farbe zieht sich in den kleinen Hinweis zurück
         el.classList.add('off'); setTimeout(() => el.close(), 280);   // sonst weich ausblenden
       };
-      big = VD.h('dialog', { class: 'upd-big', tabindex: '-1', 'aria-labelledby': 'upd-t', 'aria-describedby': 'upd-p' },
+      big = VD.h('dialog', { class: 'upd-big' + (news ? ' with-notes' : ''), tabindex: '-1', 'aria-labelledby': 'upd-t', 'aria-describedby': 'upd-p' },
         VD.h('div', { class: 'upd-in' },
           VD.h('h2', { id: 'upd-t', text: VD.t('Neue Version verfügbar') }),
           VD.h('p', { id: 'upd-p', text: VD.t('Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.') }),
           VD.h('button', { class: 'btn primary xl', type: 'button', onclick: update }, VD.t('Jetzt aktualisieren')),
-          VD.h('button', { class: 'btn link', type: 'button', onclick: leave }, VD.t('Später'))));
+          VD.h('button', { class: 'btn link', type: 'button', onclick: leave }, VD.t('Später'))), news && notes('upd-notes'));
       big.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
       big.addEventListener('close', () => { later = true; big.remove(); big = null; bar.hidden = false; });   // "Später" oder Esc
       bar.hidden = true;
