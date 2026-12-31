@@ -181,6 +181,53 @@
     return { data: out, shift: d[0], parts: groups.reduce((s, g) => s + (g.d ? g.n : 0), 0) };
   };
 
+  /* Kante einer Auswahl auf die leiseste Stelle in der Nähe (60 ms) legen: Dort fällt ein Schnitt am wenigsten auf */
+  const quietAt = (x, sr, t) => {
+    const w = Math.round(sr * 0.01), r = 6, c = Math.round(t * sr); let best = c, min = Infinity;
+    for (let k = -r; k <= r; k++) { const s = c + k * w; if (s < 0 || s + w > x.length) continue; let e = 0; for (let i = s; i < s + w; i++) e += x[i] * x[i]; e *= 1 + Math.abs(k) * 0.05; if (e < min) { min = e; best = s + (w >> 1); } }
+    return t <= 0 ? 0 : t >= x.length / sr ? x.length : best;
+  };
+  /* Stück [s, e) von x an die Stelle at in out mischen, an beiden Enden 10 ms weich */
+  const addPiece = (out, x, s, e, at, sr) => {
+    const f = Math.min(Math.round(sr * 0.01), (e - s) >> 1);
+    for (let i = Math.max(s, s - at); i < e && at + i - s < out.length; i++) out[at + i - s] += x[i] * (s > 0 || at > 0 ? Math.min(1, (i - s) / f) : 1) * (e < x.length ? Math.min(1, (e - i) / f) : 1);
+  };
+  /* Stelle [von, bis] (Sekunden) stumm schalten, die Länge bleibt */
+  A.cutPart = function (x, sr, sel) {
+    const s = quietAt(x, sr, sel[0]), e = quietAt(x, sr, sel[1]), out = new Float32Array(x.length);
+    if (s > 0) addPiece(out, x, 0, s, 0, sr);
+    if (e < x.length) addPiece(out, x, e, x.length, e, sr);
+    return out;
+  };
+  /* Stelle [von, bis] durch neu Gesprochenes ersetzen. neu liegt auf derselben Zeitachse und beginnt bei at Sekunden (etwas vor der Stelle, endet etwas danach).
+     Das neue Wort rückt an den Anfang des alten. Ist es länger, rückt der Rest des Satzes bis zur nächsten Pause ein wenig nach hinten (höchstens 0,6 s).
+     Lässt sich Anfang oder Ende des neuen Worts nicht erkennen (z. B. den ganzen Satz mitgesprochen), wird genau die Stelle ausgetauscht. */
+  A.patchPart = function (x, sr, sel, neu, at) {
+    const out = A.cutPart(x, sr, sel), s = quietAt(x, sr, sel[0]), e = quietAt(x, sr, sel[1]), N = x.length;
+    const span = A.speechSpan(neu, sr);
+    if (!span || span.end > neu.length / sr - 0.04) {
+      const o = Math.round(at * sr), from = Math.max(0, s - o); addPiece(out, neu, from, Math.min(neu.length, e - o), o + from, sr);
+      return out;
+    }
+    const ps = A.phrases(x, sr), old = ps.find((p) => p.end * sr > s && p.start * sr < e);
+    const n0 = Math.max(0, Math.round((span.start - 0.03) * sr)), n1 = Math.min(neu.length, Math.round((span.end + 0.06) * sr)), len = n1 - n0;
+    let to = Math.max(s, old ? Math.round((old.start - 0.03) * sr) : s);
+    to = Math.max(s, Math.min(to, e - len));                             // länger als das alte: erst den Platz davor nutzen
+    // Was danach noch gesprochen wird, macht Platz: alles bis zu einer Pause, die groß genug ist
+    const next = ps.filter((p) => p.end * sr > e + sr * 0.03), first = next[0];
+    let d = first ? to + len - Math.max(e, Math.round((first.start - 0.03) * sr)) : 0;
+    if (d > sr * 0.02) {
+      const ends = next.map((p) => Math.min(N, Math.round((p.end + 0.05) * sr)));
+      const room = next.map((p, i) => Math.max(0, i + 1 < next.length ? Math.round(next[i + 1].start * sr) - ends[i] : N - ends[i]));
+      d = Math.min(d, Math.round(sr * 0.6));
+      let k = room.findIndex((r) => r >= d); if (k < 0) k = room.indexOf(Math.max(...room));   // nirgends genug Platz: die größte Pause
+      const last = ends[k]; d = Math.min(d, room[k]);
+      out.fill(0, e); addPiece(out, x, e, last, e + d, sr); if (last < N) addPiece(out, x, last, N, last, sr);
+      addPiece(out, neu, n0, Math.min(n1, n0 + Math.max(0, Math.max(e, Math.round((first.start - 0.03) * sr)) + d + Math.round(sr * 0.01) - to)), to, sr);
+    } else addPiece(out, neu, n0, n1, to, sr);
+    return out;
+  };
+
   root.VDA = A;
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
 })(typeof window !== 'undefined' ? window : globalThis);

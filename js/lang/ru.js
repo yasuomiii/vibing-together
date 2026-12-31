@@ -476,6 +476,15 @@
   "Wird gesendet …": "Отправляется …",
   "Lass die Seite noch offen.": "Пока не закрывайте страницу.",
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Всё дошло. Можно дождаться результата или закрыть страницу.",
-  "automatisch übersetzt": "переведено автоматически"
+  "automatisch übersetzt": "переведено автоматически",
+  "Stelle ausbessern": "Исправить фрагмент",
+  "Neu einsprechen": "Записать заново",
+  "Nur wegschneiden": "Только вырезать",
+  "Rückgängig": "Отменить",
+  "Stelle weggeschnitten.": "Фрагмент вырезан.",
+  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Проведите по неверному слову и запишите его заново. Перед ним прозвучит ваша запись, затем говорите вы.",
+  "Gleich bist du dran …": "Сейчас ваша очередь …",
+  "Jetzt sprechen!": "Говорите!",
+  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Фрагмент заменён. Послушайте его кнопкой «Мой дубль»."
 });
 })();

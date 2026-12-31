@@ -476,6 +476,15 @@
   "Wird gesendet …": "Envoi en cours …",
   "Lass die Seite noch offen.": "Laissez la page ouverte pour l’instant.",
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Tout est arrivé. Vous pouvez attendre le résultat ou fermer la page.",
-  "automatisch übersetzt": "traduit automatiquement"
+  "automatisch übersetzt": "traduit automatiquement",
+  "Stelle ausbessern": "Corriger un passage",
+  "Neu einsprechen": "Réenregistrer",
+  "Nur wegschneiden": "Couper seulement",
+  "Rückgängig": "Annuler",
+  "Stelle weggeschnitten.": "Passage coupé.",
+  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Glissez sur le mot raté et réenregistrez-le. Juste avant, vous entendez votre enregistrement, puis c’est à vous.",
+  "Gleich bist du dran …": "Bientôt à vous …",
+  "Jetzt sprechen!": "Parlez maintenant !",
+  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Passage remplacé. Écoutez-le avec « Ma prise »."
 });
 })();

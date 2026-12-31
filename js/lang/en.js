@@ -476,6 +476,15 @@
   "Wird gesendet …": "Sending …",
   "Lass die Seite noch offen.": "Keep this page open for now.",
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Everything has arrived. You can wait for the result or close the page.",
-  "automatisch übersetzt": "translated automatically"
+  "automatisch übersetzt": "translated automatically",
+  "Stelle ausbessern": "Fix a part",
+  "Neu einsprechen": "Record again",
+  "Nur wegschneiden": "Just cut it out",
+  "Rückgängig": "Undo",
+  "Stelle weggeschnitten.": "Part cut out.",
+  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Drag over the wrong word and record it again. You hear your recording shortly before it, then it’s your turn.",
+  "Gleich bist du dran …": "Almost your turn …",
+  "Jetzt sprechen!": "Speak now!",
+  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Part replaced. Listen to it with “My take”."
 });
 })();

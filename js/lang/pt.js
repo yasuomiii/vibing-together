@@ -476,6 +476,15 @@
   "Wird gesendet …": "Enviando …",
   "Lass die Seite noch offen.": "Deixe a página aberta por enquanto.",
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Tudo chegou. Você pode esperar o resultado ou fechar a página.",
-  "automatisch übersetzt": "traduzido automaticamente"
+  "automatisch übersetzt": "traduzido automaticamente",
+  "Stelle ausbessern": "Corrigir uma parte",
+  "Neu einsprechen": "Gravar de novo",
+  "Nur wegschneiden": "Só cortar",
+  "Rückgängig": "Desfazer",
+  "Stelle weggeschnitten.": "Parte cortada.",
+  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Arraste sobre a palavra errada e grave de novo. Pouco antes você ouve sua gravação, depois é a sua vez.",
+  "Gleich bist du dran …": "Quase a sua vez …",
+  "Jetzt sprechen!": "Fale agora!",
+  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Parte substituída. Ouça com “Meu take”."
 });
 })();

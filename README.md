@@ -103,6 +103,10 @@ If the take and the original line can be split at their pauses into the same num
 
 The detection is two small pure functions in `js/analysis.js` (`VDA.speechSpan` and `VDA.autoSync`: `Float32Array` in, seconds out), so they can be tested in Node without a browser. The recording flow is in `js/player.js` (`makeTake`, `origStart`, `buildTake`).
 
+## Fixing a part of a take
+
+*Stelle ausbessern* (under the recording buttons, active once the line has a take) shows the take as a waveform. The selected part can be listened to, cut out (`A.cutPart`) or recorded again (`doFix` in `js/player.js`): video and take run from about 2 s before the part (a countdown replaces this when the part is right at the beginning), the part itself is silent, and the recording continues 0.7 s past it. `A.patchPart` places the new word where the old one began; a longer word pushes the rest of the sentence back by up to 0.6 s into the next pause. If the start or end of the new word cannot be detected, exactly the selected part is swapped. The result becomes the new `base` of the take (`fixed: true`: auto-sync does not move it again), a voice effect is applied afterwards, and `prev` keeps the take before for *Rückgängig*.
+
 ## Voice effects
 
 Every player can move their pitch up or down with a slider (-12 to +12 semitones) and choose a voice effect: *None, Deep, High, Robot, Echo, Phone, Reverb, Villain, Possessed, Possessed 2, Behind the door, Thoughts, Old film, Underwater, Walkie-talkie, Megaphone*. Slider and effect can be combined. The effect is applied on the player's own device to each take before it is uploaded, so the connection to the host and `Scene.finalMix` are unchanged. Order per take: record, loudness normalisation, auto-sync, pitch, effect, normalisation again to `voiceTargetDb` plus soft limiting.

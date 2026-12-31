@@ -476,6 +476,15 @@
   "Wird gesendet …": "भेजा जा रहा है …",
   "Lass die Seite noch offen.": "अभी पेज खुला रखें।",
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "सब कुछ पहुँच गया। आप नतीजे का इंतज़ार कर सकते हैं या पेज बंद कर सकते हैं।",
-  "automatisch übersetzt": "अपने आप अनुवादित"
+  "automatisch übersetzt": "अपने आप अनुवादित",
+  "Stelle ausbessern": "एक हिस्सा सुधारें",
+  "Neu einsprechen": "फिर से बोलें",
+  "Nur wegschneiden": "सिर्फ़ काटें",
+  "Rückgängig": "वापस लें",
+  "Stelle weggeschnitten.": "हिस्सा काट दिया गया।",
+  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "गलत शब्द पर खींचें और उसे फिर से बोलें। उससे ठीक पहले आपकी रिकॉर्डिंग सुनाई देगी, फिर आपकी बारी है।",
+  "Gleich bist du dran …": "अब आपकी बारी आने वाली है …",
+  "Jetzt sprechen!": "अब बोलें!",
+  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "हिस्सा बदल दिया गया। इसे “मेरा टेक” से सुनें।"
 });
 })();
