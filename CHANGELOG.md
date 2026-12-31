@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-31 (5)
+
+- **Voice effect for a part:** the part is now also marked in purple in the waveform on the recording screen, not only in the voice effect window. Service worker version 85.
+
 ## 2026-12-31 (4)
 
 - **Fix a part of a take:** the new "Stelle ausbessern" button under the recording buttons shows your take as a waveform. Drag over a wrong word, then cut it out or record only this part again: your take plays from about 2 seconds before, then you speak. The new word moves to the place of the old one; if it is longer, the rest of the sentence moves back a little into the next pause. "Rückgängig" restores the take before. Service worker version 84.

@@ -16,6 +16,8 @@
 
   /* Liegt die Aufnahme bearbeitbar vor (gesprochen, und die Fassung ohne Effekt ist auf diesem Gerät)? */
   const canEdit = (t) => !!(t && t.base && !t.silent);
+  /* Welcher Teil der Aufnahme hat einen Stimmeffekt? null = keiner oder die ganze. mark: gemerkt, wenn die Aufnahme selbst nur noch beim Host liegt */
+  const fxMark = (t) => (t && (t.mark || (t.fx !== 'none' && t.range))) || null;
   /* Eine Kurve (Werte 0 bis 1) als gespiegelte Wellenform zeichnen */
   function waveArea(g, arr, cw, ch, fill, stroke) {
     if (!arr || !arr.length) return;
@@ -311,7 +313,7 @@
       this.lines.forEach((l, k) => {
         if (Math.abs(k - this.cur) <= 6) return;
         if (l.orig || l.img) { l.orig = null; l.asked = false; if (l.img) { URL.revokeObjectURL(l.img); this.imgUrls = this.imgUrls.filter((u) => u !== l.img); l.img = null; } }
-        const t = this.takes.get(l.i); if (t && t.ack && t.data) this.takes.set(l.i, { data: null, base: null, remote: true, sent: true, ack: true, silent: t.silent, fx: 'none', sync: t.sync });
+        const t = this.takes.get(l.i); if (t && t.ack && t.data) this.takes.set(l.i, { data: null, base: null, remote: true, sent: true, ack: true, silent: t.silent, fx: 'none', sync: t.sync, mark: fxMark(t) });
       });
     }
     /* Der Originalton der aktuellen Zeile ist da (oder kommt nicht mehr): Knöpfe und Wellenform nachziehen */
@@ -497,7 +499,7 @@
       const bTake = mk('', VD.t('Mein Take'), () => this.doTake());
       const bNext = mk('primary', idx === total - 1 ? VD.t('Fertig ▶') : VD.t('Weiter ▶'), () => this.go(1));
       bTake.disabled = !take || !take.data; bNext.disabled = !take; bOrig.disabled = this.lazy && !line.orig;
-      this.ui = { still, video, sub, bar, live, pos, status, bBack, bOrig, bRec, bTake, bNext, line, screen: null, count: null, fxp: null, fixp: null, fixSel: h('i', { class: 'fix-sel', hidden: true, 'aria-hidden': 'true' }), part: null, last: null, range: (take && take.range) || null };
+      this.ui = { still, video, sub, bar, live, pos, status, bBack, bOrig, bRec, bTake, bNext, line, screen: null, count: null, fxp: null, fixp: null, fixSel: h('i', { class: 'fix-sel', hidden: true, 'aria-hidden': 'true' }), fxSel: h('i', { class: 'fx-sel', hidden: true, 'aria-hidden': 'true' }), part: null, last: null, range: (take && take.range) || null };
       this.wv = { orig: (line.pk || []).map((v) => v / 100), mine: take && take.data ? this.peaksOf(take.data, line) : [], run: false };
       requestAnimationFrame(() => this.waveRender());
       const screen = h('div', { class: 'dp-screen' }, still, video, sub, h('div', { class: 'dp-bar' }, bar));
@@ -515,10 +517,10 @@
         h('p', { class: 'dp-who' }, h('b', { style: { '--c': this.profile.color }, text: line.char.toUpperCase() }), ' · ' + VD.t('Du bist dran')),
         h('p', { class: 'dp-cap', text: line.caption || '' }),
         trEl,
-        h('div', { class: 'dp-livewrap', title: VD.t('Tippen: ab hier abspielen'), onclick: (e) => this.seekTo(e, live) }, live, this.ui.fixSel, pos), status,
+        h('div', { class: 'dp-livewrap', title: VD.t('Tippen: ab hier abspielen'), onclick: (e) => this.seekTo(e, live) }, live, this.ui.fxSel, this.ui.fixSel, pos), status,
         h('div', { class: 'dp-btns' }, bBack, bOrig, bRec, bTake, bNext),
         h('div', { class: 'dp-tools' }, (this.ui.fxp = this.fxPill()), (this.ui.fixp = this.fixPill())));
-      this.fixPillSync(this.ui);
+      this.fixPillSync(this.ui); this.markFx(this.ui);
       const wasPlay = this.viewKey === 'play', prevIdx = this._shownIdx;
       this.setView('play', () => el, true);
       this._shownIdx = idx;
@@ -919,8 +921,14 @@
     setTake(u, line, t) {
       this.takes.set(line.i, t); this.saveTake(line.i, t);
       this.uploadTake(line.i, t);                       // sofort zum Host: So ist sie auch nach einem Absturz nicht verloren
-      if (this.ui === u) { this.wv.mine = this.peaksOf(t.data, line); this.waveRender(); }
+      if (this.ui === u) { this.wv.mine = this.peaksOf(t.data, line); this.waveRender(); this.markFx(u); }
     }
+    /* Lila Markierung in der Wellenform: der Teil der Aufnahme, der einen Stimmeffekt hat */
+    markFx(u) {
+      const m = fxMark(this.takes.get(u.line.i)); u.fxSel.hidden = !m;
+      if (m) this.placeSel(u.fxSel, u.line, m);
+    }
+    placeSel(el, line, [a, b]) { const dur = line.s1 - line.s0; el.style.left = (a / dur) * 100 + '%'; el.style.width = ((b - a) / dur) * 100 + '%'; }
     /* Ändert die Aufnahme ohne Effekt (change bekommt sie nach Auto-Sync) und rechnet den Effekt neu. Auto-Sync bleibt danach, wie es war. */
     async applyFix(change, done) {
       const u = this.ui, line = u.line, old = this.takes.get(line.i);
@@ -967,7 +975,7 @@
       // Die eigene Aufnahme endet 0,25 s vor der Stelle, sonst käme ihr letztes Wort über den Lautsprecher mit in die neue
       const pre = old.data.slice(0, Math.max(1, Math.round((sel[0] - 0.25) * SR))), n = Math.min(pre.length, Math.round(SR * 0.02));
       for (let i = 0; i < n; i++) pre[pre.length - 1 - i] *= i / n;
-      u.fixSel.hidden = false; u.fixSel.style.left = (sel[0] / (line.s1 - line.s0)) * 100 + '%'; u.fixSel.style.width = ((sel[1] - sel[0]) / (line.s1 - line.s0)) * 100 + '%';
+      u.fixSel.hidden = false; this.placeSel(u.fixSel, line, sel);
       const started = await this.playSeg(line, { from: Math.max(0, sel[0] - 2), to: fix.end, audio: VD.audio.fromFloat(pre, SR), subtitle: false, onEnd: () => this.finishRecord(false) });
       if (!started) return;
       this.recMark = this.mic.mark(); this.recT = performance.now(); this.mic.hold = this.recMark;
@@ -1092,6 +1100,7 @@
         if (pad > 0) { const d = new Float32Array(pad + n.data.length); d.set(n.data, pad); n.data = d; }
         const take = await this.buildTake(line, n.data, this.recShift || 0, n.gainDb, n.silent, this.fxKey(), null);
         u.range = null;                                 // neue Aufnahme: ein Teil muss neu gewählt werden
+        this.fxPillSync();
         if (this.sceneId !== scId) return;              // die Runde wurde inzwischen beendet
         u.last = 'take'; this.setTake(u, line, take);
       } catch (e) {

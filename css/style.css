@@ -1101,6 +1101,8 @@ html[data-theme="light"] .btn.mk-launch, html[data-theme="light"] .btn.mk-launch
 .fix-sel[hidden] { display: none; }
 .fix-sel.on { background: color-mix(in srgb, var(--rec) 60%, transparent); }
 .dub-play:has(.fix-sel.on) .dp-status { color: var(--tx); font-weight: 800; }
+.fx-sel { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: solid var(--accent); border-width: 0 4px; background: color-mix(in srgb, var(--accent) 34%, transparent); pointer-events: none; }
+.fx-sel[hidden], .dub-play:has(.dp-rec.on) .fx-sel { display: none; }
 /* Nur ein Teil der Aufnahme bekommt den Effekt */
 .fx-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .7rem; }
 .fx-part { display: grid; gap: .6rem; margin-bottom: .9rem; }
