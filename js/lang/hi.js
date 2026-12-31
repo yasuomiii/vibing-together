@@ -338,7 +338,8 @@
   "Aufnahme: Jetzt sprichst du.": "रिकॉर्ड: अब आप बोलें।",
   "Mein Take: Hör dir deine Aufnahme an.": "मेरा टेक: अपनी रिकॉर्डिंग सुनें।",
   "Weiter oder Fertig: zur nächsten Zeile.": "आगे या हो गया: अगली पंक्ति पर।",
-  "Optional: Stimmeffekt direkt unter den Knöpfen, Countdown und Untertitel in den Einstellungen.": "वैकल्पिक: आवाज़ का इफ़ेक्ट बटनों के ठीक नीचे, काउंटडाउन और उपशीर्षक सेटिंग्स में।",
+  "Versprochen? Mit „Stelle ausbessern“ nimmst du nur dieses Wort neu auf.": "बोलने में गलती हुई? “एक हिस्सा सुधारें” से आप सिर्फ़ वही शब्द फिर से रिकॉर्ड करते हैं।",
+  "Optional: Stimmeffekt für alles oder nur einen Teil, Countdown und Untertitel in den Einstellungen.": "वैकल्पिक: आवाज़ का इफ़ेक्ट पूरे पर या सिर्फ़ एक हिस्से पर, काउंटडाउन और उपशीर्षक सेटिंग्स में।",
   "6. Ergebnis": "6. नतीजा",
   "Die Szene läuft mit allen Stimmen.": "दृश्य सभी आवाज़ों के साथ चलता है।",
   "„Nochmal ansehen“ spielt sie noch einmal ab.": "“फिर से देखें” उसे एक बार और चलाता है।",
@@ -431,7 +432,7 @@
   "Der Host hat angehalten.": "होस्ट ने रोक दिया है।",
   "Diese Datei ist kein gültiger Spielstand.": "यह फ़ाइल कोई मान्य सेव किया गेम नहीं है।",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "होस्ट एक डब पैक चुनता है (★ से पसंदीदा सेव होते हैं, “मुझे चौंकाओ” कोई एक अपने आप चुनता है)। हर कोई एक या ज़्यादा पसंदीदा किरदार चुनकर “मैं तैयार हूँ” पर टैप कर सकता है। फिर होस्ट गेम शुरू करता है।",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "वैकल्पिक: स्लाइडर से आपकी आवाज़ ऊँची या गहरी होती है, साथ में खलनायक या पुरानी फ़िल्म जैसे इफ़ेक्ट हैं। हर नया राउंड बिना इफ़ेक्ट के शुरू होता है। सेटिंग्स में बटन छिपाया जा सकता है।",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Mit „Nur ein Teil“ gilt das nur für eine Stelle. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "वैकल्पिक: स्लाइडर से आपकी आवाज़ ऊँची या गहरी होती है, साथ में खलनायक या पुरानी फ़िल्म जैसे इफ़ेक्ट हैं। “सिर्फ़ एक हिस्सा” से यह केवल एक जगह पर लागू होता है। हर नया राउंड बिना इफ़ेक्ट के शुरू होता है। सेटिंग्स में बटन छिपाया जा सकता है।",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "इसके बाद दृश्य सभी आवाज़ों के साथ चलता है। होस्ट रोक सकता है (कुंजी P) और आगे-पीछे जा सकता है, “वीडियो के रूप में सेव करें” उसे डाउनलोड करता है।",
   "Untertitel importieren": "सबटाइटल इम्पोर्ट करें",
   "Name des Films": "फ़िल्म का नाम",
@@ -478,13 +479,13 @@
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "सब कुछ पहुँच गया। आप नतीजे का इंतज़ार कर सकते हैं या पेज बंद कर सकते हैं।",
   "automatisch übersetzt": "अपने आप अनुवादित",
   "Stelle ausbessern": "एक हिस्सा सुधारें",
-  "Neu einsprechen": "फिर से बोलें",
+  "Versprochen? Schieb die rote Auswahl über das falsche Wort und nimm nur diese Stelle neu auf, so oft du willst. Wenn alles passt, tippe auf „Fertig“.": "बोलने में गलती हुई? लाल चयन को गलत शब्द पर खिसकाएँ और सिर्फ़ यही हिस्सा फिर से रिकॉर्ड करें, जितनी बार चाहें। जब ठीक लगे, “पूरा” दबाएँ।",
   "Nur wegschneiden": "सिर्फ़ काटें",
   "Rückgängig": "वापस लें",
   "Stelle weggeschnitten.": "हिस्सा काट दिया गया।",
-  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "गलत शब्द पर खींचें और उसे फिर से बोलें। उससे ठीक पहले आपकी रिकॉर्डिंग सुनाई देगी, फिर आपकी बारी है।",
+  "Schieb die rote Auswahl über das falsche Wort und tippe auf „Aufnahme“.": "लाल चयन को गलत शब्द पर खिसकाएँ और “रिकॉर्ड” दबाएँ।",
   "Gleich bist du dran …": "अब आपकी बारी आने वाली है …",
   "Jetzt sprechen!": "अब बोलें!",
-  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "हिस्सा बदल दिया गया। इसे “मेरा टेक” से सुनें।"
+  "Eingesetzt! Nochmal aufnehmen oder auf „Fertig“ tippen.": "जोड़ दिया गया! फिर से रिकॉर्ड करें या “पूरा” दबाएँ।"
 });
 })();

@@ -496,10 +496,13 @@
       const bBack = mk('dp-back', '◀', () => this.go(-1)); bBack.setAttribute('aria-label', VD.t('Vorherige Zeile')); bBack.disabled = idx === 0;
       const bOrig = mk('', VD.t('Original'), () => this.doOriginal());
       const bRec = mk('dp-rec', VD.t('Aufnahme'), () => this.doRecord());
-      const bTake = mk('', VD.t('Mein Take'), () => this.doTake());
-      const bNext = mk('primary', idx === total - 1 ? VD.t('Fertig ▶') : VD.t('Weiter ▶'), () => this.go(1));
+      const bTake = mk('', VD.t('Mein Take'), () => {
+        const f = this.busy !== 'take' && this.ui.fix;
+        if (f) this.doTake(Math.max(0, f.sel[0] - 1.5), Math.min(line.s1 - line.s0, f.sel[1] + 1.5)); else this.doTake();
+      });
+      const bNext = mk('primary', idx === total - 1 ? VD.t('Fertig ▶') : VD.t('Weiter ▶'), () => { if (!(performance.now() - this._fixEnd < 500)) this.go(1); });   // ein Doppeltipp auf „Fertig“ (Stelle ausbessern) blättert nicht weiter
       bTake.disabled = !take || !take.data; bNext.disabled = !take; bOrig.disabled = this.lazy && !line.orig;
-      this.ui = { still, video, sub, bar, live, pos, status, bBack, bOrig, bRec, bTake, bNext, line, screen: null, count: null, fxp: null, fixp: null, fixSel: h('i', { class: 'fix-sel', hidden: true, 'aria-hidden': 'true' }), fxSel: h('i', { class: 'fx-sel', hidden: true, 'aria-hidden': 'true' }), part: null, last: null, range: (take && take.range) || null };
+      this.ui = { still, video, sub, bar, live, pos, status, bBack, bOrig, bRec, bTake, bNext, line, screen: null, count: null, fxp: null, fixp: null, fix: null, fxSel: h('i', { class: 'fx-sel', hidden: true, 'aria-hidden': 'true' }), part: null, last: null, range: (take && take.range) || null };
       this.wv = { orig: (line.pk || []).map((v) => v / 100), mine: take && take.data ? this.peaksOf(take.data, line) : [], run: false };
       requestAnimationFrame(() => this.waveRender());
       const screen = h('div', { class: 'dp-screen' }, still, video, sub, h('div', { class: 'dp-bar' }, bar));
@@ -517,7 +520,7 @@
         h('p', { class: 'dp-who' }, h('b', { style: { '--c': this.profile.color }, text: line.char.toUpperCase() }), ' · ' + VD.t('Du bist dran')),
         h('p', { class: 'dp-cap', text: line.caption || '' }),
         trEl,
-        h('div', { class: 'dp-livewrap', title: VD.t('Tippen: ab hier abspielen'), onclick: (e) => this.seekTo(e, live) }, live, this.ui.fxSel, this.ui.fixSel, pos), status,
+        h('div', { class: 'dp-livewrap', title: VD.t('Tippen: ab hier abspielen'), onclick: (e) => this.seekTo(e, live) }, live, this.ui.fxSel, pos), status,
         h('div', { class: 'dp-btns' }, bBack, bOrig, bRec, bTake, bNext),
         h('div', { class: 'dp-tools' }, (this.ui.fxp = this.fxPill()), (this.ui.fixp = this.fixPill())));
       this.fixPillSync(this.ui); this.markFx(this.ui);
@@ -545,8 +548,8 @@
       if (u.fxp) u.fxp.disabled = kind != null || !!this._fxWork;
       if (u.fixp) this.fixPillSync(u);
       if (u.part) u.part.sync();
-      u.bBack.disabled = kind != null || this.cur === 0;
-      u.bNext.disabled = kind != null || !t;
+      u.bBack.disabled = kind != null || !!u.fix || this.cur === 0;
+      u.bNext.disabled = kind != null || !!u.fix || !t;
       u.bOrig.disabled = kind === 'rec' || kind === 'take' || kind === 'cd' || (this.lazy && !u.line.orig);
       u.bTake.disabled = kind === 'rec' || kind === 'orig' || kind === 'cd' || (!(t && t.data) && kind !== 'take');
       u.bRec.disabled = kind === 'orig' || kind === 'take';
@@ -649,6 +652,7 @@
       const u = this.ui;
       if (this.busy === 'cd') { if (this._cdCancel) this._cdCancel(); return; }   // Countdown läuft: Abbrechen, es passiert nichts
       if (this.busy === 'rec') { this.finishRecord(true); return; }
+      if (u.fix) return this.doFix();
       if (!this.mic || !this.mic.running) { VD.toast(VD.t('Mikrofon nicht aktiv'), 'warn'); return; }
       this.stopPlayback();
       const line = u.line;
@@ -813,43 +817,58 @@
       VD.ui.popup(anchor, menu);
       part.sync();
     }
-    /* Eigene Aufnahme als Wellenform, auf der man eine Stelle auswählt: Darüberziehen wählt, die Kanten lassen sich verschieben (auch mit den
-       Pfeiltasten). onPick(sel) meldet jede fertige Änderung, sel = [Anfang, Ende] in Sekunden. */
-    waveSelect(line, onPick) {
+    /* Auswahl einer Stelle über einer Wellenform: Die Mitte verschiebt sie, die Kanten ändern die Größe (auch mit den Pfeiltasten), daneben
+       zieht man eine neue auf. onPick(sel) meldet jede fertige Änderung, sel = [Anfang, Ende] in Sekunden. */
+    rangeSelect(line, onPick, ...under) {
       const dur = line.s1 - line.s0, MIN = Math.min(0.2, dur / 2);
       let sel = [0, dur], drag = null;
-      const cv = h('canvas', { 'aria-hidden': 'true' }), mark = h('i', { class: 'fxw-sel', 'aria-hidden': 'true' }), pos = h('i', { class: 'fxw-pos', hidden: true, 'aria-hidden': 'true' });
+      const mark = h('i', { class: 'fxw-sel', 'aria-hidden': 'true' });
       const edge = (k, label) => h('button', { type: 'button', class: 'fxw-edge', role: 'slider', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': dur.toFixed(2), onkeydown: (e) => {
         const d = { ArrowLeft: -0.05, ArrowRight: 0.05 }[e.key]; if (!d) return;
         e.preventDefault(); move(k, sel[k] + d); onPick(sel);
       } });
       const edges = [edge(0, VD.t('Anfang des Teils')), edge(1, VD.t('Ende des Teils'))];
-      const el = h('div', { class: 'fxw' }, cv, mark, pos, ...edges);
+      const el = h('div', { class: 'fxw' }, ...under, mark, ...edges);
       const move = (k, t) => { sel = sel.slice(); sel[k] = k ? VD.clamp(t, sel[0] + MIN, dur) : VD.clamp(t, 0, sel[1] - MIN); place(); };
       const place = () => {
-        mark.style.left = (sel[0] / dur) * 100 + '%'; mark.style.width = ((sel[1] - sel[0]) / dur) * 100 + '%';
+        this.placeSel(mark, line, sel);
         edges.forEach((b, k) => { b.style.left = (sel[k] / dur) * 100 + '%'; b.setAttribute('aria-valuenow', sel[k].toFixed(2)); b.setAttribute('aria-valuetext', sel[k].toFixed(1) + ' s'); });
       };
       const at = (e) => { const r = el.getBoundingClientRect(); return VD.clamp((e.clientX - r.left) / r.width, 0, 1) * dur; };
+      /* Was der Finger greift: 'all' = die ganze Auswahl, 0 oder 1 = ihr Anfang oder Ende, null = daneben (neu aufziehen) */
+      const grip = (t, px) => {
+        const w = sel[1] - sel[0], near = Math.min(14 * px, w / 4), k = Math.abs(t - sel[0]) < Math.abs(t - sel[1]) ? 0 : 1;
+        if (t > sel[0] + near && t < sel[1] - near) return w < dur ? 'all' : null;
+        return Math.abs(t - sel[k]) <= 18 * px ? k : null;
+      };
       el.addEventListener('pointerdown', (e) => {
-        if (e.button) return;
-        const k = edges.indexOf(e.target), t = at(e);
-        drag = { id: e.pointerId, k, t, from: sel, off: k < 0 ? 0 : sel[k] - t };
+        if (e.button || drag) return;
+        const t = at(e), px = dur / el.clientWidth;
+        drag = { id: e.pointerId, k: grip(t, px), t, px, from: sel, on: false };
         el.setPointerCapture(e.pointerId);
       });
       el.addEventListener('pointermove', (e) => {
         if (!drag || drag.id !== e.pointerId) return;
-        const t = at(e);
-        if (drag.k >= 0) move(drag.k, t + drag.off);
-        else if (Math.abs(t - drag.t) >= MIN) { sel = [Math.min(t, drag.t), Math.max(t, drag.t)]; place(); }   // ein bloßer Tipp ändert nichts
+        const { k, t: t0, from } = drag, t = at(e);
+        if (!drag.on && Math.abs(t - t0) < 3 * drag.px) return;   // ein bloßer Tipp ändert nichts
+        drag.on = true;
+        if (k === 'all') { const d = VD.clamp(t - t0, -from[0], dur - from[1]); el.classList.add('moving'); sel = [from[0] + d, from[1] + d]; place(); }
+        else if (k != null) move(k, from[k] + t - t0);
+        else if (Math.abs(t - t0) >= MIN) { sel = [Math.min(t, t0), Math.max(t, t0)]; place(); }
       });
-      const drop = (e) => { if (!drag || drag.id !== e.pointerId) return; const was = drag.from; drag = null; if (sel !== was) onPick(sel); };
+      const drop = (e) => { if (!drag || drag.id !== e.pointerId) return; const was = drag.from; drag = null; el.classList.remove('moving'); if (sel !== was) onPick(sel); };
       el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
       return {
         el,
         set: (v) => { sel = v; place(); },
         /* Vorschlag zum Anfangen: die Mitte des Gesprochenen */
-        guess: (take) => { const s = A.speechSpan(take.base, SR) || { start: 0, end: dur }, q = (s.end - s.start) / 4, v = [Math.max(0, s.start + q), Math.min(dur, s.end - q)]; return v[1] - v[0] < MIN ? [0, dur] : v; },
+        guess: (take) => { const s = A.speechSpan(take.base, SR) || { start: 0, end: dur }, q = (s.end - s.start) / 4, v = [Math.max(0, s.start + q), Math.min(dur, s.end - q)]; return v[1] - v[0] < MIN ? [0, dur] : v; }
+      };
+    }
+    /* Auswahl auf einer eigenen kleinen Wellenform der Aufnahme (Effekt-Fenster) */
+    waveSelect(line, onPick) {
+      const dur = line.s1 - line.s0, cv = h('canvas', { 'aria-hidden': 'true' }), pos = h('i', { class: 'fxw-pos', hidden: true, 'aria-hidden': 'true' });
+      return Object.assign(this.rangeSelect(line, onPick, cv, pos), {
         draw: () => {
           if (!cv.clientWidth) return;
           const dpr = window.devicePixelRatio || 1, cw = cv.clientWidth, ch = cv.clientHeight, wc = VD.waveColors(), g = cv.getContext('2d');
@@ -859,7 +878,7 @@
         },
         /* Positionsstrich ab p0 (0 bis 1), null = weg */
         run: (p0) => { if (p0 == null) { pos.hidden = true; pos.getAnimations().forEach((a) => a.cancel()); return; } pos.hidden = false; pos.animate([{ left: p0 * 100 + '%' }, { left: '100%' }], { duration: dur * (1 - p0) * 1000, fill: 'forwards' }); }
-      };
+      });
     }
     /* Oberer Bereich im Effekt-Fenster: „Nur ein Teil“ zeigt die Aufnahme zum Auswählen. Danach ist derselbe Knopf „Ganze Aufnahme“ und hebt die Auswahl auf. */
     fxPart(u) {
@@ -887,35 +906,32 @@
 
     /* ---------- Stelle ausbessern: einen Versprecher wegschneiden oder nur diese Stelle neu einsprechen ---------- */
     fixPill() {
-      const b = h('button', { class: 'fx-pill glass', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => this.fixPanel(b) }, h('b', { text: VD.t('Stelle ausbessern') }), h('i', { 'aria-hidden': 'true', text: '▾' }));
-      return b;
+      return h('button', { class: 'fx-pill glass', type: 'button', onclick: () => this.startFix() }, h('b', { text: VD.t('Stelle ausbessern') }));
     }
     fixPillSync(u) {
-      const ok = canEdit(this.takes.get(u.line.i));
-      u.fixp.disabled = !!this.busy || !!this._fxWork || !ok;
+      const t = this.takes.get(u.line.i), ok = canEdit(t), work = !!this._fxWork;
+      u.fixp.disabled = !!this.busy || work || !ok;
       u.fixp.title = ok ? '' : VD.t('Nimm zuerst etwas auf.');
+      if (!u.fix) return;
+      const lock = work || this.busy === 'rec' || this.busy === 'cd', { cut, undo, done, area } = u.fix;
+      [cut, undo, done].forEach((b) => { b.disabled = lock; });
+      undo.style.display = t.prev ? '' : 'none'; area.el.inert = lock;
     }
-    fixPanel(anchor) {
-      const u = this.ui, line = u.line, take = () => this.takes.get(line.i);
-      let sel;
-      const pick = (v) => { sel = v; this.stopTake(); }, wave = this.waveSelect(line, pick);
-      const btn = (cls, label, fn) => h('button', { type: 'button', class: 'btn sm ' + cls, onclick: fn }, label);
-      const listen = btn('', '', () => { if (this.busy === 'take') this.stopTake(); else this.doTake(sel[0], sel[1]); });
-      const again = btn('fix-rec', VD.t('Neu einsprechen'), () => { this.stopTake(); menu._close(); this.doFix(sel); });
-      const cut = btn('', VD.t('Nur wegschneiden'), () => { this.stopTake(); this.fx('tap'); this.applyFix((x) => A.cutPart(x, SR, sel), VD.t('Stelle weggeschnitten.')); });
-      const undo = btn('ghost', VD.t('Rückgängig'), () => { this.stopTake(); this.fx('tap'); this.undoFix(); });
-      const menu = h('div', { class: 'lang-menu fx-menu fx-panel', role: 'dialog', 'aria-label': VD.t('Stelle ausbessern') },
-        h('div', { class: 'fx-head' }, h('b', { text: VD.t('Stelle ausbessern') }), undo),
-        h('div', { class: 'fx-part' }, h('p', { class: 'hint', text: VD.t('Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.') }), wave.el, h('div', { class: 'fix-btns' }, listen, cut, again)));
-      wave.set(sel = wave.guess(take()));
-      u.part = { run: wave.run, sync: () => {
-        listen.textContent = this.busy === 'take' ? VD.t('Stopp') : VD.t('▶ Anhören');
-        [listen, again, cut].forEach((b) => { b.disabled = !!this._fxWork; });
-        undo.style.visibility = take() && take().prev ? '' : 'hidden'; undo.disabled = !!this._fxWork;
-        wave.draw();
-      } };
-      VD.ui.popup(anchor, menu);
-      u.part.sync();
+    /* Die rote Auswahl liegt auf der großen Wellenform. Bis „Fertig“ gilt: „Aufnahme“ nimmt nur diese Stelle auf, beliebig oft, und „Mein Take“ spielt sie mit etwas davor und danach. */
+    startFix() {
+      const u = this.ui, line = u.line, area = this.rangeSelect(line, (v) => { u.fix.sel = v; this.stopTake(); });
+      const btn = (cls, label, fn) => h('button', { type: 'button', class: 'btn ' + cls, onclick: () => { this.stopPlayback(); this.setBusy(null); this.fx('tap'); fn(); } }, label);
+      const cut = btn('sm', VD.t('Nur wegschneiden'), () => this.applyFix((x) => A.cutPart(x, SR, u.fix.sel), VD.t('Stelle weggeschnitten.')));
+      const undo = btn('sm ghost', VD.t('Rückgängig'), () => this.undoFix()), done = btn('primary fix-done', VD.t('Fertig ✓'), () => this.stopFix());
+      u.fix = { sel: area.guess(this.takes.get(line.i)), area, cut, undo, done, bar: h('div', { class: 'fix-bar' }, cut, undo) };
+      area.set(u.fix.sel); area.el.classList.add('fix-area'); area.el.title = ''; area.el.onclick = (e) => e.stopPropagation();
+      u.live.after(area.el); u.fixp.after(u.fix.bar); u.bNext.after(done);   // „Fertig“ steht so lange an der Stelle von „Weiter“
+      this.fx('tap'); this.setBusy(null);
+      u.status.textContent = VD.t('Schieb die rote Auswahl über das falsche Wort und tippe auf „Aufnahme“.');
+    }
+    stopFix() {
+      const u = this.ui; u.fix.area.el.remove(); u.fix.bar.remove(); u.fix.done.remove(); u.fix = null; this._fixEnd = performance.now();
+      u.status.textContent = ''; this.setBusy(null); u.fixp.focus({ preventScroll: true });
     }
     /* Aufnahme der Zeile durch ein geändertes Take ersetzen */
     setTake(u, line, t) {
@@ -929,16 +945,22 @@
       if (m) this.placeSel(u.fxSel, u.line, m);
     }
     placeSel(el, line, [a, b]) { const dur = line.s1 - line.s0; el.style.left = (a / dur) * 100 + '%'; el.style.width = ((b - a) / dur) * 100 + '%'; }
+    /* Aufnahme, in die die Stelle eingesetzt wird: Bei gleicher Auswahl ersetzt jeder Versuch den vorigen, statt sich auf ihn zu setzen */
+    fixSource(u) { const t = this.takes.get(u.line.i); return t.src && t.src.sel === u.fix.sel ? t.src.take : t; }
     /* Ändert die Aufnahme ohne Effekt (change bekommt sie nach Auto-Sync) und rechnet den Effekt neu. Auto-Sync bleibt danach, wie es war. */
     async applyFix(change, done) {
-      const u = this.ui, line = u.line, old = this.takes.get(line.i);
+      const u = this.ui, line = u.line, old = this.takes.get(line.i), sel = u.fix.sel, src = this.fixSource(u);
       if (this._fxWork || !canEdit(old)) return;
       this._fxWork = true; this.workSync(u);
       let ok = false;
       try {
-        const base = change(this.makeTake(line, old.base, old.lead, old.gainDb, false, old.fixed).data);
+        const base = change(this.makeTake(line, src.base, src.lead, src.gainDb, false, src.fixed).data);
         const nt = await this.buildTake(line, base, 0, old.gainDb, false, this.fxKey(), old.range, true);
-        if (this.takes.get(line.i) === old) { nt.prev = old; this.setTake(u, line, nt); ok = true; }
+        if (this.takes.get(line.i) === old) {
+          nt.prev = old; nt.src = { sel, take: src }; this.setTake(u, line, nt); ok = true;
+          let t = nt; for (let i = 0; i < 10 && t; i++) t = t.prev;
+          if (t) t.prev = t.src = null;                 // höchstens 10 Schritte zurück, sonst füllt sich der Speicher
+        }
       } catch (e) { console.error(e); VD.toast(VD.t('Aufnahme konnte nicht verarbeitet werden'), 'warn'); }
       this._fxWork = false;
       if (this.ui !== u) return;
@@ -955,16 +977,16 @@
     /* Knöpfe sperren, solange gerechnet wird, und danach wieder freigeben */
     workSync(u) {
       const on = !!this._fxWork;
-      u.bTake.classList.toggle('busy', on); u.bNext.disabled = on || !!this.busy || !this.takes.get(u.line.i);
+      u.bTake.classList.toggle('busy', on); u.bNext.disabled = on || !!this.busy || !!u.fix || !this.takes.get(u.line.i);
       u.fxp.classList.toggle('busy', on); u.fxp.disabled = on || !!this.busy;
       this.fixPillSync(u);
       if (u.part) u.part.sync();
     }
     /* Nur die Stelle sel neu aufnehmen: Bild und eigene Aufnahme laufen ab etwa 2 Sekunden davor, an der Stelle ist es still und man spricht.
        Die Aufnahme reicht etwas über die Stelle hinaus, damit ein zu spät gesprochenes Wort nicht abgeschnitten wird. */
-    async doFix(sel) {
-      const u = this.ui, line = u.line, old = this.takes.get(line.i);
-      if (this.busy || !canEdit(old)) return;
+    async doFix() {
+      const u = this.ui, line = u.line, old = this.takes.get(line.i), sel = u.fix.sel;
+      if (this.busy || this._fxWork || !canEdit(old)) return;
       if (!this.mic || !this.mic.running) { VD.toast(VD.t('Mikrofon nicht aktiv'), 'warn'); return; }
       const secs = Number(VD.store.get('countdown', 0)) || (sel[0] < 1 ? 3 : 0);   // ganz vorne gibt es keinen Vorlauf: dafür herunterzählen
       if (secs && !(await this.countdown(u, secs))) return;
@@ -975,7 +997,6 @@
       // Die eigene Aufnahme endet 0,25 s vor der Stelle, sonst käme ihr letztes Wort über den Lautsprecher mit in die neue
       const pre = old.data.slice(0, Math.max(1, Math.round((sel[0] - 0.25) * SR))), n = Math.min(pre.length, Math.round(SR * 0.02));
       for (let i = 0; i < n; i++) pre[pre.length - 1 - i] *= i / n;
-      u.fixSel.hidden = false; this.placeSel(u.fixSel, line, sel);
       const started = await this.playSeg(line, { from: Math.max(0, sel[0] - 2), to: fix.end, audio: VD.audio.fromFloat(pre, SR), subtitle: false, onEnd: () => this.finishRecord(false) });
       if (!started) return;
       this.recMark = this.mic.mark(); this.recT = performance.now(); this.mic.hold = this.recMark;
@@ -983,11 +1004,11 @@
       this.recDur = fix.end - this.recShift;
       this.waveStart('fix', started, line);
       this.sendRec();
-      this._cue = setTimeout(() => { if (this._fix === fix && this.ui === u) { u.status.textContent = VD.t('Jetzt sprechen!'); u.fixSel.classList.add('on'); } }, Math.max(0, sel[0] - this.recShift) * 1000);
+      this._cue = setTimeout(() => { if (this._fix === fix && this.ui === u) { u.status.textContent = VD.t('Jetzt sprechen!'); u.fix.area.el.classList.add('on'); } }, Math.max(0, sel[0] - this.recShift) * 1000);
     }
     endFix(u) {
       const fix = this._fix; this._fix = null; clearTimeout(this._cue);
-      if (u && u.fixSel) { u.fixSel.hidden = true; u.fixSel.classList.remove('on'); }
+      if (u && u.fix) u.fix.area.el.classList.remove('on');
       return fix;
     }
     async finishFix(u, line, scId) {
@@ -1000,7 +1021,7 @@
         const n = x && A.normalize(x, SR, { targetDb: this.fixLevel(line, fix) });
         if (this.sceneId !== scId) return;              // die Runde wurde inzwischen beendet
         if (n && !n.silent && this.takes.get(line.i) === fix.old && this.ui === u) {
-          msg = gap ? VD.t('Dein Gerät war kurz überlastet, die Aufnahme kann Lücken haben. Schließe andere Programme und nimm nochmal auf.') : VD.t('Stelle ersetzt. Hör sie dir mit „Mein Take“ an.');
+          msg = gap ? VD.t('Dein Gerät war kurz überlastet, die Aufnahme kann Lücken haben. Schließe andere Programme und nimm nochmal auf.') : VD.t('Eingesetzt! Nochmal aufnehmen oder auf „Fertig“ tippen.');
           await this.applyFix((b) => A.patchPart(b, SR, fix.sel, n.data, this.recShift + from), msg); ok = true;
         }
       } catch (e) { console.error(e); VD.toast(VD.t('Aufnahme konnte nicht verarbeitet werden'), 'warn'); msg = ''; }

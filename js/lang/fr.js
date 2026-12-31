@@ -338,7 +338,8 @@
   "Aufnahme: Jetzt sprichst du.": "Enregistrer : c’est à toi de parler.",
   "Mein Take: Hör dir deine Aufnahme an.": "Ma prise : écoute ton enregistrement.",
   "Weiter oder Fertig: zur nächsten Zeile.": "Suivant ou Terminé : ligne suivante.",
-  "Optional: Stimmeffekt direkt unter den Knöpfen, Countdown und Untertitel in den Einstellungen.": "En option : effet de voix juste sous les boutons, compte à rebours et sous-titres dans les réglages.",
+  "Versprochen? Mit „Stelle ausbessern“ nimmst du nur dieses Wort neu auf.": "La langue a fourché ? Avec « Corriger un passage », vous ne réenregistrez que ce mot.",
+  "Optional: Stimmeffekt für alles oder nur einen Teil, Countdown und Untertitel in den Einstellungen.": "En option : effet de voix pour tout ou une partie seulement, compte à rebours et sous-titres dans les réglages.",
   "6. Ergebnis": "6. Résultat",
   "Die Szene läuft mit allen Stimmen.": "La scène passe avec toutes les voix.",
   "„Nochmal ansehen“ spielt sie noch einmal ab.": "« Regarder à nouveau » la rejoue.",
@@ -431,7 +432,7 @@
   "Der Host hat angehalten.": "L’hôte a mis en pause.",
   "Diese Datei ist kein gültiger Spielstand.": "Ce fichier n’est pas une partie enregistrée valide.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "L’hôte choisit un pack de doublage (★ garde les favoris, « Surprenez-moi » en choisit un au hasard). Chacun peut choisir un ou plusieurs rôles souhaités et toucher « Je suis prêt ». Ensuite, l’hôte lance la partie.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Facultatif : le curseur rend ta voix plus aiguë ou plus grave, et il y a des effets comme Méchant ou Vieux film. Chaque nouvelle manche commence sans effet. Tu peux masquer le bouton dans les réglages.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Mit „Nur ein Teil“ gilt das nur für eine Stelle. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Facultatif : le curseur rend votre voix plus aiguë ou plus grave, et il y a des effets comme Méchant ou Vieux film. Avec « Une partie seulement », cela ne vaut que pour un passage. Chaque nouvelle manche commence sans effet. Vous pouvez masquer le bouton dans les réglages.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "Ensuite, la scène est jouée avec toutes les voix. L’hôte peut mettre en pause (touche P) et avancer ou reculer, « Enregistrer en vidéo » la télécharge.",
   "Untertitel importieren": "Importer des sous-titres",
   "Name des Films": "Nom du film",
@@ -478,13 +479,13 @@
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Tout est arrivé. Vous pouvez attendre le résultat ou fermer la page.",
   "automatisch übersetzt": "traduit automatiquement",
   "Stelle ausbessern": "Corriger un passage",
-  "Neu einsprechen": "Réenregistrer",
+  "Versprochen? Schieb die rote Auswahl über das falsche Wort und nimm nur diese Stelle neu auf, so oft du willst. Wenn alles passt, tippe auf „Fertig“.": "La langue a fourché ? Glissez la sélection rouge sur le mot raté et réenregistrez seulement ce passage, autant de fois que vous voulez. Quand tout va bien, touchez « Terminé ».",
   "Nur wegschneiden": "Couper seulement",
   "Rückgängig": "Annuler",
   "Stelle weggeschnitten.": "Passage coupé.",
-  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Glissez sur le mot raté et réenregistrez-le. Juste avant, vous entendez votre enregistrement, puis c’est à vous.",
+  "Schieb die rote Auswahl über das falsche Wort und tippe auf „Aufnahme“.": "Glissez la sélection rouge sur le mot raté et touchez « Enregistrer ».",
   "Gleich bist du dran …": "Bientôt à vous …",
   "Jetzt sprechen!": "Parlez maintenant !",
-  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Passage remplacé. Écoutez-le avec « Ma prise »."
+  "Eingesetzt! Nochmal aufnehmen oder auf „Fertig“ tippen.": "Inséré ! Réenregistrez ou touchez « Terminé »."
 });
 })();

@@ -338,7 +338,8 @@
   "Aufnahme: Jetzt sprichst du.": "Grabar: ahora hablas tú.",
   "Mein Take: Hör dir deine Aufnahme an.": "Mi toma: escucha tu grabación.",
   "Weiter oder Fertig: zur nächsten Zeile.": "Siguiente o Listo: a la siguiente línea.",
-  "Optional: Stimmeffekt direkt unter den Knöpfen, Countdown und Untertitel in den Einstellungen.": "Opcional: efecto de voz justo debajo de los botones; cuenta atrás y subtítulos en los ajustes.",
+  "Versprochen? Mit „Stelle ausbessern“ nimmst du nur dieses Wort neu auf.": "¿Te has equivocado? Con «Corregir una parte» grabas de nuevo solo esa palabra.",
+  "Optional: Stimmeffekt für alles oder nur einen Teil, Countdown und Untertitel in den Einstellungen.": "Opcional: efecto de voz para todo o solo una parte; cuenta atrás y subtítulos en los ajustes.",
   "6. Ergebnis": "6. Resultado",
   "Die Szene läuft mit allen Stimmen.": "La escena suena con todas las voces.",
   "„Nochmal ansehen“ spielt sie noch einmal ab.": "«Ver otra vez» la reproduce de nuevo.",
@@ -431,7 +432,7 @@
   "Der Host hat angehalten.": "El anfitrión ha pausado.",
   "Diese Datei ist kein gültiger Spielstand.": "Este archivo no es una partida guardada válida.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "El anfitrión elige un pack de doblaje (con ★ guardas favoritos, «Sorpréndeme» elige uno al azar). Cada uno puede elegir uno o varios papeles deseados y tocar «Estoy listo». Después el anfitrión inicia el juego.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Opcional: con el control tu voz suena más aguda o más grave, y hay efectos como Villano o Película antigua. Cada ronda nueva empieza sin efecto. En los ajustes puedes ocultar el botón.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Mit „Nur ein Teil“ gilt das nur für eine Stelle. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Opcional: con el control tu voz suena más aguda o más grave, y hay efectos como Villano o Película antigua. Con «Solo una parte» se aplica solo a un fragmento. Cada ronda nueva empieza sin efecto. En los ajustes puedes ocultar el botón.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "Después se reproduce la escena con todas las voces. El anfitrión puede pausar (tecla P) y saltar atrás o adelante; «Guardar como vídeo» la descarga.",
   "Untertitel importieren": "Importar subtítulos",
   "Name des Films": "Nombre de la película",
@@ -478,13 +479,13 @@
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Ha llegado todo. Puedes esperar el resultado o cerrar la página.",
   "automatisch übersetzt": "traducido automáticamente",
   "Stelle ausbessern": "Corregir una parte",
-  "Neu einsprechen": "Grabar de nuevo",
+  "Versprochen? Schieb die rote Auswahl über das falsche Wort und nimm nur diese Stelle neu auf, so oft du willst. Wenn alles passt, tippe auf „Fertig“.": "¿Te has equivocado? Desliza la selección roja sobre la palabra equivocada y graba solo esa parte de nuevo, tantas veces como quieras. Cuando quede bien, toca «Listo».",
   "Nur wegschneiden": "Solo cortar",
   "Rückgängig": "Deshacer",
   "Stelle weggeschnitten.": "Parte cortada.",
-  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Arrastra sobre la palabra equivocada y grábala de nuevo. Justo antes oyes tu grabación y luego te toca a ti.",
+  "Schieb die rote Auswahl über das falsche Wort und tippe auf „Aufnahme“.": "Desliza la selección roja sobre la palabra equivocada y toca «Grabar».",
   "Gleich bist du dran …": "Casi te toca …",
   "Jetzt sprechen!": "¡Habla ahora!",
-  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Parte reemplazada. Escúchala con «Mi toma»."
+  "Eingesetzt! Nochmal aufnehmen oder auf „Fertig“ tippen.": "¡Insertado! Graba de nuevo o toca «Listo»."
 });
 })();

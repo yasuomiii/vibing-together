@@ -338,7 +338,8 @@
   "Aufnahme: Jetzt sprichst du.": "Record: now you speak.",
   "Mein Take: Hör dir deine Aufnahme an.": "My take: listen to your recording.",
   "Weiter oder Fertig: zur nächsten Zeile.": "Next or Done: on to the next line.",
-  "Optional: Stimmeffekt direkt unter den Knöpfen, Countdown und Untertitel in den Einstellungen.": "Optional: voice effect right below the buttons, countdown and subtitles in the settings.",
+  "Versprochen? Mit „Stelle ausbessern“ nimmst du nur dieses Wort neu auf.": "Slip of the tongue? With “Fix a part” you record only that word again.",
+  "Optional: Stimmeffekt für alles oder nur einen Teil, Countdown und Untertitel in den Einstellungen.": "Optional: voice effect for everything or only a part, countdown and subtitles in the settings.",
   "6. Ergebnis": "6. Result",
   "Die Szene läuft mit allen Stimmen.": "The scene plays with all voices.",
   "„Nochmal ansehen“ spielt sie noch einmal ab.": "“Watch again” plays it once more.",
@@ -431,7 +432,7 @@
   "Der Host hat angehalten.": "The host paused.",
   "Diese Datei ist kein gültiger Spielstand.": "This file is not a valid saved game.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "The host picks a dub pack (★ saves favorites, “Surprise me” picks one at random). Everyone can choose one or more preferred roles and tap “I'm ready”. Then the host starts the game.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Optional: the slider makes your voice higher or lower, and there are effects like Villain or Old film. Every new round starts without an effect. You can hide the button in the settings.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Mit „Nur ein Teil“ gilt das nur für eine Stelle. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "Optional: the slider makes your voice higher or lower, and there are effects like Villain or Old film. With “Only a part” this applies to just one spot. Every new round starts without an effect. You can hide the button in the settings.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "Afterwards the scene plays with all the voices. The host can pause (key P) and jump back or forward, “Save as video” downloads it.",
   "Untertitel importieren": "Import subtitles",
   "Name des Films": "Name of the movie",
@@ -478,13 +479,13 @@
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Everything has arrived. You can wait for the result or close the page.",
   "automatisch übersetzt": "translated automatically",
   "Stelle ausbessern": "Fix a part",
-  "Neu einsprechen": "Record again",
+  "Versprochen? Schieb die rote Auswahl über das falsche Wort und nimm nur diese Stelle neu auf, so oft du willst. Wenn alles passt, tippe auf „Fertig“.": "Slip of the tongue? Slide the red selection over the wrong word and record only this part again, as often as you like. When it fits, tap “Done”.",
   "Nur wegschneiden": "Just cut it out",
   "Rückgängig": "Undo",
   "Stelle weggeschnitten.": "Part cut out.",
-  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Drag over the wrong word and record it again. You hear your recording shortly before it, then it’s your turn.",
+  "Schieb die rote Auswahl über das falsche Wort und tippe auf „Aufnahme“.": "Slide the red selection over the wrong word and tap “Record”.",
   "Gleich bist du dran …": "Almost your turn …",
   "Jetzt sprechen!": "Speak now!",
-  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Part replaced. Listen to it with “My take”."
+  "Eingesetzt! Nochmal aufnehmen oder auf „Fertig“ tippen.": "Inserted! Record again or tap “Done”."
 });
 })();

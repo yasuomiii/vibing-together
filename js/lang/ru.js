@@ -338,7 +338,8 @@
   "Aufnahme: Jetzt sprichst du.": "Запись: теперь говоришь ты.",
   "Mein Take: Hör dir deine Aufnahme an.": "Мой дубль: послушай свою запись.",
   "Weiter oder Fertig: zur nächsten Zeile.": "Далее или Готово: к следующей строке.",
-  "Optional: Stimmeffekt direkt unter den Knöpfen, Countdown und Untertitel in den Einstellungen.": "По желанию: эффект голоса прямо под кнопками, обратный отсчёт и субтитры в настройках.",
+  "Versprochen? Mit „Stelle ausbessern“ nimmst du nur dieses Wort neu auf.": "Оговорились? С «Исправить фрагмент» вы записываете заново только это слово.",
+  "Optional: Stimmeffekt für alles oder nur einen Teil, Countdown und Untertitel in den Einstellungen.": "По желанию: эффект голоса для всей записи или только части, обратный отсчёт и субтитры в настройках.",
   "6. Ergebnis": "6. Результат",
   "Die Szene läuft mit allen Stimmen.": "Сцена звучит со всеми голосами.",
   "„Nochmal ansehen“ spielt sie noch einmal ab.": "«Смотреть ещё раз» проигрывает её снова.",
@@ -431,7 +432,7 @@
   "Der Host hat angehalten.": "Хост поставил на паузу.",
   "Diese Datei ist kein gültiger Spielstand.": "Этот файл не является сохранением игры.",
   "Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.": "Хост выбирает пакет озвучки (★ сохраняет избранное, «Удиви меня» выбирает случайный). Каждый может выбрать одну или несколько желаемых ролей и нажать «Я готов». Затем хост начинает игру.",
-  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "По желанию: ползунок делает голос выше или ниже, а ещё есть эффекты, например «Злодей» или «Старое кино». Каждый новый раунд начинается без эффекта. Кнопку можно скрыть в настройках.",
+  "Optional: Mit dem Regler wird deine Stimme höher oder tiefer, dazu gibt es Effekte wie Bösewicht oder Alter Film. Mit „Nur ein Teil“ gilt das nur für eine Stelle. Jede neue Runde beginnt ohne Effekt. In den Einstellungen kannst du den Knopf ausblenden.": "По желанию: ползунок делает голос выше или ниже, а ещё есть эффекты, например «Злодей» или «Старое кино». С «Только часть» это действует лишь на один фрагмент. Каждый новый раунд начинается без эффекта. Кнопку можно скрыть в настройках.",
   "Danach läuft die Szene mit allen Stimmen. Der Host kann anhalten (Taste P) und vor- oder zurückspringen, „Als Video speichern“ lädt sie herunter.": "После этого сцена звучит со всеми голосами. Хост может поставить на паузу (клавиша P) и перейти назад или вперёд, «Сохранить как видео» скачивает её.",
   "Untertitel importieren": "Импорт субтитров",
   "Name des Films": "Название фильма",
@@ -478,13 +479,13 @@
   "Alles ist angekommen. Du kannst auf das Ergebnis warten oder die Seite schließen.": "Всё дошло. Можно дождаться результата или закрыть страницу.",
   "automatisch übersetzt": "переведено автоматически",
   "Stelle ausbessern": "Исправить фрагмент",
-  "Neu einsprechen": "Записать заново",
+  "Versprochen? Schieb die rote Auswahl über das falsche Wort und nimm nur diese Stelle neu auf, so oft du willst. Wenn alles passt, tippe auf „Fertig“.": "Оговорились? Передвиньте красное выделение на неверное слово и запишите заново только этот фрагмент, сколько угодно раз. Когда всё получилось, нажмите «Готово».",
   "Nur wegschneiden": "Только вырезать",
   "Rückgängig": "Отменить",
   "Stelle weggeschnitten.": "Фрагмент вырезан.",
-  "Ziehe über das falsche Wort und sprich es neu ein. Kurz davor hörst du deine Aufnahme, dann bist du dran.": "Проведите по неверному слову и запишите его заново. Перед ним прозвучит ваша запись, затем говорите вы.",
+  "Schieb die rote Auswahl über das falsche Wort und tippe auf „Aufnahme“.": "Передвиньте красное выделение на неверное слово и нажмите «Запись».",
   "Gleich bist du dran …": "Сейчас ваша очередь …",
   "Jetzt sprechen!": "Говорите!",
-  "Stelle ersetzt. Hör sie dir mit „Mein Take“ an.": "Фрагмент заменён. Послушайте его кнопкой «Мой дубль»."
+  "Eingesetzt! Nochmal aufnehmen oder auf „Fertig“ tippen.": "Вставлено! Запишите ещё раз или нажмите «Готово»."
 });
 })();

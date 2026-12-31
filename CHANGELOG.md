@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2026-12-31 (6)
+
+- **Fix a part of a take, simpler:** the part is now selected in red directly on the big waveform. "Aufnahme" then records only this part, as often as you like; each attempt replaces the one before. The green "Fertig" button (in the place of "Weiter") ends it.
+- **Selections can be moved:** drag the middle of a selection to move it without changing its size, also for the voice effect. Drag the edges to resize it, or drag beside it to draw a new one.
+- **Tutorial and help:** new step "Stelle ausbessern", part of the voice effect mentioned, new pictures in all 7 languages. Service worker version 86.
+
 ## 2026-12-31 (5)
 
 - **Voice effect for a part:** the part is now also marked in purple in the waveform on the recording screen, not only in the voice effect window. Service worker version 85.
