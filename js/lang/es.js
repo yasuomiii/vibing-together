@@ -273,6 +273,7 @@
   "Neue Version verfügbar": "Nueva versión disponible",
   "Patch Notes": "Novedades",
   "Außerdem": "Además",
+  "Kleinigkeiten ({n})": "Pequeños cambios ({n})",
   "Neu laden": "Recargar",
   "Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.": "No tienes la versión más reciente. Actualiza la página para tener la última versión.",
   "Jetzt aktualisieren": "Actualizar ahora",

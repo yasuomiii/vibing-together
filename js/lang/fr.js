@@ -273,6 +273,7 @@
   "Neue Version verfügbar": "Nouvelle version disponible",
   "Patch Notes": "Nouveautés",
   "Außerdem": "Et aussi",
+  "Kleinigkeiten ({n})": "Petits changements ({n})",
   "Neu laden": "Recharger",
   "Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.": "Tu n’as pas la dernière version. Actualise la page pour avoir la version la plus récente.",
   "Jetzt aktualisieren": "Actualiser maintenant",

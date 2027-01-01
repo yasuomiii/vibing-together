@@ -1,4 +1,5 @@
 {
+  "v": {"top": [86, 83, 82], "more": [83, 83, 83], "small": [86, 86, 83]},
   "de": {
     "top": [
       ["Stelle ausbessern", "Versprochen? Nimm nur das eine Wort neu auf, so oft du willst."],
@@ -9,6 +10,11 @@
       "Wunschrollen zeigen, wie viele Zeilen es zusammen sind",
       "Alle im Raum sehen den Raum-Code",
       "Auto-Sync passt jeden Satz einzeln an"
+    ],
+    "small": [
+      "Auswahl in der Aufnahme lässt sich verschieben",
+      "Tutorial und Hilfe zeigen die neuen Funktionen",
+      "Der kleine Update-Hinweis verdeckt keine Knöpfe mehr"
     ]
   },
   "en": {
@@ -21,6 +27,11 @@
       "Preferred roles show how many lines they add up to",
       "Everyone in the room sees the room code",
       "Auto-sync adjusts each sentence on its own"
+    ],
+    "small": [
+      "The selection in the recording can be moved",
+      "Tutorial and help show the new features",
+      "The small update notice no longer covers buttons"
     ]
   },
   "es": {
@@ -33,6 +44,11 @@
       "Los papeles deseados muestran cuántas líneas suman",
       "Todos en la sala ven el código de la sala",
       "La autosincronización ajusta cada frase por separado"
+    ],
+    "small": [
+      "La selección en la grabación se puede mover",
+      "El tutorial y la ayuda muestran las nuevas funciones",
+      "El pequeño aviso de actualización ya no tapa botones"
     ]
   },
   "fr": {
@@ -45,6 +61,11 @@
       "Les rôles souhaités indiquent le total de répliques",
       "Tout le monde dans le salon voit le code du salon",
       "La synchro auto ajuste chaque phrase séparément"
+    ],
+    "small": [
+      "La sélection dans l’enregistrement peut être déplacée",
+      "Le tutoriel et l’aide montrent les nouvelles fonctions",
+      "Le petit avis de mise à jour ne cache plus de boutons"
     ]
   },
   "pt": {
@@ -57,6 +78,11 @@
       "Os papéis desejados mostram quantas falas somam",
       "Todos na sala veem o código da sala",
       "A sincronização automática ajusta cada frase separadamente"
+    ],
+    "small": [
+      "A seleção na gravação pode ser movida",
+      "O tutorial e a ajuda mostram as novas funções",
+      "O pequeno aviso de atualização não cobre mais botões"
     ]
   },
   "ru": {
@@ -69,6 +95,11 @@
       "У желаемых ролей видно, сколько реплик они дают вместе",
       "Все в комнате видят код комнаты",
       "Автосинхронизация подгоняет каждую фразу отдельно"
+    ],
+    "small": [
+      "Выделение в записи можно двигать",
+      "Обучение и справка показывают новые функции",
+      "Маленькое уведомление об обновлении больше не закрывает кнопки"
     ]
   },
   "hi": {
@@ -81,6 +112,11 @@
       "पसंदीदा किरदार दिखाते हैं कि कुल कितनी पंक्तियाँ हैं",
       "कमरे में सबको कमरे का कोड दिखता है",
       "ऑटो-सिंक हर वाक्य को अलग से ठीक करता है"
+    ],
+    "small": [
+      "रिकॉर्डिंग में चयन को खिसकाया जा सकता है",
+      "ट्यूटोरियल और मदद में नई सुविधाएँ दिखती हैं",
+      "अपडेट की छोटी सूचना अब बटनों को नहीं ढकती"
     ]
   }
 }

@@ -262,19 +262,34 @@
   async function showUpdateBar(reg) {
     if (updSeen) return;
     updSeen = true;
-    let news = null;   // Patch Notes, immer frisch vom Server: Diese noch offene alte Version kennt die Neuerungen nicht
-    try { const r = await fetch('patchnotes.json', { cache: 'no-store', signal: AbortSignal.timeout(4000) }); if (r.ok) news = await r.json(); } catch { /* dann eben ohne */ }
-    /* Kasten mit den Patch Notes: immer gleich groß, längere Listen scrollen darin */
+    /* Patch Notes, immer frisch vom Server: Diese noch offene alte Version kennt die Neuerungen nicht. Gezeigt wird nur, was neuer ist als sie.
+       Ihre Nummer steht im Namen des App-Speichers (der wartende der neuen Version hat eine höhere). */
+    let news = null, own = 0;
+    try {
+      const r = await fetch('patchnotes.json', { cache: 'no-store', signal: AbortSignal.timeout(4000) }), d = await r.json();
+      const vs = (await caches.keys()).map((k) => Number((/^vibing-app-v(\d+)$/.exec(k) || [])[1])).filter(Boolean);
+      if (vs.length) own = Math.min(...vs);
+      if ([d.v.top, d.v.more, d.v.small].flat().some((v) => v > own)) news = d;
+    } catch { /* dann eben ohne */ }
+    /* Kasten mit den Patch Notes, von wichtig nach unwichtig: immer gleich groß, längere Listen scrollen darin */
     const notes = (cls) => {
-      const n = news[VD.lang] || news.en;
-      const list = VD.h('div', { class: 'pn-list', tabindex: '0' },
-        VD.h('ul', {}, ...n.top.map(([a, b]) => VD.h('li', {}, VD.h('b', { text: a }), VD.h('span', { text: b })))),
-        VD.h('hr'), VD.h('b', { text: VD.t('Außerdem') }),
-        VD.h('ul', { class: 'pn-more' }, ...n.more.map((x) => VD.h('li', {}, VD.h('i'), VD.h('span', { text: x })))));
+      const n = news[VD.lang] || news.en, [top, more, small] = ['top', 'more', 'small'].map((k) => n[k].filter((_x, i) => news.v[k][i] > own));
+      const points = (l) => VD.h('ul', { class: 'pn-more' }, ...l.map((x) => VD.h('li', {}, VD.h('i'), VD.h('span', { text: x }))));
+      const list = VD.h('div', { class: 'pn-list', tabindex: '0' });
+      if (top.length) list.append(VD.h('ul', {}, ...top.map(([a, b]) => VD.h('li', {}, VD.h('b', { text: a }), VD.h('span', { text: b })))));
+      if (top.length && more.length) list.append(VD.h('hr'), VD.h('b', { text: VD.t('Außerdem') }));
+      if (more.length) list.append(points(more));
+      if (small.length) {
+        const only = !list.firstChild, arrow = VD.h('i', { 'aria-hidden': 'true', text: only ? '▴' : '▾' });
+        const fold = VD.h('details', { class: 'pn-small', open: only, ontoggle: () => { arrow.textContent = fold.open ? '▴' : '▾'; if (fold.open && !only) fold.scrollIntoView({ block: 'nearest' }); } },
+          VD.h('summary', {}, VD.h('b', { text: VD.t('Kleinigkeiten ({n})', { n: small.length }) }), arrow), points(small));
+        if (!only) list.append(VD.h('hr'));
+        list.append(fold);
+      }
       const box = VD.h('section', { class: 'pn-box ' + cls, 'aria-label': VD.t('Patch Notes') }, VD.h('h3', { text: VD.t('Patch Notes') }), list);
-      const more = () => box.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 4);   // unten geht es noch weiter
-      list.addEventListener('scroll', more, { passive: true });
-      const ro = new ResizeObserver(more); [list, ...list.children].forEach((x) => ro.observe(x));   // auch wenn nur der Text umbricht
+      const fade = () => box.classList.toggle('more', list.scrollHeight - list.scrollTop - list.clientHeight > 4);   // unten geht es noch weiter
+      list.addEventListener('scroll', fade, { passive: true });
+      const ro = new ResizeObserver(fade); [list, ...list.children].forEach((x) => ro.observe(x));   // auch wenn nur der Text umbricht
       return box;
     };
     const update = () => {

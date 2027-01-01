@@ -54,6 +54,7 @@ void main() {
       round(box, s, w / 2); c.lineWidth = w; c.strokeStyle = s.borderTopColor; c.stroke();
     }
     big.querySelectorAll('h2, p, button, .pn-box :is(h3, hr, i, b, span)').forEach((el) => {
+      if (el.closest('details:not([open]) > :not(summary)')) return;   // zugeklappt
       const s = getComputedStyle(el), node = el.firstChild, listed = !!list && list.contains(el);
       c.save();
       if (listed) { c.beginPath(); c.rect(view.left, view.top, view.width, view.height); c.clip(); }

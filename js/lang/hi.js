@@ -273,6 +273,7 @@
   "Neue Version verfügbar": "नया संस्करण उपलब्ध है",
   "Patch Notes": "पैच नोट्स",
   "Außerdem": "इसके अलावा",
+  "Kleinigkeiten ({n})": "छोटे बदलाव ({n})",
   "Neu laden": "फिर से लोड करें",
   "Du bist nicht auf dem aktuellsten Stand. Aktualisiere die Seite, damit du die neueste Version hast.": "आपके पास सबसे नया संस्करण नहीं है। नया संस्करण पाने के लिए पेज को अपडेट करें।",
   "Jetzt aktualisieren": "अभी अपडेट करें",

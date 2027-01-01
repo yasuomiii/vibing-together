@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2027-01-01
+
+- **Patch notes sorted by importance:** new features first, then "Außerdem", and at the bottom "Kleinigkeiten (3)" with the number of small changes, which unfolds on tap (already open if there is nothing else). Everyone only sees what is new for them, also across several missed updates; without anything new there is no box. Service worker version 88.
+
 ## 2026-12-31 (7)
 
 - **Patch notes in the update notice:** the large "Neue Version verfügbar" notice shows what is new in a box next to it (on phones below it), in all 7 languages. The box always has the same size; longer lists scroll inside. The small notice has a "Patch Notes" button that opens the same box. With "Später" the box is pulled into the small notice together with the rest. The large notice first shows them with the update after this one. Service worker version 87.
