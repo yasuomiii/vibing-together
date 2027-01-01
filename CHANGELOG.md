@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2027-01-01 (2)
+
+- **Room code easier to spot for players:** in the lobby the code and "Freunde einladen" are in a box right below "Du bist dabei". The cross closes the box; the code then stands in the top bar, and tapping it brings the box back. Remembered per device. The tutorial picture shows it. README: Dub Together named as a model. Service worker version 89.
+
 ## 2027-01-01
 
 - **Patch notes sorted by importance:** new features first, then "Außerdem", and at the bottom "Kleinigkeiten (3)" with the number of small changes, which unfolds on tap (already open if there is nothing else). Everyone only sees what is new for them, also across several missed updates; without anything new there is no box. Service worker version 88.

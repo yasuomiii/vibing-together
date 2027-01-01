@@ -1,5 +1,5 @@
 {
-  "v": {"top": [86, 83, 82], "more": [83, 83, 83], "small": [86, 86, 83]},
+  "v": {"top": [86, 83, 82], "more": [89, 83, 83], "small": [86, 86, 83]},
   "de": {
     "top": [
       ["Stelle ausbessern", "Versprochen? Nimm nur das eine Wort neu auf, so oft du willst."],
@@ -7,8 +7,8 @@
       ["Untertitel importieren", "Alle sehen den echten Text aus dem Film."]
     ],
     "more": [
+      "Raum-Code in der Lobby gleich im Blick, zum Wegklicken",
       "Wunschrollen zeigen, wie viele Zeilen es zusammen sind",
-      "Alle im Raum sehen den Raum-Code",
       "Auto-Sync passt jeden Satz einzeln an"
     ],
     "small": [
@@ -24,8 +24,8 @@
       ["Import subtitles", "Everyone sees the real text from the movie."]
     ],
     "more": [
+      "Room code easy to spot in the lobby, and you can close it",
       "Preferred roles show how many lines they add up to",
-      "Everyone in the room sees the room code",
       "Auto-sync adjusts each sentence on its own"
     ],
     "small": [
@@ -41,8 +41,8 @@
       ["Importar subtítulos", "Todos ven el texto real de la película."]
     ],
     "more": [
+      "Código de sala bien visible en la sala, y puedes cerrarlo",
       "Los papeles deseados muestran cuántas líneas suman",
-      "Todos en la sala ven el código de la sala",
       "La autosincronización ajusta cada frase por separado"
     ],
     "small": [
@@ -58,8 +58,8 @@
       ["Importer des sous-titres", "Tout le monde voit le vrai texte du film."]
     ],
     "more": [
+      "Code du salon bien visible, et vous pouvez le fermer",
       "Les rôles souhaités indiquent le total de répliques",
-      "Tout le monde dans le salon voit le code du salon",
       "La synchro auto ajuste chaque phrase séparément"
     ],
     "small": [
@@ -75,8 +75,8 @@
       ["Importar legendas", "Todos veem o texto real do filme."]
     ],
     "more": [
+      "Código da sala bem visível na sala, e você pode fechá-lo",
       "Os papéis desejados mostram quantas falas somam",
-      "Todos na sala veem o código da sala",
       "A sincronização automática ajusta cada frase separadamente"
     ],
     "small": [
@@ -92,8 +92,8 @@
       ["Импорт субтитров", "Все видят настоящий текст из фильма."]
     ],
     "more": [
+      "Код комнаты сразу на виду, его можно закрыть",
       "У желаемых ролей видно, сколько реплик они дают вместе",
-      "Все в комнате видят код комнаты",
       "Автосинхронизация подгоняет каждую фразу отдельно"
     ],
     "small": [
@@ -109,8 +109,8 @@
       ["सबटाइटल इम्पोर्ट करें", "सबको फ़िल्म का असली पाठ दिखता है।"]
     ],
     "more": [
+      "लॉबी में रूम कोड साफ़ दिखता है, और उसे बंद किया जा सकता है",
       "पसंदीदा किरदार दिखाते हैं कि कुल कितनी पंक्तियाँ हैं",
-      "कमरे में सबको कमरे का कोड दिखता है",
       "ऑटो-सिंक हर वाक्य को अलग से ठीक करता है"
     ],
     "small": [

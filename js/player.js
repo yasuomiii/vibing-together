@@ -328,7 +328,8 @@
     renderTop() {
       // Im Spiel sitzt der Filter-Knopf oben; der Host hat ihn in seiner eigenen Kopfzeile
       const dn = this.canRecord && !this.local && this.phase !== 'lobby' ? VD.Denoise.iconEl() : null;
-      this.top.replaceChildren(VD.ui.avatar(this.profile, 'sm'), h('span', { class: 'pc-name', text: this.profile.name }), ...(dn ? [dn] : []), ...(this.local ? [] : [VD.ui.themeBtn(), VD.ui.settingsBtn(() => this, { lang: 'player', canLang: () => this.phase === 'lobby' })]));
+      this.roomChip = this.room && this.phase === 'lobby' ? h('button', { class: 'room-chip', type: 'button', hidden: VD.store.get('roomcard', true), onclick: () => this.showRoom(true) }, h('span', { class: 'rc-l', text: VD.t('Raum') }), this.roomCode()) : null;
+      this.top.replaceChildren(VD.ui.avatar(this.profile, 'sm'), h('span', { class: 'pc-name', text: this.profile.name }), ...(this.roomChip ? [this.roomChip] : []), ...(dn ? [dn] : []), ...(this.local ? [] : [VD.ui.themeBtn(), VD.ui.settingsBtn(() => this, { lang: 'player', canLang: () => this.phase === 'lobby' })]));
     }
     /* Sprachwechsel im Raum (ohne Neuladen): Kopfzeile und Lobby neu zeichnen, andere Ansichten (Aufnahme, Ergebnis) wechseln beim nächsten Schritt */
     relang() {
@@ -352,7 +353,19 @@
       return h('section', { class: 'pc-view center' }, h('div', { class: 'big-ear' }, VD.ui.dots()), h('p', { class: 'lead', text }));
     }
 
+    /* Raum-Code in der Lobby: als Kasten mit "Freunde einladen". Weggeklickt steht er klein in der Kopfzeile, ein Tipp darauf holt den Kasten zurück (gemerkt pro Gerät). */
+    roomCode() { return h('b', { class: 'rc-code', 'aria-label': VD.t('Raum-Code {c}', { c: this.room.split('').join(' ') }), text: this.room }); }
+    showRoom(card) {
+      VD.store.set('roomcard', card); this.fx('tap');
+      this.roomCard.hidden = !card; this.roomChip.hidden = card;
+      (card ? this.roomCard.querySelector('.room-x') : this.roomChip).focus({ preventScroll: true });
+      if (card) this.body.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     vLobby() {
+      this.roomCard = this.room ? h('div', { class: 'room-card', hidden: !VD.store.get('roomcard', true) },
+        h('div', {}, h('span', { class: 'sub-h', text: VD.t('Raum-Code') }), this.roomCode()), VD.ui.inviteBtn(this.room),
+        h('button', { class: 'room-x', type: 'button', title: VD.t('Schließen'), 'aria-label': VD.t('Schließen'), onclick: () => this.showRoom(false) }, '✕')) : null;
       if (!this.local && VD.music) VD.music.where('lobby');
       const meter = h('div', { class: 'meter' }, h('i'));
       const list = h('ul', { class: 'mini-players' });
@@ -361,6 +374,7 @@
       const readyBtn = h('button', { class: 'btn big ready-btn ' + (this.ready ? 'ghost' : 'primary'), onclick: () => { this.ready = !this.ready; this.send({ t: 'ready', on: this.ready }); this.fx('click'); readyBtn.classList.toggle('ghost', this.ready); readyBtn.classList.toggle('primary', !this.ready); readyBtn.textContent = this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'); } }, this.ready ? VD.t('Bereit ✓') : VD.t('Ich bin bereit'));
       const el = h('section', { class: 'pc-view' },
         h('h2', { text: VD.t('Du bist dabei') }),
+        this.roomCard,
         h('p', { class: 'lead', text: this.canRecord ? VD.t('Sprich kurz ins Mikro: Der Balken muss ausschlagen.') : VD.t('Ohne Mikrofon beigetreten – du kannst zuschauen, aber nicht aufnehmen.') }),
         // Reihenfolge wie beim Mitmachen: Mikro prüfen, Pack ansehen, Rollen wünschen, dann bereit
         this.canRecord ? meter : null,
@@ -368,7 +382,7 @@
         pack,
         this.canRecord ? roles : null,
         readyBtn,
-        h('div', { class: 'sub' }, h('div', { class: 'room-row' }, h('span', { class: 'sub-h', text: VD.t('Im Raum') }), this.room ? h('b', { class: 'rc-code', 'aria-label': VD.t('Raum-Code {c}', { c: this.room.split('').join(' ') }), text: this.room }) : null, this.room ? VD.ui.inviteBtn(this.room) : null), list),
+        h('div', { class: 'sub' }, h('span', { class: 'sub-h', text: VD.t('Im Raum') }), list),
         this.local ? null : h('button', { class: 'btn link home-btn', onclick: () => { this.send({ t: 'leave' }); this.onLeave(); } }, VD.t('Zur Startseite'))
       );
       this._meterEl = meter;

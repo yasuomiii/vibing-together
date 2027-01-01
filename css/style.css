@@ -834,8 +834,11 @@ body:has(.local-dock.big) .h-stage, body:has(.local-dock.big) .h-strip { visibil
 .role-who .avatar + .avatar { margin-left: -.45rem; }
 .role-sum { flex: 1 1 100%; margin: .1rem 0 0; font-size: .95rem; font-weight: 700; color: var(--tx-2); }
 .role-sum small { display: block; font-size: .85rem; font-weight: 600; color: var(--tx-3); }
-.room-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
-.room-row .btn { margin-left: auto; }
+.room-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; padding: .75rem 3.1rem .75rem 1.1rem; border: 2px solid var(--accent); border-radius: var(--r-m); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.room-card .rc-code { display: block; font-size: 1.9rem; line-height: 1.15; }
+.room-x { position: absolute; inset: 0 0 0 auto; width: 44px; padding: 0; border: 0; background: none; color: var(--tx-2); font: inherit; font-size: .95rem; cursor: pointer; }
+.room-x:hover { color: var(--tx); }
+.pc-top .room-chip { flex: none; height: 38px; padding: 0 .9rem; border: 0; color: inherit; font: inherit; box-shadow: 0 2px 0 var(--ledge); cursor: pointer; }
 .pc-w { color: var(--accent-2); }
 .dp-tr.wait { font-size: .88rem; opacity: .75; }
 .dp-tr { margin-top: -.35rem; color: var(--tx-2); font-size: .96rem; line-height: 1.35; }

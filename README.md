@@ -1,6 +1,6 @@
 # Vibing Together
 
-A browser party game for dubbing movie scenes together, based on the principle of *Choicer Voicer*. It runs entirely in the browser, is free, and supports mixed PC and mobile play (crossplay).
+A browser party game for dubbing movie scenes together, based on the principle of Dub Together and Choicer Voicer. It runs entirely in the browser, is free, and supports mixed PC and mobile play (crossplay).
 
 ## How a game works
 
@@ -186,7 +186,7 @@ In the host lobby's pack list every pack has a star button (left of the delete c
 
 ## Preferred role and translation
 
-A line below the roles says how many lines the current selection means, with shared roles counted in part. Players who joined also see the room code and an invite button in the lobby.
+A line below the roles says how many lines the current selection means, with shared roles counted in part. Players who joined see the room code and an invite button in a box at the top of the lobby. Closing the box moves the code into the top bar (without the button); tapping it there brings the box back. The choice is remembered per device (`VD.store`, key `roomcard`).
 
 In the lobby, each player can tap their preferred character (the host can turn this on or off with the "Allow preferred role" switch). A player who picks a preferred role gets that character in full; players who want the same character share it. The host chooses how the roles are assigned: **Random** gives everyone whole characters, so a character keeps one voice unless there are more players than characters, and some players may have more lines; characters nobody asked for are shared out evenly by lines among the players who chose *Surprise me*. **Fair** gives everyone about the same number of lines, so a player may voice two characters or two players may share one. Only if too little would otherwise be left for players without a preference, very large preferred roles are trimmed slightly so that nobody goes empty-handed. Foreign-language subtitles automatically get a translation into the selected language.
 
