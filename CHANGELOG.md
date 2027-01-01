@@ -2,6 +2,12 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2027-01-01 (3)
+
+- **Remove or ban:** players removed with the ✕ can now join again with the room code; in a round their takes and role are kept. A new red hammer bans a player from the room for good (it asks first). The help explains both.
+- **Room code box:** it is shown again every time someone joins a room instead of staying closed for good.
+- Service worker version 90.
+
 ## 2027-01-01 (2)
 
 - **Room code easier to spot for players:** in the lobby the code and "Freunde einladen" are in a box right below "Du bist dabei". The cross closes the box; the code then stands in the top bar, and tapping it brings the box back. Remembered per device. The tutorial picture shows it. README: Dub Together named as a model. Service worker version 89.

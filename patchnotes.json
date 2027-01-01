@@ -1,10 +1,10 @@
 {
-  "v": {"top": [86, 83, 82], "more": [89, 83, 83], "small": [86, 86, 83]},
+  "v": {"top": [90, 86, 83], "more": [89, 83, 83], "small": [90, 86, 86]},
   "de": {
     "top": [
+      ["Entfernen oder sperren", "Entfernte Mitspieler können wiederkommen. Der rote Hammer sperrt endgültig."],
       ["Stelle ausbessern", "Versprochen? Nimm nur das eine Wort neu auf, so oft du willst."],
-      ["Stimmeffekt für einen Teil", "Such dir aus, welche Stelle anders klingen soll."],
-      ["Untertitel importieren", "Alle sehen den echten Text aus dem Film."]
+      ["Stimmeffekt für einen Teil", "Such dir aus, welche Stelle anders klingen soll."]
     ],
     "more": [
       "Raum-Code in der Lobby gleich im Blick, zum Wegklicken",
@@ -12,16 +12,16 @@
       "Auto-Sync passt jeden Satz einzeln an"
     ],
     "small": [
+      "Der Raum-Code steht bei jedem Beitritt wieder groß da",
       "Auswahl in der Aufnahme lässt sich verschieben",
-      "Tutorial und Hilfe zeigen die neuen Funktionen",
-      "Der kleine Update-Hinweis verdeckt keine Knöpfe mehr"
+      "Tutorial und Hilfe zeigen die neuen Funktionen"
     ]
   },
   "en": {
     "top": [
+      ["Remove or ban", "Removed players can come back. The red hammer bans for good."],
       ["Fix a part", "Slip of the tongue? Record just that one word again, as often as you like."],
-      ["Voice effect for a part", "Choose which part should sound different."],
-      ["Import subtitles", "Everyone sees the real text from the movie."]
+      ["Voice effect for a part", "Choose which part should sound different."]
     ],
     "more": [
       "Room code easy to spot in the lobby, and you can close it",
@@ -29,16 +29,16 @@
       "Auto-sync adjusts each sentence on its own"
     ],
     "small": [
+      "The room code shows up large again every time you join",
       "The selection in the recording can be moved",
-      "Tutorial and help show the new features",
-      "The small update notice no longer covers buttons"
+      "Tutorial and help show the new features"
     ]
   },
   "es": {
     "top": [
+      ["Quitar o bloquear", "Quien sale puede volver. El martillo rojo bloquea para siempre."],
       ["Corregir una parte", "¿Te has equivocado? Graba de nuevo solo esa palabra, tantas veces como quieras."],
-      ["Efecto de voz para una parte", "Elige qué parte debe sonar diferente."],
-      ["Importar subtítulos", "Todos ven el texto real de la película."]
+      ["Efecto de voz para una parte", "Elige qué parte debe sonar diferente."]
     ],
     "more": [
       "Código de sala bien visible en la sala, y puedes cerrarlo",
@@ -46,16 +46,16 @@
       "La autosincronización ajusta cada frase por separado"
     ],
     "small": [
+      "El código de sala vuelve a verse grande cada vez que entras",
       "La selección en la grabación se puede mover",
-      "El tutorial y la ayuda muestran las nuevas funciones",
-      "El pequeño aviso de actualización ya no tapa botones"
+      "El tutorial y la ayuda muestran las nuevas funciones"
     ]
   },
   "fr": {
     "top": [
+      ["Retirer ou bannir", "Un joueur retiré peut revenir. Le marteau rouge bannit pour de bon."],
       ["Corriger un passage", "La langue a fourché ? Réenregistrez seulement ce mot, autant de fois que vous voulez."],
-      ["Effet de voix sur un passage", "Choisissez le passage qui doit sonner autrement."],
-      ["Importer des sous-titres", "Tout le monde voit le vrai texte du film."]
+      ["Effet de voix sur un passage", "Choisissez le passage qui doit sonner autrement."]
     ],
     "more": [
       "Code du salon bien visible, et vous pouvez le fermer",
@@ -63,16 +63,16 @@
       "La synchro auto ajuste chaque phrase séparément"
     ],
     "small": [
+      "Le code du salon s’affiche de nouveau en grand à chaque arrivée",
       "La sélection dans l’enregistrement peut être déplacée",
-      "Le tutoriel et l’aide montrent les nouvelles fonctions",
-      "Le petit avis de mise à jour ne cache plus de boutons"
+      "Le tutoriel et l’aide montrent les nouvelles fonctions"
     ]
   },
   "pt": {
     "top": [
+      ["Remover ou banir", "Quem foi removido pode voltar. O martelo vermelho bane de vez."],
       ["Corrigir uma parte", "Errou uma palavra? Grave só ela de novo, quantas vezes quiser."],
-      ["Efeito de voz em uma parte", "Escolha qual parte deve soar diferente."],
-      ["Importar legendas", "Todos veem o texto real do filme."]
+      ["Efeito de voz em uma parte", "Escolha qual parte deve soar diferente."]
     ],
     "more": [
       "Código da sala bem visível na sala, e você pode fechá-lo",
@@ -80,16 +80,16 @@
       "A sincronização automática ajusta cada frase separadamente"
     ],
     "small": [
+      "O código da sala aparece grande de novo sempre que você entra",
       "A seleção na gravação pode ser movida",
-      "O tutorial e a ajuda mostram as novas funções",
-      "O pequeno aviso de atualização não cobre mais botões"
+      "O tutorial e a ajuda mostram as novas funções"
     ]
   },
   "ru": {
     "top": [
+      ["Удалить или заблокировать", "Удалённые игроки могут вернуться. Красный молоток блокирует навсегда."],
       ["Исправить фрагмент", "Оговорились? Запишите заново только это слово, сколько угодно раз."],
-      ["Эффект голоса для фрагмента", "Выберите, какая часть должна звучать иначе."],
-      ["Импорт субтитров", "Все видят настоящий текст из фильма."]
+      ["Эффект голоса для фрагмента", "Выберите, какая часть должна звучать иначе."]
     ],
     "more": [
       "Код комнаты сразу на виду, его можно закрыть",
@@ -97,16 +97,16 @@
       "Автосинхронизация подгоняет каждую фразу отдельно"
     ],
     "small": [
+      "Код комнаты снова крупно виден при каждом входе",
       "Выделение в записи можно двигать",
-      "Обучение и справка показывают новые функции",
-      "Маленькое уведомление об обновлении больше не закрывает кнопки"
+      "Обучение и справка показывают новые функции"
     ]
   },
   "hi": {
     "top": [
+      ["हटाएँ या ब्लॉक करें", "हटाए गए खिलाड़ी वापस आ सकते हैं। लाल हथौड़ा हमेशा के लिए ब्लॉक करता है।"],
       ["एक हिस्सा सुधारें", "बोलने में गलती हुई? सिर्फ़ वही शब्द फिर से रिकॉर्ड करें, जितनी बार चाहें।"],
-      ["एक हिस्से पर आवाज़ का इफ़ेक्ट", "चुनें कि कौन-सा हिस्सा अलग सुनाई दे।"],
-      ["सबटाइटल इम्पोर्ट करें", "सबको फ़िल्म का असली पाठ दिखता है।"]
+      ["एक हिस्से पर आवाज़ का इफ़ेक्ट", "चुनें कि कौन-सा हिस्सा अलग सुनाई दे।"]
     ],
     "more": [
       "लॉबी में रूम कोड साफ़ दिखता है, और उसे बंद किया जा सकता है",
@@ -114,9 +114,9 @@
       "ऑटो-सिंक हर वाक्य को अलग से ठीक करता है"
     ],
     "small": [
+      "हर बार जुड़ने पर रूम कोड फिर से बड़ा दिखता है",
       "रिकॉर्डिंग में चयन को खिसकाया जा सकता है",
-      "ट्यूटोरियल और मदद में नई सुविधाएँ दिखती हैं",
-      "अपडेट की छोटी सूचना अब बटनों को नहीं ढकती"
+      "ट्यूटोरियल और मदद में नई सुविधाएँ दिखती हैं"
     ]
   }
 }

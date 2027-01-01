@@ -81,6 +81,9 @@
       return b;
     },
 
+    /* Roter Hammer: Mitspieler für diesen Raum sperren */
+    hammer() { const s = h('span', { class: 'hammer', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><g transform="rotate(45 12 12)"><rect x="4" y="1.5" width="16" height="8.5" rx="2"/><rect x="10.4" y="10" width="3.2" height="13" rx="1.6"/></g></svg>'; return s; },
+
     /* Fragezeichen-Knopf (Startseite): öffnet die Hilfe */
     helpBtn() {
       const b = h('button', { class: 'icon-btn glass help-btn', type: 'button', title: VD.t('Hilfe'), 'aria-label': VD.t('Hilfe'), 'aria-haspopup': 'dialog', onclick: () => VD.ui.openHelp(b) }, '?');
@@ -97,13 +100,16 @@
       const sec = (title, ...rows) => h('section', { class: 'help-sec' }, h('h3', { text: title }), ...rows);
       const p = (text) => h('p', { class: 'help-p', text });
       const row = (lead, name, text) => h('div', { class: 'help-row' }, lead, h('div', {}, h('b', { text: name }), h('span', { text })));
-      const pill = (text) => h('span', { class: 'help-pill', 'aria-hidden': 'true', text });
+      const pill = (content) => h('span', { class: 'help-pill', 'aria-hidden': 'true' }, content);
       const box = h('div', { class: 'modal help-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'help-t', onclick: (e) => { if (e.target === box) close(); } },
         h('div', { class: 'modal-card' },
           h('h2', { id: 'help-t', text: t('So funktioniert Vibing Together') }),
           sec(t('Worum geht es?'), p(t('Ihr seht eine kurze Filmszene ohne Originalton und sprecht die Rollen selbst. Am Ende hört ihr die Szene gemeinsam mit euren Stimmen.'))),
           sec(t('So kommt ihr ins Spiel'), p(t('Ein Gerät ist der Host: „Raum erstellen“ zeigt die Szene auf seinem Bildschirm. Alle anderen geben den 4-stelligen Raum-Code ein oder scannen den QR-Code und tippen auf „Beitreten“.'))),
           sec(t('In der Lobby'), p(t('Der Host wählt ein Dub-Pack (mit ★ merkst du dir Favoriten, „Überrasch mich“ wählt eins zufällig). Jeder kann sich eine oder mehrere Wunschrollen aussuchen und auf „Ich bin bereit“ tippen. Dann startet der Host das Spiel.'))),
+          sec(t('Mitspieler entfernen (Host)'),
+            row(pill('✕'), t('Entfernen'), t('Wirft jemanden raus. Mit dem Raum-Code kann er jederzeit wieder beitreten.')),
+            row(pill(VD.ui.hammer()), t('Sperren'), t('Der rote Hammer wirft jemanden endgültig raus. In diesen Raum kommt er nicht mehr rein.'))),
           sec(t('Aufnehmen'),
             row(pill(t('Original')), t('Original'), t('Spielt die Originalzeile ab, damit du Ton und Tempo hörst.')),
             row(pill(t('Aufnahme')), t('Aufnahme'), t('Startet die Aufnahme. Tippe noch einmal, um sie zu beenden.')),

@@ -131,7 +131,7 @@
       switch (m.t) {
         case 'welcome': this.pub = typeof m.pub === 'string' ? m.pub : this.pub; this.profile.color = m.color || this.profile.color; this.renderTop(); if (m.snap) this.onPhase(m.snap, true); break;
         case 'reject': this.onKicked(VD.t(m.reason || 'Beitritt nicht möglich.')); break;
-        case 'kicked': this.onKicked(VD.t('Der Host hat dich aus dem Raum entfernt.')); break;
+        case 'kicked': this.onKicked(VD.t('Der Host hat dich aus dem Raum entfernt. Mit dem Raum-Code kannst du wieder beitreten.')); break;
         case 'closed': this.onKicked(VD.t('Der Host hat den Raum geschlossen.')); break;
         case 'lobby': this.players = m.players || []; this.lobbyChars = Array.isArray(m.chars) ? m.chars : []; this.lobbyPack = m.pack && typeof m.pack === 'object' ? m.pack : null; this.wishOn = m.wishOn !== false; this.setFxOn(m.fxOn !== false); if (!this.local && m.src) VD.Translate.prepare(m.src); if (this.phase === 'lobby') { this.updateLobbyList(); this.updatePack(); this.updateRoles(); } break;
         case 'phase': this.onPhase(m); break;
@@ -328,7 +328,7 @@
     renderTop() {
       // Im Spiel sitzt der Filter-Knopf oben; der Host hat ihn in seiner eigenen Kopfzeile
       const dn = this.canRecord && !this.local && this.phase !== 'lobby' ? VD.Denoise.iconEl() : null;
-      this.roomChip = this.room && this.phase === 'lobby' ? h('button', { class: 'room-chip', type: 'button', hidden: VD.store.get('roomcard', true), onclick: () => this.showRoom(true) }, h('span', { class: 'rc-l', text: VD.t('Raum') }), this.roomCode()) : null;
+      this.roomChip = this.room && this.phase === 'lobby' ? h('button', { class: 'room-chip', type: 'button', hidden: !this.roomSmall, onclick: () => this.showRoom(true) }, h('span', { class: 'rc-l', text: VD.t('Raum') }), this.roomCode()) : null;
       this.top.replaceChildren(VD.ui.avatar(this.profile, 'sm'), h('span', { class: 'pc-name', text: this.profile.name }), ...(this.roomChip ? [this.roomChip] : []), ...(dn ? [dn] : []), ...(this.local ? [] : [VD.ui.themeBtn(), VD.ui.settingsBtn(() => this, { lang: 'player', canLang: () => this.phase === 'lobby' })]));
     }
     /* Sprachwechsel im Raum (ohne Neuladen): Kopfzeile und Lobby neu zeichnen, andere Ansichten (Aufnahme, Ergebnis) wechseln beim nächsten Schritt */
@@ -353,17 +353,17 @@
       return h('section', { class: 'pc-view center' }, h('div', { class: 'big-ear' }, VD.ui.dots()), h('p', { class: 'lead', text }));
     }
 
-    /* Raum-Code in der Lobby: als Kasten mit "Freunde einladen". Weggeklickt steht er klein in der Kopfzeile, ein Tipp darauf holt den Kasten zurück (gemerkt pro Gerät). */
+    /* Raum-Code in der Lobby: als Kasten mit "Freunde einladen". Weggeklickt steht er klein in der Kopfzeile, ein Tipp darauf holt den Kasten zurück. Bei jedem Beitritt ist er wieder da. */
     roomCode() { return h('b', { class: 'rc-code', 'aria-label': VD.t('Raum-Code {c}', { c: this.room.split('').join(' ') }), text: this.room }); }
     showRoom(card) {
-      VD.store.set('roomcard', card); this.fx('tap');
+      this.roomSmall = !card; this.fx('tap');
       this.roomCard.hidden = !card; this.roomChip.hidden = card;
       (card ? this.roomCard.querySelector('.room-x') : this.roomChip).focus({ preventScroll: true });
       if (card) this.body.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     vLobby() {
-      this.roomCard = this.room ? h('div', { class: 'room-card', hidden: !VD.store.get('roomcard', true) },
+      this.roomCard = this.room ? h('div', { class: 'room-card', hidden: !!this.roomSmall },
         h('div', {}, h('span', { class: 'sub-h', text: VD.t('Raum-Code') }), this.roomCode()), VD.ui.inviteBtn(this.room),
         h('button', { class: 'room-x', type: 'button', title: VD.t('Schließen'), 'aria-label': VD.t('Schließen'), onclick: () => this.showRoom(false) }, '✕')) : null;
       if (!this.local && VD.music) VD.music.where('lobby');

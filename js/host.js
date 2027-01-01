@@ -68,7 +68,7 @@
       const L = CFG.limits;
       const pid = String(m.pid || '');
       if (!/^[a-z0-9]{6,24}$/.test(pid)) { link.send({ t: 'reject', reason: 'Ungültige Spieler-ID.' }); link.close(); return; }
-      if (this.banned.has(pid)) { link.send({ t: 'reject', reason: 'Du wurdest aus diesem Raum entfernt.' }); link.close(); return; }
+      if (this.banned.has(pid)) { link.send({ t: 'reject', reason: 'Der Host hat dich für diesen Raum gesperrt.' }); link.close(); return; }
       let p = this.players.get(pid);
       if (!p) {
         if (this.players.size >= L.maxPlayers) { link.send({ t: 'reject', reason: 'Der Raum ist voll.' }); link.close(); return; }
@@ -227,15 +227,19 @@
     /* Host: nicht länger auf einen Spieler warten, der gerade weg ist. Seine bisherigen Takes bleiben im Ergebnis. */
     skipAway(p) { if (!p || p.connected) return; p.skipped = true; this.progress(); if (this.updatePlay) this.updatePlay(); }
 
-    removePlayer(p, ban) {
-      // Rausgeworfen: seine Aufnahmen dieser Runde zählen nicht mehr. Wer selbst geht, dessen Aufnahmen bleiben im Ergebnis.
+    /* how: leer = geht selbst, 'kick' = entfernt (darf wieder beitreten), 'ban' = für diesen Raum gesperrt */
+    removePlayer(p, how) {
+      const ban = how === 'ban', link = p.link;
+      // Gesperrt: seine Aufnahmen dieser Runde zählen nicht mehr. Sonst bleiben sie im Ergebnis.
       if (ban && this.state === 'playing' && p.takes) for (const i of p.takes.keys()) { this.roundTakes.delete(i); if (this.save) { const id = this.save.id; this.saveJob = this.saveJob.then(() => VD.Saves.removeTake(id, i)).catch(() => {}); } }
       if (ban && this.save) this.saveMeta();
-      // Wer mitten in der Runde geht, dessen Rolle bleibt aufgehoben: Kommt er zurück, macht er dort weiter
+      // Wer mitten in der Runde geht oder entfernt wird, dessen Rolle bleibt aufgehoben: Kommt er zurück, macht er dort weiter
       if (!ban && this.state === 'playing' && this.phase === 'play' && p.assign && !p.isLocal && this.reserved) this.reserved.push((this.save && this.save.groups.find((g) => g.pid === p.pid)) || { pid: p.pid, name: p.name, emoji: p.emoji, local: false, lineIdx: p.assign.lineIdx.slice() });
       if (p.isLocal) this._optOut = true;   // das eigene Gerät lässt sich jederzeit wieder dazunehmen, wird aber nicht von selbst wieder Mitspieler
-      else if (ban) { this.banned.add(p.pid); try { p.link.send({ t: 'kicked' }); } catch { /* ignore */ } }
-      try { p.link && p.link.close(); } catch { /* ignore */ }
+      else if (ban) { this.banned.add(p.pid); link.send({ t: 'reject', reason: 'Der Host hat dich für diesen Raum gesperrt.' }); VD.toast(VD.t('{name} ist für diesen Raum gesperrt.', { name: p.name })); }
+      else if (how) { link.send({ t: 'kicked' }); VD.toast(VD.t('{name} ist raus, kann aber wieder beitreten.', { name: p.name })); }
+      if (how === 'kick' && !p.isLocal) setTimeout(() => link.close(), 400);   // erst muss die Nachricht ankommen, sonst verbindet sich das Gerät von selbst neu
+      else link.close();
       if (p.isLocal) this.removeLocalPlayer(true);
       this.players.delete(p.pid);
       this.onRosterChanged(); this.progress();

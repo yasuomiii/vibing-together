@@ -33,6 +33,14 @@
   /* Auge (durchgestrichen, wenn die Rollen ausgeblendet sind) */
   const eyeIcon = (off) => { const s = h('span', { class: 'eye-i', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (off ? '<path d="M3 3l18 18"/>' : '') + '</svg>'; return s; };
 
+  /* Erst nachfragen: Der Knopf zeigt kurz „Sicher?“, der zweite Tipp führt es aus */
+  const sure = (b, go) => {
+    if (b.dataset.sure) { go(); return; }
+    const old = [...b.childNodes];
+    b.dataset.sure = '1'; b.textContent = VD.t('Sicher?');
+    setTimeout(() => { delete b.dataset.sure; b.replaceChildren(...old); }, 2500);
+  };
+
   const views = {
     /* ---------- Rahmen ---------- */
     /* Kopfzeile (wird bei Sprachwechsel neu gebaut) */
@@ -92,6 +100,17 @@
       this.roomChip.replaceChildren(h('span', { class: 'rc-l', text: VD.t('Raum') }), h('b', { class: 'rc-code', text: this.code }));
     },
 
+    /* ---------- Spieler entfernen (✕, darf wieder beitreten) oder sperren (roter Hammer) ---------- */
+    kickBtn(p, ask) {
+      const go = () => this.removePlayer(p, p.isLocal && this.state !== 'lobby' ? 'ban' : 'kick');
+      return h('button', { class: 'kick', type: 'button', title: VD.t('Entfernen (kann wieder beitreten)'), 'aria-label': VD.t('{name} entfernen', { name: p.name }), onclick: (e) => (ask ? sure(e.currentTarget, go) : go()) }, '✕');
+    },
+    banBtn(p) {
+      const b = h('button', { class: 'kick ban', type: 'button', title: VD.t('Sperren (kann nicht mehr beitreten)'), 'aria-label': VD.t('{name} sperren', { name: p.name }), onclick: () => sure(b, () => this.removePlayer(p, 'ban')) });
+      b.append(VD.ui.hammer());
+      return b;
+    },
+
     /* ---------- Spielerleiste ---------- */
     refreshStrip() {
       const showing = this.state !== 'lobby';
@@ -109,16 +128,12 @@
       this.list().forEach((p) => {
         ids.add(p.pid);
         let c = this.stripMap.get(p.pid);
+        if (c && (c.p !== p || c.local !== p.isLocal)) { c.el.remove(); c = null; }   // war weg und ist neu beigetreten
         if (!c) {
           const fill = h('i', { class: 'vu-fill' });
-          const kick = h('button', { class: 'kick', title: VD.t('Spieler entfernen'), 'aria-label': VD.t('{name} entfernen', { name: p.name }), onclick: (e) => {
-            const b = e.currentTarget;
-            if (b.dataset.sure) { this.removePlayer(p, true); return; }
-            b.dataset.sure = '1'; b.textContent = VD.t('Sicher?');
-            setTimeout(() => { delete b.dataset.sure; b.textContent = '✕'; }, 2500);
-          } }, '✕');
-          c = { el: h('div', { class: 'ch' }), fill, kick, name: h('span', { class: 'ch-name' }), st: h('em', { class: 'ch-st' }), av: h('span') };
-          c.el.append(c.av, h('div', { class: 'ch-meta' }, c.name, c.st), h('div', { class: 'vu' }, fill), kick);
+          const kick = this.kickBtn(p, true), ban = p.isLocal ? '' : this.banBtn(p);
+          c = { p, local: p.isLocal, el: h('div', { class: 'ch' }), fill, name: h('span', { class: 'ch-name' }), st: h('em', { class: 'ch-st' }), av: h('span') };
+          c.el.append(c.av, h('div', { class: 'ch-meta' }, c.name, c.st), h('div', { class: 'vu' }, fill), ban, kick);
           this.strip.append(c.el);
           this.stripMap.set(p.pid, c);
         }
@@ -361,11 +376,11 @@
         ps.forEach((p, i) => {
           seen.add(p.pid);
           let c = cards.get(p.pid);
-          const key = (p.emoji || '') + '|' + p.color + '|' + p.name;
+          const key = (p.emoji || '') + '|' + p.color + '|' + p.name + '|' + p.isLocal;
           if (!c || c.key !== key || c.p !== p) {
             const st = h('em', { class: 'pc-s' });
             const el = h('div', { class: 'pcard', 'data-id': p.pid, style: { '--c': p.color } }, VD.ui.avatar(p, 'lg'), h('span', { class: 'pc-n', text: p.name }), st,
-              h('button', { class: 'kick', 'aria-label': VD.t('{name} entfernen', { name: p.name }), title: VD.t('Entfernen'), onclick: () => this.removePlayer(p, !p.isLocal) }, '✕'));
+              p.isLocal ? null : this.banBtn(p), this.kickBtn(p, false));
             if (c) c.el.replaceWith(el);
             c = { el, st, key, p, sig: null }; cards.set(p.pid, c);
           }

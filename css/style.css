@@ -503,6 +503,7 @@ html[data-theme="light"] .wordmark { background: linear-gradient(180deg, #8c68ff
 .kick:hover, .kick[data-sure] { background: color-mix(in srgb, var(--rec) 20%, transparent); color: var(--rec); }
 .kick[data-sure] { width: auto; padding: 0 .6rem; white-space: nowrap; }
 @media (hover: none) { .kick { opacity: .7; } }
+.hammer svg { display: block; color: var(--rec); }
 
 /* Steuerleiste unten: dicke Pille */
 .h-bar {
@@ -540,7 +541,8 @@ html[data-theme="light"] .wordmark { background: linear-gradient(180deg, #8c68ff
 .pcard { position: relative; display: grid; justify-items: center; gap: .3rem; padding: 1.1rem .6rem .9rem; border-radius: var(--r-m); animation: pop .5s var(--spring) backwards; transition: transform .25s var(--spring); }
 .pcard:hover { transform: translateY(-3px) rotate(-1deg); }
 .pcard.off { opacity: .45; }
-.pcard .kick { position: absolute; top: 6px; right: 6px; }
+.pcard .kick { position: absolute; top: 6px; right: 6px; z-index: 1; }
+.pcard .kick.ban { left: 6px; right: auto; }
 .pcard .avatar { margin-bottom: .35rem; }
 @keyframes pop { from { opacity: 0; transform: scale(.75); } }
 .pc-n { font-family: var(--font-d); font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
