@@ -118,7 +118,7 @@
       firstCheck = 0.3;
     } else {
       await V.seek(v, from); if (opt.alive && !opt.alive()) return null;
-      await v.play();
+      await Promise.race([v.play(), sleep(5000)]);                             // meldet sich das Video nie, geht es ohne weiter
       const t0 = performance.now();
       while (performance.now() - t0 < 900 && v.currentTime < from + 0.03) await sleep(8);
       if (opt.alive && !opt.alive()) return null;

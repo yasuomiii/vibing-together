@@ -2,6 +2,13 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2027-01-02
+
+- **Fixed: recording could stop working during a round.** The microphone is now checked before every recording and restarted if it is gone (headphones unplugged or disconnected), paused by the phone (call), sends nothing or only total silence. If the device disappears, it is restarted right away, also on the host. Before, every attempt ended with "Ich habe fast nichts gehört".
+- **Fixed: "Stelle ausbessern" at the very beginning of a line** (first quarter of a second) never started recording and hung.
+- **Fixed:** a video that never reports that it has started no longer blocks the recording.
+- Service worker version 91.
+
 ## 2027-01-01 (3)
 
 - **Remove or ban:** players removed with the ✕ can now join again with the room code; in a round their takes and role are kept. A new red hammer bans a player from the room for good (it asks first). The help explains both.

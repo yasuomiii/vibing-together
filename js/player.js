@@ -34,6 +34,7 @@
       this.root = root; this.mic = opt.mic; this.profile = opt.profile; this.local = !!opt.local;
       this.onKicked = opt.onKicked || (() => {}); this.onAttention = opt.onAttention || (() => {}); this.onBig = opt.onBig || (() => {}); this.onLeave = opt.onLeave || (() => {}); this.room = opt.room || null;
       this.canRecord = !!opt.mic; this.phase = 'lobby';
+      if (this.mic) this.mic.onLost = () => this.checkMic();
       this.pvc = new VD.PvClient(this);   // gemeinsame Pack-Vorschau vom Host (js/pvclient.js)
       this.ready = false; this.players = [];
       this.resetScene();
@@ -100,20 +101,28 @@
       u.status.textContent = VD.t('Aufnahme verworfen, weil die Verbindung weg war. Bitte nimm sie nochmal auf.');
       this.sendProg('idle');
     }
-    /* Mikrofon läuft noch? Sonst neu starten; braucht der Browser dafür eine Berührung, erscheint ein Knopf. */
-    async checkMic(fromTap) {
+    /* Mikrofon läuft noch? Sonst neu starten; braucht der Browser dafür eine Berührung, erscheint ein Knopf. fromTap: gleich wird aufgenommen, genauer prüfen. */
+    checkMic(fromTap) { return this._micWork || (this._micWork = this.mendMic(fromTap).finally(() => { this._micWork = null; })); }
+    async mendMic(fromTap) {
       const m = this.mic;
-      if (!m || this.local || this._micBusy || this.destroyed) return;
+      if (!m || this.destroyed) return;
       const tr = m.stream && m.stream.getAudioTracks ? m.stream.getAudioTracks()[0] : null;
-      const dead = !m.running || !tr || tr.readyState === 'ended';
-      if (!dead) { this.micBar.hidden = true; try { if (VD.audio.ctx && VD.audio.ctx.state !== 'running') await VD.audio.ctx.resume(); } catch { /* ignore */ } return; }
-      this._micBusy = true;
+      let dead = !m.running || !tr || tr.readyState === 'ended' || m.bad || (fromTap && tr.muted);
+      if (!dead) {
+        this.micBar.hidden = true;
+        if (VD.audio.ctx.state !== 'running') await VD.audio.ensure();   // das Handy hatte den Ton angehalten
+        if (!fromTap || performance.now() - m.at < 400) return;
+        const n = m.mark();
+        for (let i = 0; i < 30 && m.mark() === n; i++) await VD.sleep(20);
+        dead = m.mark() === n;                          // es kommt gar nichts mehr an
+      }
+      if (!dead || this.destroyed) return;
       try {
-        try { m.stop(); } catch { /* ignore */ }
+        m.stop();
         await m.start();
+        if (this.destroyed) m.stop();
         this.micBar.hidden = true;
       } catch (e) { console.warn('Mikrofon neu starten', e); this.micBar.hidden = false; if (fromTap) VD.toast(VD.t('Mikrofon nicht aktiv'), 'warn'); }
-      this._micBusy = false;
     }
     send(m) { this.link && this.link.send(m); }
 
@@ -666,8 +675,9 @@
       const u = this.ui;
       if (this.busy === 'cd') { if (this._cdCancel) this._cdCancel(); return; }   // Countdown läuft: Abbrechen, es passiert nichts
       if (this.busy === 'rec') { this.finishRecord(true); return; }
+      await this.checkMic(true);
+      if (this.ui !== u || this.busy != null || !this.mic || !this.mic.running) return;   // inzwischen woanders, doppelt getippt oder kein Mikrofon
       if (u.fix) return this.doFix();
-      if (!this.mic || !this.mic.running) { VD.toast(VD.t('Mikrofon nicht aktiv'), 'warn'); return; }
       this.stopPlayback();
       const line = u.line;
       const secs = Number(VD.store.get('countdown', 0)) || 0;
@@ -1000,8 +1010,7 @@
        Die Aufnahme reicht etwas über die Stelle hinaus, damit ein zu spät gesprochenes Wort nicht abgeschnitten wird. */
     async doFix() {
       const u = this.ui, line = u.line, old = this.takes.get(line.i), sel = u.fix.sel;
-      if (this.busy || this._fxWork || !canEdit(old)) return;
-      if (!this.mic || !this.mic.running) { VD.toast(VD.t('Mikrofon nicht aktiv'), 'warn'); return; }
+      if (this._fxWork || !canEdit(old)) return;
       const secs = Number(VD.store.get('countdown', 0)) || (sel[0] < 1 ? 3 : 0);   // ganz vorne gibt es keinen Vorlauf: dafür herunterzählen
       if (secs && !(await this.countdown(u, secs))) return;
       if (this.ui !== u || this.busy != null || !this.mic || !this.mic.running) return;
@@ -1106,6 +1115,7 @@
       const gap = Math.max(0, (need - this.mic.mark()) / sr) > 0.12;      // Ton fehlt: Das Gerät war überlastet
       const end = Math.min(this.mic.mark(), this.recMark + Math.round(this.recDur * sr) + lat);
       const raw = this.mic.slice(this.recMark + lat, end); this.mic.hold = null;
+      if (raw.length > sr * 0.3 && !raw.some((v) => v)) this.mic.bad = true;   // vollkommene Stille: So klingt kein Mikrofon, das noch läuft
       return { raw, gap };
     }
     /* Hintergrundgeräusche filtern (falls an) und auf die Rate des Spiels bringen */

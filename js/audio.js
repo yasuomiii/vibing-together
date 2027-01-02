@@ -60,7 +60,7 @@
       const now = ctx.currentTime, t0 = now + (o.delay || 0.02);
       // Die Ton-Ausgabe steht (kommt auf Handys vor, etwa nach einem Wechsel des Kopfhörers): einmal neu anstoßen
       setTimeout(() => { if (!stopped && ctx.state === 'running' && ctx.currentTime === now) ctx.suspend().then(() => ctx.resume()).catch(() => {}); }, 500);
-      src.start(t0, o.offset || 0);
+      src.start(t0, Math.max(0, o.offset || 0));   // ein sehr kurzer Ton kann rechnerisch vor seinem Anfang einsetzen: Das wäre ein Fehler
       const done = new Promise((r) => { src.onended = () => { stopped = true; r(); }; });
       return {
         t0, dur: buffer.duration - (o.offset || 0), done,
@@ -160,6 +160,7 @@ registerProcessor('vd-rec', VdRec);`;
     constructor() {
       this.chunks = []; this.base = 0; this.len = 0; this.keep = 0; this.hold = null;
       this.peak = 0; this.peakHold = 0; this.running = false; this.sr = 48000;
+      this.at = 0; this.bad = false; this.onLost = null;   // at: wann zuletzt Ton ankam; bad: liefert nur noch Stille, vor der nächsten Aufnahme neu starten
     }
     async start() {
       const ctx = await audio.ensure();
@@ -168,6 +169,8 @@ registerProcessor('vd-rec', VdRec);`;
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
       });
+      this.bad = false; this.at = performance.now();
+      this.stream.getAudioTracks()[0].onended = () => this.onLost && this.onLost();   // z. B. Kopfhörer getrennt
       this.src = ctx.createMediaStreamSource(this.stream);
       this.sink = ctx.createGain(); this.sink.gain.value = 0; this.sink.connect(ctx.destination);
       try {
@@ -189,7 +192,7 @@ registerProcessor('vd-rec', VdRec);`;
       if (VD.Denoise) VD.Denoise.attach(this);
     }
     _push(f) {
-      this.chunks.push(f); this.len += f.length;
+      this.chunks.push(f); this.len += f.length; this.at = performance.now();
       let pk = 0;
       for (let i = 0; i < f.length; i++) { const a = f[i] < 0 ? -f[i] : f[i]; if (a > pk) pk = a; }
       this.peak = pk;
