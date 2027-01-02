@@ -281,6 +281,7 @@
       } else if (kind === 'mytake') {
         const t = this.takes.get(meta.i), l = this.lines.find((x) => x.i === meta.i); if (!t || !t.remote || !l || bytes.byteLength % 2) return;   // inzwischen neu aufgenommen: die neue zählt
         t.data = VD.i16ToF32(new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+        Object.assign(t, { base: t.data, lead: 0, gainDb: 0, fixed: true });   // liegt schon richtig: lässt sich weiter ausbessern
         const u = this.ui; if (u && u.line === l) { this.wv.mine = this.peaksOf(t.data, l); this.waveRender(); if (!this.busy) this.setBusy(null); }
       } else if (kind === 'mix') {
         const i16 = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));

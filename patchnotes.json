@@ -1,5 +1,5 @@
 {
-  "v": {"top": [90, 86, 83], "more": [91, 89, 83], "small": [90, 86, 86]},
+  "v": {"top": [90, 86, 83], "more": [92, 91, 89], "small": [90, 86, 86]},
   "de": {
     "top": [
       ["Entfernen oder sperren", "Entfernte Mitspieler können wiederkommen. Der rote Hammer sperrt endgültig."],
@@ -7,9 +7,9 @@
       ["Stimmeffekt für einen Teil", "Such dir aus, welche Stelle anders klingen soll."]
     ],
     "more": [
+      "Gespeicherte Aufnahmen lassen sich beim Weitermachen ausbessern",
       "Aufnehmen klappt auch wieder, wenn das Mikrofon kurz weg war",
-      "Raum-Code in der Lobby gleich im Blick, zum Wegklicken",
-      "Wunschrollen zeigen, wie viele Zeilen es zusammen sind"
+      "Raum-Code in der Lobby gleich im Blick, zum Wegklicken"
     ],
     "small": [
       "Der Raum-Code steht bei jedem Beitritt wieder groß da",
@@ -24,9 +24,9 @@
       ["Voice effect for a part", "Choose which part should sound different."]
     ],
     "more": [
+      "Saved recordings can be fixed when you continue a round",
       "Recording works again even after the microphone dropped out",
-      "Room code easy to spot in the lobby, and you can close it",
-      "Preferred roles show how many lines they add up to"
+      "Room code easy to spot in the lobby, and you can close it"
     ],
     "small": [
       "The room code shows up large again every time you join",
@@ -41,9 +41,9 @@
       ["Efecto de voz para una parte", "Elige qué parte debe sonar diferente."]
     ],
     "more": [
+      "Las grabaciones guardadas se pueden corregir al continuar",
       "Grabar vuelve a funcionar aunque el micrófono se haya cortado",
-      "Código de sala bien visible en la sala, y puedes cerrarlo",
-      "Los papeles deseados muestran cuántas líneas suman"
+      "Código de sala bien visible en la sala, y puedes cerrarlo"
     ],
     "small": [
       "El código de sala vuelve a verse grande cada vez que entras",
@@ -58,9 +58,9 @@
       ["Effet de voix sur un passage", "Choisissez le passage qui doit sonner autrement."]
     ],
     "more": [
+      "Les prises enregistrées se corrigent quand vous reprenez la partie",
       "L’enregistrement remarche même après une coupure du micro",
-      "Code du salon bien visible, et vous pouvez le fermer",
-      "Les rôles souhaités indiquent le total de répliques"
+      "Code du salon bien visible, et vous pouvez le fermer"
     ],
     "small": [
       "Le code du salon s’affiche de nouveau en grand à chaque arrivée",
@@ -75,9 +75,9 @@
       ["Efeito de voz em uma parte", "Escolha qual parte deve soar diferente."]
     ],
     "more": [
+      "Gravações salvas podem ser corrigidas ao continuar",
       "A gravação volta a funcionar mesmo se o microfone falhou",
-      "Código da sala bem visível na sala, e você pode fechá-lo",
-      "Os papéis desejados mostram quantas falas somam"
+      "Código da sala bem visível na sala, e você pode fechá-lo"
     ],
     "small": [
       "O código da sala aparece grande de novo sempre que você entra",
@@ -92,9 +92,9 @@
       ["Эффект голоса для фрагмента", "Выберите, какая часть должна звучать иначе."]
     ],
     "more": [
+      "Сохранённые записи можно исправлять при продолжении игры",
       "Запись снова работает, даже если микрофон ненадолго отключался",
-      "Код комнаты сразу на виду, его можно закрыть",
-      "У желаемых ролей видно, сколько реплик они дают вместе"
+      "Код комнаты сразу на виду, его можно закрыть"
     ],
     "small": [
       "Код комнаты снова крупно виден при каждом входе",
@@ -109,9 +109,9 @@
       ["एक हिस्से पर आवाज़ का इफ़ेक्ट", "चुनें कि कौन-सा हिस्सा अलग सुनाई दे।"]
     ],
     "more": [
+      "सहेजी गई रिकॉर्डिंग को आगे जारी रखने पर सुधारा जा सकता है",
       "माइक कुछ देर बंद हो जाए, तब भी रिकॉर्डिंग फिर से चलती है",
-      "लॉबी में रूम कोड साफ़ दिखता है, और उसे बंद किया जा सकता है",
-      "पसंदीदा किरदार दिखाते हैं कि कुल कितनी पंक्तियाँ हैं"
+      "लॉबी में रूम कोड साफ़ दिखता है, और उसे बंद किया जा सकता है"
     ],
     "small": [
       "हर बार जुड़ने पर रूम कोड फिर से बड़ा दिखता है",

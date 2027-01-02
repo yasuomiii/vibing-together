@@ -2,6 +2,10 @@
 
 All notable changes to Vibing Together. Newest first.
 
+## 2027-01-02 (2)
+
+- **Fix recordings from a saved round:** after "Weitermachen" the recordings made earlier can be edited with "Stelle ausbessern" and get a voice effect. An effect that was on a recording when it was saved is part of its sound and stays. Service worker version 92.
+
 ## 2027-01-02
 
 - **Fixed: recording could stop working during a round.** The microphone is now checked before every recording and restarted if it is gone (headphones unplugged or disconnected), paused by the phone (call), sends nothing or only total silence. If the device disappears, it is restarted right away, also on the host. Before, every attempt ended with "Ich habe fast nichts gehört".

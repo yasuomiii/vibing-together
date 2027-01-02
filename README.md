@@ -114,6 +114,8 @@ The detection is two small pure functions in `js/analysis.js` (`VDA.speechSpan` 
 
 `A.patchPart` places the new word where the old one began; a longer word pushes the rest of the sentence back by up to 0.6 s into the next pause. If the start or end of the new word cannot be detected, exactly the selected part is swapped. The result becomes the new `base` of the take (`fixed: true`: auto-sync does not move it again), and a voice effect is applied afterwards.
 
+Recordings that come back from the host (a saved round, or a long scene that had dropped them from memory) become editable as soon as their sound has arrived (`mytake`). Only the finished sound is stored, so an effect it already had stays part of it.
+
 ## Voice effects
 
 Every player can move their pitch up or down with a slider (-12 to +12 semitones) and choose a voice effect: *None, Deep, High, Robot, Echo, Phone, Reverb, Villain, Possessed, Possessed 2, Behind the door, Thoughts, Old film, Underwater, Walkie-talkie, Megaphone*. Slider and effect can be combined. The effect is applied on the player's own device to each take before it is uploaded, so the connection to the host and `Scene.finalMix` are unchanged. Order per take: record, loudness normalisation, auto-sync, pitch, effect, normalisation again to `voiceTargetDb` plus soft limiting.
